@@ -14,7 +14,7 @@ function myFunction() {
   }
 } 
 
-document.querySelector('.abreMenu').addEventListener('click', () => {
+document.querySelector('#botaoAbreMenu').addEventListener('click', () => {
     event.preventDefault()
     document.querySelector('.menuAberto').classList.toggle('ativo')
 })
