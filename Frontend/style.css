@@ -17,6 +17,9 @@
     display: flex;
     gap: 20px;
 }
+nav a{
+    color: white;
+}
 nav h2:hover{
     color: aqua;
     text-decoration: underline;
@@ -49,20 +52,33 @@ nav h2:hover{
     font-size: 1.5vw;
     display: flex;
     gap: 30px;
+    color: black;
 }
-.abreMenu a:hover{
+.abreMenu:hover{
     cursor: pointer;
-    color: rgb(0, 131, 131);
-    text-decoration: underline;
 }
 .menuAberto{
     transition: all 300ms ease;
     opacity: 0;
+    color: black;
 }
 .menuAberto nav{
     display: flex;
     gap: 30px;
 }
+.menuAberto a{
+    color: black;
+}
 .menuAberto.ativo{
     opacity: 1;
+} 
+footer{
+    width: 100vw;
+    height: 10vh;
+    background-color: black;
+    padding-top: 10px;
+    color: white;
+}
+.infoFooter{
+    margin-left: 2vw;
 }
