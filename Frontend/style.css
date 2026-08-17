@@ -1,13 +1,23 @@
+ .schoolbell-regular {
+  font-family: "Schoolbell", cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+ 
  body{
     margin: 0;
     padding: 0;
     overflow-x: hidden;
  }
+
+
  /* Estilos do header */
 .header {
+  position: fixed;
   padding: 10px 16px;
   background-color: black;
   height: 10vh;
+  width: 100%;
   transform: translateY(-100%);
   transition: all 600ms ease;
   z-index: 999;
@@ -17,6 +27,9 @@
     display: flex;
     gap: 20px;
 }
+.header.sticky{
+    transform: translateX(0);
+}
 nav a{
     color: white;
 }
@@ -25,34 +38,16 @@ nav h2:hover{
     text-decoration: underline;
     cursor: pointer;
 }
-/* Conteúdo */
-.content {
-  padding: 16px;
-}
 
-/* Esta classe é adicionada em JS quando o header chega à posição de scroll */
-.sticky {
-  position: fixed;
-  top: 0;
-  width: 100%;
-  transform: translateY(0);
-}
 
-/* Hack para prevenir movimentos bruscos nos elementos da página quando o header fica fixo */
-.sticky + .content {
-  padding-top: 102px;
-} 
-.test{
-    height: 100vh;
-}
 .abreMenu {
-    position: relative;
+    position: absolute;
     left: 2%;
-    margin-top: -60px;
+    margin-top: 10px;
     font-size: 1.5vw;
     display: flex;
     gap: 30px;
-    color: black;
+    color: white;
 }
 .abreMenu:hover{
     cursor: pointer;
@@ -60,20 +55,55 @@ nav h2:hover{
 .menuAberto{
     transition: all 300ms ease;
     opacity: 0;
-    color: black;
+    color: white;
 }
 .menuAberto nav{
     display: flex;
     gap: 30px;
 }
-.menuAberto a{
-    color: black;
-}
+
 .menuAberto.ativo{
     opacity: 1;
 } 
+
+
+.imgIntro{
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: aliceblue;
+}
+
+.carrossel{
+    font-family: "Schoolbell", cursive;
+    position: relative;
+    margin: 0;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    width: 100%;
+    background-color: #140E07;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #F6F4E8;
+    margin-top: -1px;
+}
+
+.livrosEmDestaque{
+    width: 100%;
+    height: 55vh;
+    background-color: #EBE7D5;
+}
+
+.livros{
+    height: 100vh;
+    width: 100%;
+    background-color: #FAF7EE;
+}
+
 footer{
-    width: 100vw;
+    width: 100%;
     height: 10vh;
     background-color: black;
     padding-top: 10px;
