@@ -1,4 +1,4 @@
- .schoolbell-regular {
+.schoolbell-regular {
   font-family: "Schoolbell", cursive;
   font-weight: 400;
   font-style: normal;
@@ -10,7 +10,11 @@
     overflow-x: hidden;
  }
 
-
+.content{
+    margin: 0;
+    padding: 0;
+}
+ 
  /* Estilos do header */
 .header {
   position: fixed;
@@ -18,7 +22,7 @@
   background-color: black;
   height: 10vh;
   width: 100%;
-  transform: translateY(-100%);
+  transform: translateY(-200%);
   transition: all 600ms ease;
   z-index: 999;
   color: white;
@@ -39,7 +43,6 @@ nav h2:hover{
     cursor: pointer;
 }
 
-
 .abreMenu {
     position: absolute;
     left: 2%;
@@ -47,7 +50,6 @@ nav h2:hover{
     font-size: 1.5vw;
     display: flex;
     gap: 30px;
-    color: white;
 }
 .abreMenu:hover{
     cursor: pointer;
@@ -55,56 +57,36 @@ nav h2:hover{
 .menuAberto{
     transition: all 300ms ease;
     opacity: 0;
-    color: white;
 }
 .menuAberto nav{
     display: flex;
     gap: 30px;
 }
-
+.menuAberto a{
+    color: black;
+}
 .menuAberto.ativo{
     opacity: 1;
 } 
 
-
-.imgIntro{
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: aliceblue;
-}
-
-.carrossel{
-    font-family: "Schoolbell", cursive;
-    position: relative;
+.teste{
     margin: 0;
-    padding-top: 1px;
-    padding-bottom: 1px;
-    width: 100%;
-    background-color: #140E07;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #F6F4E8;
-    margin-top: -1px;
-}
-
-.livrosEmDestaque{
-    width: 100%;
-    height: 55vh;
-    background-color: #EBE7D5;
-}
-
-.livros{
+    text-align: center;
     height: 100vh;
     width: 100%;
-    background-color: #FAF7EE;
+    padding: 1px 0 0;
+    background-color: #EBE7D5;
+}
+.teste h4{
+    margin-left: 10vw;
+    margin-right: 10vw;
+    padding-top: 40vh;
 }
 
 footer{
     width: 100%;
     height: 10vh;
+    position: absolute;
     background-color: black;
     padding-top: 10px;
     color: white;
