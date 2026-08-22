@@ -69,18 +69,20 @@ nav h2:hover{
     opacity: 1;
 } 
 
-.teste{
+.conteudo{
     margin: 0;
     text-align: center;
     height: 100vh;
     width: 100%;
     padding: 1px 0 0;
     background-color: #EBE7D5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
-.teste h4{
+.conteudo h4{
     margin-left: 10vw;
     margin-right: 10vw;
-    padding-top: 40vh;
 }
 
 footer{
