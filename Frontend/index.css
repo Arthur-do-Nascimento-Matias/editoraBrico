@@ -158,7 +158,7 @@ nav h2:hover{
 }
 
 .livros{
-    height: 100vh;
+    height: 100%;
     width: 100%;
     background-color: #FAF7EE;
     padding-bottom: 100px;
@@ -198,7 +198,6 @@ nav h2:hover{
 footer{
     width: 100%;
     height: 10vh;
-    position: absolute;
     background-color: black;
     padding-top: 10px;
     color: white;
@@ -214,4 +213,135 @@ footer{
     to {
         transform: translateX(-50%);
     }
+}
+
+
+
+@media (max-width: 800px) {
+
+.fraseIntro {
+    width: 55vw;
+    margin-top: 15vh;
+    margin-left: 5vw;
+    font-size: 100%;
+}
+
+.livrosEmDestaque {
+    height: auto;
+    min-height: 55vh;
+    gap: 50px;
+    padding: 40px 20px;
+}
+
+.livrosEmDestaque img {
+    width: 30vw;
+    height: 30vw;
+}
+
+.sobreLivro1,
+.sobreLivro2 {
+    width: 22vw;
+    height: 10vw;
+}
+
+.livro {
+    gap: 25px;
+}
+
+.livro img {
+    width: 40vw;
+    height: 45vh;
+}
+}
+
+
+/* CELULAR */
+
+@media (max-width: 550px) {
+
+.fraseIntro {
+    width: 65vw;
+    margin-top: 12vh;
+    margin-left: 5vw;
+    font-size: 85%;
+}
+
+.livrosEmDestaque {
+    flex-direction: column;
+    gap: 40px;
+    padding: 40px 0;
+}
+
+.livrosEmDestaque img {
+    width: 55vw;
+    height: 55vw;
+}
+
+.sobreLivro1,
+.sobreLivro2 {
+    width: 40vw;
+    height: 18vw;
+}
+
+.livro {
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+}
+
+.livro.par,
+.livro.impar {
+    flex-direction: column;
+    text-align: center;
+}
+
+.livro img {
+    width: 70vw;
+    height: 90vw;
+}
+
+.infoLivro {
+    width: 90%;
+}
+
+.abreMenu {
+    font-size: 20px;
+}
+
+.menuAberto nav {
+    flex-direction: column;
+    gap: 10px;
+}
+
+footer {
+    height: auto;
+    min-height: 10vh;
+}
+}
+
+
+/* CELULAR PEQUENO */
+
+@media (max-width: 400px) {
+
+.fraseIntro {
+    width: 75vw;
+    font-size: 75%;
+}
+
+.livrosEmDestaque img {
+    width: 60vw;
+    height: 60vw;
+}
+
+.sobreLivro1,
+.sobreLivro2 {
+    width: 45vw;
+    height: 18vw;
+}
+
+.livro img {
+    width: 80vw;
+    height: 100vw;
+}
 }

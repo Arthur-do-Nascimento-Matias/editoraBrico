@@ -112,3 +112,131 @@ footer{
         transform: translateX(-50%);
     }
 }
+
+@media (max-width: 800px) {
+
+    .conteudo {
+        margin-top: 15vh;
+        align-items: center;
+    }
+
+    .menuDeCompra {
+        width: 90%;
+        margin-left: 5%;
+        gap: 25px;
+    }
+
+    .menuDeCompra img {
+        width: 45vw;
+        height: 55vw;
+        object-fit: cover;
+    }
+
+    .descricao {
+        flex: 1;
+    }
+
+    .descricao h2 {
+        font-size: 1.6rem;
+    }
+
+    .descricao p {
+        font-size: 1rem;
+    }
+
+    .descricao h3 {
+        font-size: 1.2rem;
+    }
+
+    .descricao button {
+        padding: 10px 15px;
+    }
+
+    .abreMenu {
+        font-size: 20px;
+    }
+}
+
+
+/* =========================
+   CELULAR
+========================= */
+
+@media (max-width: 550px) {
+
+    .content {
+        height: auto;
+        min-height: 100vh;
+        padding-bottom: 15vh;
+    }
+
+    .conteudo {
+        margin-top: 15vh;
+        padding: 30px 0;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .menuDeCompra {
+        width: 90%;
+        margin-left: 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .menuDeCompra img {
+        width: 70vw;
+        height: 90vw;
+        object-fit: cover;
+    }
+
+    .descricao {
+        width: 100%;
+        text-align: center;
+    }
+
+    .descricao h2 {
+        font-size: 1.7rem;
+    }
+
+    .descricao p {
+        font-size: 1rem;
+    }
+
+    .descricao h3 {
+        font-size: 1.3rem;
+    }
+
+    .descricao button {
+        padding: 12px 20px;
+        cursor: pointer;
+    }
+
+    footer {
+        position: relative;
+        height: auto;
+        min-height: 10vh;
+    }
+}
+
+
+/* =========================
+   CELULAR PEQUENO
+========================= */
+
+@media (max-width: 400px) {
+
+    .menuDeCompra img {
+        width: 80vw;
+        height: 100vw;
+    }
+
+    .descricao h2 {
+        font-size: 1.5rem;
+    }
+
+    .descricao p {
+        font-size: 0.95rem;
+    }
+}
