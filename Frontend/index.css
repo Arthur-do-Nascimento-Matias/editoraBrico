@@ -67,6 +67,14 @@ nav h2:hover{
     opacity: 1;
 } 
 
+.botaoLogin{
+    position: absolute;
+    right: 10px;
+    top: 10px;
+}
+.botaoLogin a{
+    color: white;
+}
 
 .imgIntro{
     width: 100%;
