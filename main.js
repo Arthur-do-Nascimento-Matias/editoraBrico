@@ -55,7 +55,7 @@ async function buscarLivros() {
 
                         <p>${livro.autor}</p>
 
-                        <button onclick="window.location.href='./Frontend/comprar.html?id=${livro.id}'">
+                        <button onclick="window.location.href='./Frontend/comprar/comprar.html?id=${livro.id}'">
                             Comprar
                         </button>
 
