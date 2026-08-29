@@ -24,7 +24,6 @@ async function buscarLivros() {
 
     const container = document.querySelector(".livros");
 
-    // Se não estiver na página de livros, não faz nada
     if (!container) {
         return;
     }
@@ -35,39 +34,66 @@ async function buscarLivros() {
             "http://localhost:8000/Backend/livros.php"
         );
 
+        if (!resposta.ok) {
+            throw new Error(
+                `Erro HTTP: ${resposta.status}`
+            );
+        }
+
         const livros = await resposta.json();
+
+        console.log("Livros recebidos:", livros);
+
+        container.innerHTML = "";
 
         livros.forEach((livro, index) => {
 
-            const classe = index % 2 === 0 ? "par" : "impar";
+            const classe =
+                index % 2 === 0 ? "par" : "impar";
 
             container.innerHTML += `
+
                 <div class="livro ${classe}">
 
-                    <img 
-                        src="${livro.capa || './Frontend/imgs/placeholder.png'}"
+                    <img
+                        src="http://localhost:8000/Backend/capa.php?id=${livro.id}"
                         alt="${livro.titulo}"
                     >
 
                     <div class="infoLivro">
 
-                        <h2>${livro.titulo}</h2>
+                        <h2>
+                            ${livro.titulo}
+                        </h2>
 
-                        <p>${livro.autor}</p>
+                        <p>
+                            ${livro.autor}
+                        </p>
 
-                        <button onclick="window.location.href='./Frontend/comprar/comprar.html?id=${livro.id}'">
+                        <p>
+                            R$ ${livro.preco}
+                        </p>
+
+                        <button
+                            onclick="window.location.href='./Frontend/comprar/comprar.html?id=${livro.id}'"
+                        >
                             Comprar
                         </button>
 
                     </div>
 
                 </div>
+
             `;
+
         });
 
     } catch (erro) {
 
-        console.error("Erro ao buscar livros:", erro);
+        console.error(
+            "Erro ao buscar livros:",
+            erro
+        );
 
     }
 }
@@ -77,17 +103,23 @@ buscarLivros();
 
 async function carregarLivro() {
 
+    if (!document.querySelector("#tituloLivro")) {
+        return;
+    }
 
-    if(!document.querySelector("#tituloLivro")) return
-    // Pega ?id=2 da URL
-    const parametros = new URLSearchParams(window.location.search);
+    const parametros =
+        new URLSearchParams(window.location.search);
 
     const id = parametros.get("id");
 
     console.log("Livro selecionado:", id);
 
     if (!id) {
-        console.error("Nenhum livro foi selecionado.");
+
+        console.error(
+            "Nenhum livro foi selecionado."
+        );
+
         return;
     }
 
@@ -97,31 +129,62 @@ async function carregarLivro() {
             `http://localhost:8000/Backend/livro.php?id=${id}`
         );
 
+        if (!resposta.ok) {
+
+            throw new Error(
+                `Erro HTTP: ${resposta.status}`
+            );
+
+        }
+
         const livro = await resposta.json();
 
-        console.log("Livro recebido:", livro);
+        console.log(
+            "Livro recebido:",
+            livro
+        );
 
-        // Preenche a página
-        document.querySelector("#tituloLivro").textContent =
-            livro.titulo;
 
-        document.querySelector("#autorLivro").textContent =
-            livro.autor;
+        document.querySelector(
+            "#tituloLivro"
+        ).textContent = livro.titulo;
 
-        document.querySelector("#precoLivro").textContent =
+
+        document.querySelector(
+            "#autorLivro"
+        ).textContent = livro.autor;
+
+
+        document.querySelector(
+            "#precoLivro"
+        ).textContent =
             `R$ ${livro.preco}`;
 
-        // Capa
-        if (livro.capa) {
-            document.querySelector("#capaLivro").src =
-                livro.capa;
-        }
+
+        /*
+         * A capa agora vem do banco através
+         * do capa.php
+         */
+
+        const capa =
+            document.querySelector("#capaLivro");
+
+        capa.src =
+            `http://localhost:8000/Backend/capa.php?id=${livro.id}`;
+
+        capa.alt =
+            `Capa de ${livro.titulo}`;
+
 
     } catch (erro) {
 
-        console.error("Erro ao carregar livro:", erro);
+        console.error(
+            "Erro ao carregar livro:",
+            erro
+        );
 
     }
+
 }
 
 carregarLivro();

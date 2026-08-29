@@ -75,6 +75,12 @@ nav h2:hover{
 .botaoLogin a, p{
     color: white;
 }
+.cadastro{
+    position: absolute;
+    right: 10px;
+    color: white;
+}
+
 
 .imgIntro{
     width: 100%;
@@ -192,22 +198,27 @@ nav h2:hover{
     padding-left: 30px;
     padding-right: 20px;
     text-align: left;
+    margin-left: 10vw;
 }
 .impar{
     flex-direction: row-reverse;
     padding-right: 30px;
     padding-left: 20px;
     text-align: right;
+    margin-right: 10vw;
 }
 
 
 .livro img{
-    width: 30vw;
-    height: 50vh;
+    width: 20vw;
+    height: 25vw;
     transition: all 300ms ease;
 }
 .livro img:hover{
     transform: scale(1.05);
+}
+.livro p{
+    color: black;
 }
 
 

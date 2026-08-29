@@ -2,6 +2,19 @@
 
 session_start();
 
+include(__DIR__ . "/Backend/conexao.php");
+
+$stmt = $mysqli->prepare(
+    "SELECT id, titulo, autor, preco, descricao
+     FROM livro
+     ORDER BY id DESC"
+);
+
+$stmt->execute();
+
+$resultadoLivros = $stmt->get_result();
+
+
 ?>
 
 <!DOCTYPE html>
@@ -11,16 +24,10 @@ session_start();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-
-<title>Editora Brico</title>
-
-<link rel="stylesheet" href="index.css">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin">
-
-
+    <title>Editora Brico</title>
+    <link rel="stylesheet" href="index.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin">
 </head>
 
 <body>
@@ -90,7 +97,7 @@ session_start();
 
     <?php if (isset($_SESSION["id"]) && isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
 
-    <a href="Frontend/admin/cadastrarLivro.php">
+    <a href="Frontend/admin/cadastrarLivro.php" class="cadastro">
         Cadastrar livro
     </a>
 
@@ -135,36 +142,47 @@ session_start();
     </div>
 
 
-    <div class="livrosEmDestaque">
+ <div class="livrosEmDestaque">
 
-        <div class="livroEmDestaque1">
+    <?php while ($livro = $resultadoLivros->fetch_assoc()): ?>
+
+        <div class="livroEmDestaque">
 
             <img
-                src="./Frontend/imgs/placeholder.png"
-                alt=""
+                src="./Backend/capa.php?id=<?php echo $livro["id"]; ?>"
+                alt="Capa de <?php echo htmlspecialchars($livro["titulo"]); ?>"
             >
 
-            <div class="sobreLivro1">
-                <p>Algo</p>
+            <div class="sobreLivro">
+
+                <h3>
+                    <?php echo htmlspecialchars($livro["titulo"]); ?>
+                </h3>
+
+                <p>
+                    <?php echo htmlspecialchars($livro["autor"]); ?>
+                </p>
+
+                <p>
+                    R$
+                    <?php
+                    echo number_format(
+                        $livro["preco"],
+                        2,
+                        ",",
+                        "."
+                    );
+                    ?>
+                </p>
+
             </div>
 
         </div>
 
-
-        <div class="livroEmDestaque2">
-
-            <img
-                src="./Frontend/imgs/placeholder.png"
-                alt=""
-            >
-
-            <div class="sobreLivro2">
-                <p>Algo</p>
-            </div>
-
-        </div>
+    <?php endwhile; ?>
 
     </div>
+
 
 
     <div class="livros"></div>
