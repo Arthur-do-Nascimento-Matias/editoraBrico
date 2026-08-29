@@ -14,6 +14,16 @@ $stmt->execute();
 
 $resultadoLivros = $stmt->get_result();
 
+$stmtDestaques = $mysqli->prepare("
+    SELECT id, titulo, autor, preco, descricao
+    FROM livro
+    ORDER BY id DESC
+    LIMIT 2
+");
+
+$stmtDestaques->execute();
+
+$destaques = $stmtDestaques->get_result();
 
 ?>
 
@@ -144,46 +154,29 @@ $resultadoLivros = $stmt->get_result();
 
  <div class="livrosEmDestaque">
 
-    <?php while ($livro = $resultadoLivros->fetch_assoc()): ?>
 
-        <div class="livroEmDestaque">
+<?php while ($livro = $destaques->fetch_assoc()): ?>
 
-            <img
-                src="./Backend/capa.php?id=<?php echo $livro["id"]; ?>"
-                alt="Capa de <?php echo htmlspecialchars($livro["titulo"]); ?>"
-            >
+    <div class="livroEmDestaque">
 
-            <div class="sobreLivro">
+        <img
+            src="./Backend/capa.php?id=<?php echo $livro["id"]; ?>"
+            alt="Capa de <?php echo htmlspecialchars($livro["titulo"]); ?>"
+        >
 
-                <h3>
-                    <?php echo htmlspecialchars($livro["titulo"]); ?>
-                </h3>
+        <div class="sobreLivro">
 
-                <p>
-                    <?php echo htmlspecialchars($livro["autor"]); ?>
-                </p>
-
-                <p>
-                    R$
-                    <?php
-                    echo number_format(
-                        $livro["preco"],
-                        2,
-                        ",",
-                        "."
-                    );
-                    ?>
-                </p>
-
-            </div>
+            <p>
+                <?php echo htmlspecialchars($livro["descricao"]); ?>
+            </p>
 
         </div>
 
-    <?php endwhile; ?>
-
     </div>
 
+<?php endwhile; ?>
 
+</div>
 
     <div class="livros"></div>
 
@@ -198,6 +191,17 @@ $resultadoLivros = $stmt->get_result();
 
 </footer>
 
+<script>
+
+    const usuarioEhAdm = <?php
+        echo (
+            isset($_SESSION["id"]) &&
+            isset($_SESSION["adm"]) &&
+            $_SESSION["adm"] == 1
+        ) ? "true" : "false";
+    ?>;
+
+</script>
 
 <script src="main.js"></script>
 

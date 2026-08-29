@@ -135,8 +135,7 @@ nav h2:hover{
     align-items: center;
     justify-content: center;
 }
-.livroEmDestaque1,
-.livroEmDestaque2 {
+.livroEmDestaque {
     position: relative;
 }
 
@@ -146,8 +145,7 @@ nav h2:hover{
     display: block;
 }
 
-.sobreLivro1,
-.sobreLivro2 {
+.sobreLivro {
     position: absolute;
 
     width: 10vw;
@@ -174,8 +172,7 @@ nav h2:hover{
     transition: opacity 600ms ease;
 }
 
-.livroEmDestaque1:hover .sobreLivro1,
-.livroEmDestaque2:hover .sobreLivro2 {
+.livroEmDestaque:hover .sobreLivro {
     opacity: 1;
 }
 
@@ -219,6 +216,11 @@ nav h2:hover{
 }
 .livro p{
     color: black;
+}
+.infoLivro{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 

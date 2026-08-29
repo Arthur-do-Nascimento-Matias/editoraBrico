@@ -22,6 +22,7 @@ document.querySelector('#botaoAbreMenu').addEventListener('click', () => {
 
 async function buscarLivros() {
 
+    const botaoExcluir = usuarioEhAdm
     const container = document.querySelector(".livros");
 
     if (!container) {
@@ -79,12 +80,36 @@ async function buscarLivros() {
                         >
                             Comprar
                         </button>
-
+                        
                     </div>
 
                 </div>
 
-            `;
+            `
+            if(botaoExcluir){
+
+                document.querySelector('.infoLivro').innerHTML += 
+                `
+                        <form
+                            action="./Frontend/admin/excluirLivro.php"
+                            method="POST"
+                            onsubmit="return confirm('Tem certeza que deseja excluir este livro?')"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="id"
+                                value="${livro.id}"
+                            >
+
+                            <button type="submit">
+                                Excluir
+                            </button>
+
+                        </form>
+                   
+ `
+            }
 
         });
 

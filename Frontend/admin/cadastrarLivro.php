@@ -222,7 +222,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <head>
 
-```
 <meta charset="UTF-8">
 
 <meta
@@ -236,7 +235,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     rel="stylesheet"
     href="cadastrarLivro.css"
 >
-```
 
 </head>
 
@@ -244,13 +242,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <?php if ($mensagem !== ""): ?>
 
-```
+
 <p>
 
     <?php echo htmlspecialchars($mensagem); ?>
 
 </p>
-```
+
 
 <?php endif; ?>
 
@@ -259,7 +257,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     enctype="multipart/form-data"
 >
 
-```
 <div class="cadastro-livro">
 
 
@@ -368,21 +365,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     </button>
 
+    <br>
+
+    <a href="../../index.php">
+
+    Voltar para a página inicial
+
+    </a>
 
 </div>
-```
+
 
 </form>
 
 <br>
-
-<a href="../../index.php">
-
-```
-Voltar para a página inicial
-```
-
-</a>
 
 </body>
 
