@@ -72,7 +72,7 @@ nav h2:hover{
     right: 10px;
     top: 10px;
 }
-.botaoLogin a{
+.botaoLogin a, p{
     color: white;
 }
 
@@ -83,6 +83,7 @@ nav h2:hover{
     justify-content: center;
     margin: 0;
     padding: 0;
+    pointer-events: none;
 }
 .imgIntro img{
     width: 100%;
