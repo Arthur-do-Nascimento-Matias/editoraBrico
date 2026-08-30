@@ -52,65 +52,60 @@ async function buscarLivros() {
             const classe =
                 index % 2 === 0 ? "par" : "impar";
 
-            container.innerHTML += `
+container.innerHTML += `
+    <div class="livro ${classe}">
 
-                <div class="livro ${classe}">
+        <img
+            src="http://localhost:8000/Backend/capa.php?id=${livro.id}"
+            alt="${livro.titulo}"
+        >
 
-                    <img
-                        src="http://localhost:8000/Backend/capa.php?id=${livro.id}"
-                        alt="${livro.titulo}"
+        <div class="infoLivro">
+
+            <h2>
+                ${livro.titulo}
+            </h2>
+
+            <p>
+                ${livro.autor}<br><br>
+                ${livro.descricao}<br><br>
+                R$ ${livro.preco}
+            </p>
+
+            <button 
+                onclick="window.location.href='./Frontend/comprar/comprar.html?id=${livro.id}'"
+            >
+                Comprar
+            </button>
+
+            ${
+                botaoExcluir
+                ? `
+                    <form
+                        action="./Frontend/admin/excluirLivro.php"
+                        method="POST"
+                        onsubmit="return confirm('Tem certeza que deseja excluir este livro?')"
                     >
 
-                    <div class="infoLivro">
-
-                        <h2>
-                            ${livro.titulo}
-                        </h2>
-
-                        <p>
-                            ${livro.autor}
-                        </p>
-
-                        <p>
-                            R$ ${livro.preco}
-                        </p>
-
-                        <button
-                            onclick="window.location.href='./Frontend/comprar/comprar.html?id=${livro.id}'"
+                        <input
+                            type="hidden"
+                            name="id"
+                            value="${livro.id}"
                         >
-                            Comprar
+
+                        <button type="submit">
+                            Excluir
                         </button>
-                        
-                    </div>
 
-                </div>
-
-            `
-            if(botaoExcluir){
-
-                document.querySelector('.infoLivro').innerHTML += 
+                    </form>
                 `
-                        <form
-                            action="./Frontend/admin/excluirLivro.php"
-                            method="POST"
-                            onsubmit="return confirm('Tem certeza que deseja excluir este livro?')"
-                        >
-
-                            <input
-                                type="hidden"
-                                name="id"
-                                value="${livro.id}"
-                            >
-
-                            <button type="submit">
-                                Excluir
-                            </button>
-
-                        </form>
-                   
- `
+                : ''
             }
 
+        </div>
+
+    </div>
+`;
         });
 
     } catch (erro) {
@@ -163,11 +158,6 @@ async function carregarLivro() {
         }
 
         const livro = await resposta.json();
-
-        console.log(
-            "Livro recebido:",
-            livro
-        );
 
 
         document.querySelector(

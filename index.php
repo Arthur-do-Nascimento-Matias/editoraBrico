@@ -37,13 +37,14 @@ $destaques = $stmtDestaques->get_result();
     <title>Editora Brico</title>
     <link rel="stylesheet" href="index.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&display=swap" rel="stylesheet">
 </head>
 
 <body>
 
 
-<div class="header schoolbell-regular" id="myHeader">
+<div class="header cinzel" id="myHeader">
 
     <nav>
         <h2><a href="index.php">Home</a></h2>
@@ -60,7 +61,7 @@ $destaques = $stmtDestaques->get_result();
 
 <div class="content">
 
-    <div class="abreMenu schoolbell-regular">
+    <div class="abreMenu cinzel">
 
         <a id="botaoAbreMenu">Menu</a>
 
@@ -133,7 +134,7 @@ $destaques = $stmtDestaques->get_result();
 
     <div class="carrossel">
 
-        <div class="carrossel-conteudo schoolbell-regular">
+        <div class="carrossel-conteudo cinzel">
 
             <p>
                 Editora Brico * livros * Editora Brico * livros *
@@ -142,6 +143,12 @@ $destaques = $stmtDestaques->get_result();
             </p>
 
             <p>
+                Editora Brico * livros * Editora Brico * livros *
+                Editora Brico * livros * Editora Brico * livros *
+                Editora Brico * livros * Editora Brico * livros *
+            </p>
+
+            <p> 
                 Editora Brico * livros * Editora Brico * livros *
                 Editora Brico * livros * Editora Brico * livros *
                 Editora Brico * livros * Editora Brico * livros *
@@ -167,7 +174,7 @@ $destaques = $stmtDestaques->get_result();
         <div class="sobreLivro">
 
             <p>
-                <?php echo htmlspecialchars($livro["descricao"]); ?>
+                <?php echo htmlspecialchars($livro["titulo"]); ?>
             </p>
 
         </div>
