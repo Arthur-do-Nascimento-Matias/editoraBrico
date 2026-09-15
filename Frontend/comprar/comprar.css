@@ -1,9 +1,9 @@
- .schoolbell-regular {
-  font-family: "Schoolbell", cursive;
-  font-weight: 400;
+.cinzel{
+  font-family: "Cinzel", serif;
+  font-optical-sizing: auto;
   font-style: normal;
 }
- 
+
  body{
     margin: 0;
     padding: 0;
