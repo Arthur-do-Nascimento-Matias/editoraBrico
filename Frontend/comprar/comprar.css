@@ -90,7 +90,41 @@ nav h2:hover{
     width: 40vw;
     height: 45vw;
 }
+.menuDeCompra button {
+    font-family: "Cinzel", serif;
+    font-size: 15px;
+    letter-spacing: 2px;
 
+    color: #F6F4E8;
+    background-color: #140E07;
+
+    border: none;
+    border-radius: 30px;
+
+    padding: 12px 32px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 250ms ease,
+        color 250ms ease,
+        transform 200ms ease,
+        box-shadow 250ms ease;
+}
+
+.menuDeCompra button:hover {
+    background-color: #F6F4E8;
+    color: #140E07;
+
+    box-shadow: 0 0 0 1px #140E07;
+
+    transform: translateY(-2px);
+}
+
+.menuDeCompra button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
 
 footer{
     width: 100%;

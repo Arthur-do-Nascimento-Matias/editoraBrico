@@ -244,6 +244,42 @@ nav h2:hover{
     max-width: 30vw;
 }
 
+.infoLivro button {
+    font-family: "Cinzel", serif;
+    font-size: 15px;
+    letter-spacing: 2px;
+
+    color: #F6F4E8;
+    background-color: #140E07;
+
+    border: none;
+    border-radius: 30px;
+
+    padding: 12px 32px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 250ms ease,
+        color 250ms ease,
+        transform 200ms ease,
+        box-shadow 250ms ease;
+}
+
+.infoLivro button:hover {
+    background-color: #F6F4E8;
+    color: #140E07;
+
+    box-shadow: 0 0 0 1px #140E07;
+
+    transform: translateY(-2px);
+}
+
+.infoLivro button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
 
 footer{
     width: 100%;
