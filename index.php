@@ -59,7 +59,7 @@ $destaques = $stmtDestaques->get_result();
 </div>
 
 
-<div class="content">
+<div class="content cinzel">
 
     <div class="abreMenu cinzel">
 
@@ -192,7 +192,7 @@ $destaques = $stmtDestaques->get_result();
 
 <footer>
 
-    <div class="infoFooter">
+    <div class="infoFooter cinzel">
         <p>Contato: asdafafa@gmail.com</p>
     </div>
 
