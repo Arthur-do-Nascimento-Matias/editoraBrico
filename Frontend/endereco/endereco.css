@@ -1,0 +1,613 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&display=swap');
+
+
+/* =========================================================
+   BASE
+========================================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+.cinzel{
+  font-family: "Cinzel", serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+
+    min-height: 100%;
+
+    background-color: #FAF7EE;
+    color: #140E07;
+
+    font-family: "Cinzel", serif;
+}
+
+body {
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.header {
+    position: fixed;
+
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 65px;
+
+    padding: 0 25px;
+
+    background-color: #140E07;
+
+    display: flex;
+    align-items: center;
+
+    z-index: 999;
+}
+
+.header nav {
+    display: flex;
+    align-items: center;
+
+    gap: 30px;
+}
+
+.header h2 {
+    margin: 0;
+}
+
+.header a {
+    color: #F6F4E8;
+
+    text-decoration: none;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    letter-spacing: 2px;
+
+    transition: opacity 200ms ease;
+}
+
+.header a:hover {
+    opacity: 0.65;
+}
+
+
+/* =========================================================
+   MENU
+========================================================= */
+
+ /* Estilos do header */
+.header {
+  position: fixed;
+  padding: 10px 16px;
+  background-color: black;
+  height: 10vh;
+  width: 100%;
+  transform: translateY(-100%);
+  transition: all 600ms ease;
+  z-index: 999;
+  color: white;
+}
+.header nav{
+    display: flex;
+    gap: 20px;
+}
+.header.sticky{
+    transform: translateX(0);
+}
+nav a{
+    color: white;
+}
+nav h2:hover{
+    color: aqua;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+
+.abreMenu {
+    position: absolute;
+    left: 2%;
+    margin-top: 10px;
+    font-size: 1.5vw;
+    display: flex;
+    gap: 30px;
+    color: rgb(0, 0, 0);
+}
+.abreMenu:hover{
+    cursor: pointer;
+}
+.menuAberto{
+    transition: all 300ms ease;
+    opacity: 0;
+    color: rgb(0, 0, 0);
+}
+.menuAberto a{
+    color: black;
+}
+.menuAberto nav{
+    display: flex;
+    gap: 30px;
+}
+
+.menuAberto.ativo{
+    opacity: 1;
+} 
+
+/* =========================================================
+   CONTEÚDO
+========================================================= */
+
+.content {
+    width: 100%;
+
+    padding-bottom: 80px;
+
+    min-height: calc(100vh - 80px);
+}
+
+.conteudo {
+    width: 100%;
+
+    padding-top: 120px;
+    display: flex;
+    justify-content: center;
+}
+
+.dadosParaEntrega {
+    width: min(700px, 90%);
+}
+
+
+/* =========================================================
+   TÍTULO
+========================================================= */
+
+.dadosParaEntrega h1 {
+    margin: 0 0 55px;
+
+    text-align: center;
+
+    color: #140E07;
+
+    font-size: 36px;
+    font-weight: 600;
+
+    line-height: 1.3;
+
+    letter-spacing: 3px;
+}
+
+
+/* =========================================================
+   FORMULÁRIO
+========================================================= */
+
+#formEndereco {
+    width: 100%;
+}
+
+
+/* =========================================================
+   LABELS
+========================================================= */
+
+#formEndereco p {
+    margin: 30px 0 9px;
+
+    color: #140E07;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    line-height: 1.4;
+
+    letter-spacing: 1.5px;
+}
+
+
+/* =========================================================
+   INPUTS
+========================================================= */
+
+#formEndereco input {
+    width: 100%;
+    height: 48px;
+
+    padding: 0 6px;
+
+    border: none;
+    border-bottom: 1px solid #8F8575;
+
+    border-radius: 0;
+
+    outline: none;
+
+    background-color: transparent;
+
+    color: #140E07;
+
+    font-family: "Cinzel", serif;
+    font-size: 16px;
+    font-weight: 400;
+
+    transition:
+        border-color 200ms ease,
+        background-color 200ms ease;
+}
+
+#formEndereco input:hover {
+    border-bottom-color: #5E5549;
+}
+
+#formEndereco input:focus {
+    border-bottom: 2px solid #140E07;
+}
+
+#formEndereco input::placeholder {
+    color: #81786C;
+
+    opacity: 1;
+}
+
+
+/* =========================================================
+   CAMPOS PREENCHIDOS AUTOMATICAMENTE
+========================================================= */
+
+#formEndereco input[readonly] {
+    color: #5E5549;
+
+    background-color: rgba(20, 14, 7, 0.025);
+
+    cursor: default;
+}
+
+
+/* =========================================================
+   CEP
+========================================================= */
+
+#cep {
+    width: 280px !important;
+
+    display: inline-block;
+}
+
+#consultarCEP {
+    height: 48px;
+
+    margin-left: 15px;
+
+    padding: 0 22px;
+
+    border: none;
+    border-radius: 24px;
+
+    background-color: #140E07;
+    color: #F6F4E8;
+
+    font-family: "Cinzel", serif;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    letter-spacing: 1.2px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 200ms ease,
+        color 200ms ease,
+        transform 200ms ease;
+}
+
+#consultarCEP:hover {
+    background-color: #F6F4E8;
+    color: #140E07;
+
+    box-shadow: 0 0 0 1px #140E07;
+
+    transform: translateY(-1px);
+}
+
+#consultarCEP:active {
+    transform: translateY(0);
+}
+
+
+/* =========================================================
+   MENSAGEM DO CEP
+========================================================= */
+
+#mensagemCEP {
+    min-height: 20px;
+
+    margin-top: 9px;
+
+    color: #5E5549;
+
+    font-family: Arial, sans-serif;
+
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+
+/* =========================================================
+   BOTÃO AVANÇAR
+========================================================= */
+
+#formEndereco button[type="submit"] {
+    display: block;
+
+    width: 320px;
+    height: 54px;
+
+    margin: 55px auto 0;
+
+    border: none;
+    border-radius: 27px;
+
+    background-color: #140E07;
+    color: #F6F4E8;
+
+    font-family: "Cinzel", serif;
+
+    font-size: 15px;
+    font-weight: 500;
+
+    letter-spacing: 3px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 250ms ease,
+        color 250ms ease,
+        box-shadow 250ms ease,
+        transform 200ms ease;
+}
+
+#formEndereco button[type="submit"]:hover {
+    background-color: #F6F4E8;
+    color: #140E07;
+
+    box-shadow: 0 0 0 1px #140E07;
+
+    transform: translateY(-2px);
+}
+
+#formEndereco button[type="submit"]:active {
+    transform: translateY(0);
+
+    box-shadow: none;
+}
+
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+footer {
+    width: 100%;
+    min-height: 80px;
+
+    padding: 25px;
+
+    background-color: #140E07;
+}
+*{
+    user-select: none;
+}
+
+.infoFooter p {
+    margin: 0;
+
+    color: #F6F4E8;
+   
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 800px) {
+
+    .content {
+        padding-top: 110px;
+    }
+
+    .dadosParaEntrega {
+        width: 88%;
+    }
+
+    .dadosParaEntrega h1 {
+        font-size: 31px;
+        letter-spacing: 2px;
+    }
+
+}
+
+
+/* =========================================================
+   CELULAR
+========================================================= */
+
+@media (max-width: 550px) {
+
+    .header {
+        height: 58px;
+
+        padding: 0 15px;
+    }
+
+    .header nav {
+        gap: 16px;
+    }
+
+    .header a {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+    }
+
+
+    /* MENU */
+
+    .abreMenu {
+        top: 20px;
+        right: 15px;
+
+        font-size: 11px;
+    }
+
+
+    /* CONTEÚDO */
+
+    .content {
+        padding-top: 95px;
+        padding-bottom: 60px;
+    }
+
+    .dadosParaEntrega {
+        width: 88%;
+    }
+
+
+    /* TÍTULO */
+
+    .dadosParaEntrega h1 {
+        margin-bottom: 40px;
+
+        font-size: 27px;
+        font-weight: 600;
+
+        letter-spacing: 1.5px;
+
+        line-height: 1.3;
+    }
+
+
+    /* LABELS */
+
+    #formEndereco p {
+        margin-top: 26px;
+
+        font-size: 13px;
+
+        letter-spacing: 1px;
+    }
+
+
+    /* INPUTS */
+
+    #formEndereco input {
+        height: 50px;
+
+        font-size: 16px;
+    }
+
+
+    /* CEP */
+
+    #cep {
+        width: 100% !important;
+    }
+
+    #consultarCEP {
+        width: 100%;
+
+        margin: 12px 0 0;
+
+        height: 48px;
+
+        font-size: 12px;
+    }
+
+
+    /* MENSAGEM */
+
+    #mensagemCEP {
+        font-size: 13px;
+    }
+
+
+    /* AVANÇAR */
+
+    #formEndereco button[type="submit"] {
+        width: 100%;
+
+        height: 54px;
+
+        margin-top: 45px;
+
+        font-size: 14px;
+
+        letter-spacing: 2.5px;
+    }
+
+
+    /* FOOTER */
+
+    footer {
+        min-height: 75px;
+
+        padding: 22px 15px;
+    }
+
+    .infoFooter p {
+        font-size: 12px;
+    }
+}
+
+
+/* =========================================================
+   CELULAR PEQUENO
+========================================================= */
+
+@media (max-width: 400px) {
+
+    .header a {
+        font-size: 9px;
+    }
+
+    .abreMenu {
+        font-size: 10px;
+    }
+
+    .dadosParaEntrega {
+        width: 90%;
+    }
+
+    .dadosParaEntrega h1 {
+        font-size: 23px;
+    }
+
+    #formEndereco p {
+        font-size: 12px;
+    }
+
+    #formEndereco input {
+        font-size: 15px;
+    }
+
+    #formEndereco button[type="submit"] {
+        font-size: 13px;
+    }
+}

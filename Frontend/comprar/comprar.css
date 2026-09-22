@@ -1,14 +1,17 @@
- .schoolbell-regular {
-  font-family: "Schoolbell", cursive;
-  font-weight: 400;
+.cinzel{
+  font-family: "Cinzel", serif;
+  font-optical-sizing: auto;
   font-style: normal;
 }
- 
- body{
+*{
+    user-select: none;
+}
+
+body{
     margin: 0;
     padding: 0;
     overflow-x: hidden;
- }
+}
 
 
  /* Estilos do header */
@@ -74,7 +77,6 @@ nav h2:hover{
     padding-bottom: 10vh;
 }
 .conteudo{
-    margin-top: 20vh;
     width: 100%;
     display: flex;
     align-items: center;
@@ -86,11 +88,56 @@ nav h2:hover{
     margin-left: 5vw;
 }
 
-.menuDeCompra img{
-    width: 40vw;
-    height: 45vw;
+.menuDeCompra button {
+    font-family: "Cinzel", serif;
+    font-size: 15px;
+    letter-spacing: 2px;
+
+    color: #F6F4E8;
+    background-color: #140E07;
+
+    border: none;
+    border-radius: 30px;
+
+    padding: 12px 32px;
+
+    cursor: pointer;
+
+    transition:
+        background-color 250ms ease,
+        color 250ms ease,
+        transform 200ms ease,
+        box-shadow 250ms ease;
 }
 
+.menuDeCompra button:hover {
+    background-color: #F6F4E8;
+    color: #140E07;
+
+    box-shadow: 0 0 0 1px #140E07;
+
+    transform: translateY(-2px);
+}
+
+.menuDeCompra button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+.zoomLivro {
+    width: 30vw;
+    height: 35vw;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+
+.zoomLivro img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+
+    transition: transform 150ms ease;
+    transform-origin: center center;
+}
 
 footer{
     width: 100%;

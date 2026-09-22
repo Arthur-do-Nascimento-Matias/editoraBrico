@@ -1,0 +1,19 @@
+body{
+    background-color: #EBE7D5;
+}
+
+.cadastro-livro{
+    margin: 0 auto;
+    margin-top: 50vh;
+    transform: translateY(-50%);
+    width: fit-content;
+    height: fit-content;
+    padding: 40px;
+    background-color: rgba(94, 94, 94, 0.418);
+    border-radius: 50px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
