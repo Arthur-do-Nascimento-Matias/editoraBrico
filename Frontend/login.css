@@ -2,6 +2,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  font-family: system-ui, sans-serif;
 }
 
 .container {
@@ -9,28 +10,113 @@
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
 }
 
-
-.container .imagen {
-  flex: 2;
-  height: 100%;
-}
-
-.container .formulario{
-    flex: 1;
-    height: 100%;
-}
-
-.container .imagen img {
-  width: 70%;
-  height: 100%;
-}
-
-.container .formulario .cadastrar,
-.container .formulario .login {
+/* lado da imagem */
+.container .card {
+  flex: 60%;
   width: 100%;
-  background-color: rgb(0, 0, 0);
- 
+  height: 100%;
+}
+
+.container .card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* lado do formulário */
+.container .formularios {
+  position: relative;
+  z-index: 2;
+  margin-left: -80px;
+  border-radius: 70px 0 0 0;
+  flex: 40%;
+  width: 40%;
+  height: 100%;
+  background-color: antiquewhite;
+  box-shadow: -20px 0 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.4s;
+}
+
+.container .formularios form {
+  width: 80%;
+  max-width: 360px;
+}
+
+.container .formularios .cadastrar,
+.container .formularios .login {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.formularios .cadastrar.none,
+.formularios .login.none {
+  display: none;
+}
+
+.formularios h2 {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.inputbox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inputbox label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.inputbox input {
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.formularios button {
+  margin-top: 8px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #222;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.troca {
+  font-size: 13px;
+  color: #555;
+}
+
+.troca a {
+  color: #222;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.login.none {
+  opacity: 0;
+}
+
+.formularios.active {
+  transform: translateX(-1110px);
+  border-radius: 0 70px 0 0;
+}
+
+.card.active {
+  transform: translateX(726px);
 }
