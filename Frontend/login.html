@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
@@ -9,15 +9,17 @@
   <body>
     <!-- div geral -->
     <div class="container">
-        <!-- imagem -->
-      <div class="imagen">
+      <!-- imagem -->
+      <div class="card">
         <img src="imgs/IMG-20260922-WA0004.jpg" alt="" />
       </div>
       <!-- formularios -->
       <div class="formularios">
         <form action="" method="post">
           <!-- cadastro -->
-          <div class="cadastrar">
+
+          <div class="cadastrar none">
+            <h2>Cadastrar</h2>
             <div class="inputbox">
               <label for="">email</label>
               <input type="text" />
@@ -27,9 +29,13 @@
               <input type="text" />
             </div>
             <button>Cadastrar</button>
+            <span class="troca"
+              >Não tem conta? <a class="troca-login">Login</a></span
+            >
           </div>
           <!-- login -->
           <div class="login active">
+            <h2>Login</h2>
             <div class="inputbox">
               <label for="">nome</label>
               <input type="text" />
@@ -43,9 +49,14 @@
               <input type="text" />
             </div>
             <button>Login</button>
+            <span class="troca"
+              >Não tem conta? <a class="troca-cadastro">Cadastrar</a></span
+            >
           </div>
         </form>
       </div>
     </div>
+    <script src="scritpLogin.js"></script>
   </body>
 </html>
+
