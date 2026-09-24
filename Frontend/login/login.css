@@ -1,28 +1,287 @@
-.cinzel{
-  font-family: "Cinzel", serif;
-  font-optical-sizing: auto;
-  font-style: normal;
-}
-*{
-    user-select: none;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: system-ui, sans-serif;
 }
 
-body{
-    background-color: #EBE7D5;
+html,
+body {
+    width: 100%;
+    height: 100%;
+    overflow-x: hidden;
 }
 
-.login-container{
-    margin: 0 auto;
-    margin-top: 50vh;
-    transform: translateY(-50%);
-    width: fit-content;
-    height: fit-content;
-    padding: 40px;
-    background-color: rgba(94, 94, 94, 0.418);
-    border-radius: 50px;
-    text-align: center;
+body {
+    min-height: 100vh;
+}
+
+.container {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background-color: black;
+}
+
+/* =========================
+   LADO DA IMAGEM
+========================= */
+
+.container .card {
+    flex: 0 0 60%;
+    width: 60%;
+    height: 100vh;
+    transition: transform 0.4s ease;
+}
+
+.container .card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* =========================
+   LADO DO FORMULÁRIO
+========================= */
+.container .formularios {
+    position: relative;
+    z-index: 2;
+
+    left: -80px;
+
+    border-radius: 70px 0 0 0;
+
+    flex: 0 0 calc(40% + 80px);
+    width: calc(40% + 80px);
+    min-width: 0;
+    height: 100vh;
+
+    background-color: antiquewhite;
+
+    box-shadow: -20px 0 40px rgba(0, 0, 0, 0.15);
+
     display: flex;
     align-items: center;
     justify-content: center;
+
+    transition: transform 0.4s ease;
+}
+
+/* Formulário */
+
+.container .formularios form {
+    width: 80%;
+    max-width: 360px;
+    min-width: 0;
+}
+
+/* Login e cadastro */
+
+.container .formularios .cadastrar,
+.container .formularios .login {
+    display: flex;
     flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.formularios .cadastrar.none,
+.formularios .login.none {
+    display: none;
+}
+
+/* Título */
+
+.formularios h2 {
+    font-size: 26px;
+    margin-bottom: 6px;
+}
+
+/* Inputs */
+
+.inputbox {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.inputbox label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.inputbox input {
+    width: 100%;
+    padding: 10px 12px;
+
+    border: 1px solid #ccc;
+    border-radius: 8px;
+
+    background: #fff;
+    font-size: 14px;
+}
+
+/* Botão */
+
+.formularios button {
+    margin-top: 8px;
+    padding: 10px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #222;
+    color: #fff;
+
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Troca login/cadastro */
+
+.troca {
+    font-size: 13px;
+    color: #555;
+}
+
+.troca a {
+    color: #222;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Estados */
+
+.login.none {
+    opacity: 0;
+}
+
+/* =========================
+   ANIMAÇÃO
+========================= */
+
+/*
+   Antes:
+   transform: translateX(-1110px);
+
+   Agora:
+   move 100% da própria largura.
+*/
+
+.formularios.active {
+    transform: translateX(-55vw);
+    border-radius: 0 70px 0 0;
+}
+
+.card.active {
+    transform: translateX(40vw);
+}
+
+/* =========================
+   TABLET
+========================= */
+
+@media (max-width: 900px) {
+
+    .container .card {
+        flex: 0 0 50%;
+        width: 50%;
+    }
+
+    .container .formularios {
+        flex: 0 0 50%;
+        width: 50%;
+        margin-left: -50px;
+    }
+
+    .formularios form {
+        width: 80%;
+    }
+
+    .formularios h2 {
+        font-size: 24px;
+    }
+}
+
+/* =========================
+   CELULAR
+========================= */
+
+@media (max-width: 650px) {
+
+    .container {
+        min-height: 100vh;
+        height: auto;
+        flex-direction: column;
+    }
+
+    .container .card {
+        width: 100%;
+        height: 35vh;
+        min-height: 220px;
+        flex: none;
+    }
+
+    .container .card img {
+        height: 100%;
+    }
+
+    .container .formularios {
+        width: 100%;
+        height: auto;
+        min-height: 65vh;
+
+        flex: none;
+
+        margin-left: 0;
+
+        border-radius: 40px 40px 0 0;
+
+        padding: 40px 20px;
+    }
+
+    .container .formularios form {
+        width: 100%;
+        max-width: 400px;
+    }
+
+    .formularios h2 {
+        font-size: 24px;
+    }
+
+    .inputbox label {
+        font-size: 14px;
+    }
+
+    .inputbox input {
+        font-size: 16px;
+        padding: 12px;
+    }
+
+    .formularios button {
+        padding: 12px;
+        font-size: 15px;
+    }
+
+    .troca {
+        font-size: 14px;
+    }
+
+    /*
+       No celular não precisamos deslocar
+       o formulário para fora da tela.
+    */
+
+    .formularios.active {
+        transform: none;
+        border-radius: 40px 40px 0 0;
+    }
+
+    .card.active {
+        transform: none;
+    }
 }
