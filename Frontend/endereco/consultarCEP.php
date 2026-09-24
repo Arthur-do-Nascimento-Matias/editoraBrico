@@ -1,5 +1,17 @@
 <?php
 
+session_start();
+
+if (!isset($_SESSION['id'])) {
+    header("Location: ../login/login.php");
+    exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Location: endereco.php");
+    exit;
+}
+
 header("Content-Type: application/json; charset=UTF-8");
 
 $cep = $_GET["cep"] ?? "";
