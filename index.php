@@ -35,6 +35,19 @@ $destaques = $stmtDestaques->get_result();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editora Brico</title>
+    <link
+        rel="icon"
+        type="image/png"
+        href="isotipoPreto.png"
+        media="(prefers-color-scheme: light)"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="isotipoBranco.png"
+        media="(prefers-color-scheme: dark)"
+    >
     <link rel="stylesheet" href="index.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +55,6 @@ $destaques = $stmtDestaques->get_result();
 </head>
 
 <body>
-
 
 <div class="header cinzel" id="myHeader">
 

@@ -148,7 +148,7 @@ nav h2:hover{
 }
 
 .livrosEmDestaque img {
-    width: 15vw;
+    width: 10vw;
     height: 15vw;
     display: block;
 }
@@ -156,8 +156,10 @@ nav h2:hover{
 .sobreLivro {
     position: absolute;
 
-    width: 10vw;
-    height: 5vw;
+    width: auto;
+    height: auto;
+
+    padding: 5px;
     
     border-radius: 5px;
 
@@ -175,6 +177,8 @@ nav h2:hover{
     display: flex;
     align-items: center;
     justify-content: center;
+
+    text-align: center;
 
     opacity: 0;
     transition: opacity 600ms ease;
