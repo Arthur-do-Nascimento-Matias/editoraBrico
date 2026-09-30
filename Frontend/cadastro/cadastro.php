@@ -4,7 +4,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-if (!isset($_SESSION)) {
+if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
@@ -24,36 +24,44 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $senha1 = $_POST["senha1"];
         $senha2 = $_POST["senha2"];
 
-        if (strlen($email) == 0) {
+        /*
+         * VALIDAÇÕES
+         */
+
+        if ($email === "") {
 
             $mensagem = "Preencha seu email.";
 
-        } else if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
             $mensagem = "Email inválido.";
 
-        } else if (strlen($senha1) == 0) {
+        } elseif ($senha1 === "") {
 
             $mensagem = "Preencha sua senha.";
 
-        } else if ($senha1 != $senha2) {
+        } elseif (strlen($senha1) < 8) {
+
+            $mensagem = "A senha deve possuir pelo menos 8 caracteres.";
+
+        } elseif ($senha1 !== $senha2) {
 
             $mensagem = "As senhas são diferentes.";
 
         } else {
 
-            $emailSeguro = $mysqli->real_escape_string($email);
+            /*
+             * Verifica se o email já existe.
+             */
 
-            // Criptografa a senha
-            $senha = password_hash(
-                $senha1,
-                PASSWORD_DEFAULT
+            $stmt = $mysqli->prepare(
+                "SELECT id FROM usuarios WHERE email = ?"
             );
 
-            // Verifica se o email já existe
-            $sql_verificar = "SELECT id FROM usuarios WHERE email = '$emailSeguro'";
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
 
-            $resultado = $mysqli->query($sql_verificar);
+            $resultado = $stmt->get_result();
 
             if ($resultado->num_rows > 0) {
 
@@ -61,20 +69,149 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             } else {
 
-                $sql_code = "INSERT INTO usuarios(email, senha)
-                             VALUES ('$emailSeguro', '$senha')";
+                /*
+                 * Gera um código aleatório de 6 dígitos.
+                 */
 
-                $sql_query = $mysqli->query($sql_code);
+                $codigo = (string) random_int(100000, 999999);
 
-                if ($sql_query) {
+                /*
+                 * Criptografa o código.
+                 */
 
-                    header("Location: ../login/login.php");
-                    exit();
+                $codigoHash = password_hash(
+                    $codigo,
+                    PASSWORD_DEFAULT
+                );
+
+                /*
+                 * Criptografa a senha.
+                 */
+
+                $senhaHash = password_hash(
+                    $senha1,
+                    PASSWORD_DEFAULT
+                );
+
+                /*
+                 * Código válido por 10 minutos.
+                 */
+
+                $expiraEm = date(
+                    "Y-m-d H:i:s",
+                    time() + 600
+                );
+
+                /*
+                 * Remove uma possível verificação
+                 * antiga desse email.
+                 */
+
+                $stmt = $mysqli->prepare(
+                    "DELETE FROM verificacoes_email
+                     WHERE email = ?"
+                );
+
+                $stmt->bind_param("s", $email);
+                $stmt->execute();
+
+                /*
+                 * Salva a nova verificação.
+                 */
+
+                $stmt = $mysqli->prepare(
+                    "INSERT INTO verificacoes_email
+                    (
+                        email,
+                        senha_hash,
+                        codigo_hash,
+                        expira_em
+                    )
+                    VALUES (?, ?, ?, ?)"
+                );
+
+                $stmt->bind_param(
+                    "ssss",
+                    $email,
+                    $senhaHash,
+                    $codigoHash,
+                    $expiraEm
+                );
+
+                if ($stmt->execute()) {
+
+                    /*
+                     * Guarda o email na sessão.
+                     *
+                     * Isso impede que o usuário simplesmente
+                     * tente verificar outro email pela URL.
+                     */
+
+                    $_SESSION["email_verificacao"] = $email;
+
+                    /*
+                     * ENVIO DO EMAIL
+                     */
+
+                    $assunto = "Código de confirmação - Editora Brico";
+
+                    $corpo =
+                        "Olá!\n\n" .
+                        "Seu código de confirmação é:\n\n" .
+                        $codigo .
+                        "\n\n" .
+                        "Esse código é válido por 10 minutos.\n\n" .
+                        "Se você não solicitou este cadastro, ignore este email.";
+
+                    $headers =
+                        "From: noreply@editora-brico.com\r\n" .
+                        "Reply-To: noreply@editora-brico.com\r\n" .
+                        "Content-Type: text/plain; charset=UTF-8\r\n";
+
+                    /*
+                     * Tenta enviar.
+                     */
+
+                    if (
+                        mail(
+                            $email,
+                            $assunto,
+                            $corpo,
+                            $headers
+                        )
+                    ) {
+
+                        header(
+                            "Location: ../verificar/verificar_email.php"
+                        );
+
+                        exit();
+
+                    } else {
+
+                        /*
+                         * Se o envio falhar,
+                         * apaga a verificação criada.
+                         */
+
+                        $stmt = $mysqli->prepare(
+                            "DELETE FROM verificacoes_email
+                             WHERE email = ?"
+                        );
+
+                        $stmt->bind_param("s", $email);
+                        $stmt->execute();
+
+                        unset($_SESSION["email_verificacao"]);
+
+                        $mensagem =
+                            "Não foi possível enviar o email.";
+                    }
 
                 } else {
 
-                    $mensagem = "Erro ao realizar o cadastro: " . $mysqli->error;
-
+                    $mensagem =
+                        "Erro ao iniciar a verificação.";
                 }
             }
         }

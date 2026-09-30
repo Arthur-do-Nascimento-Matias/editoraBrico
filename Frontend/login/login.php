@@ -1,15 +1,187 @@
 <?php
-
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 session_start();
 
+require_once __DIR__ . "/../../vendor/autoload.php";
+
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+// PRIMEIRO cria a conexão
 include(__DIR__ . "/../../Backend/conexao.php");
 
+// DEPOIS define as mensagens
 $mensagemLogin = "";
 $mensagemCadastro = "";
+$mensagemVerificacao = "";
+
+// DEPOIS pega a ação
+$acao = $_POST["acao"] ?? "";
+
+// =====================================================
+// TROCAR EMAIL
+// =====================================================
+
+if ($acao === "trocar_email") {
+
+    if (isset($_SESSION["email_verificacao"])) {
+
+        $email = $_SESSION["email_verificacao"];
+
+        $stmt = $mysqli->prepare(
+            "DELETE FROM verificacoes_email WHERE email = ?"
+        );
+
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $stmt->close();
+
+        unset($_SESSION["email_verificacao"]);
+    }
+
+    header("Location: login.php");
+    exit();
+}
+
+
+// =====================================================
+// REENVIAR CÓDIGO
+// =====================================================
+
+if ($acao === "reenviar_codigo") {
+
+    if (!isset($_SESSION["email_verificacao"])) {
+        header("Location: login.php");
+        exit();
+    }
+
+    $email = $_SESSION["email_verificacao"];
+
+    // Gera um novo código de 6 dígitos
+    $codigo = str_pad(
+        random_int(0, 999999),
+        6,
+        "0",
+        STR_PAD_LEFT
+    );
+
+    // Cria o hash do novo código
+    $codigoHash = password_hash(
+        $codigo,
+        PASSWORD_DEFAULT
+    );
+
+    // Código válido por mais 10 minutos
+    $expiraEm = date(
+        "Y-m-d H:i:s",
+        time() + 600
+    );
+
+    // Atualiza o código existente
+    $stmt = $mysqli->prepare(
+        "UPDATE verificacoes_email
+         SET codigo_hash = ?,
+             expira_em = ?,
+             tentativas = 0
+         WHERE email = ?"
+    );
+
+    $stmt->bind_param(
+        "sss",
+        $codigoHash,
+        $expiraEm,
+        $email
+    );
+
+    $stmt->execute();
+    $stmt->close();
+
+    // Envia o novo código
+    if (enviarCodigoEmail($email, $codigo)) {
+
+        $mensagemVerificacao =
+            "Um novo código foi enviado para seu email.";
+
+    } else {
+
+        $mensagemVerificacao =
+            "Não foi possível enviar o código.";
+    }
+}
+
+/*
+=================================
+ENVIO DO EMAIL
+=================================
+*/
+
+function enviarCodigoEmail($email, $codigo)
+{
+    $mail = new PHPMailer(true);
+
+    try {
+
+        // SMTP do Gmail
+        $mail->isSMTP();
+        $mail->Host = 'smtp.gmail.com';
+        $mail->SMTPAuth = true;
+
+        // Seu Gmail
+        $mail->Username = 'blackstarrufus765@gmail.com';
+
+        // COLOQUE A NOVA SENHA DE APP AQUI
+        $mail->Password = '';
+
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = 587;
+
+
+        // Remetente
+        $mail->setFrom(
+            'blackstarrufus765@gmail.com',
+            'Editora Brico'
+        );
+
+
+        // Destinatário
+        $mail->addAddress($email);
+
+
+        // Conteúdo
+        $mail->isHTML(false);
+
+        $mail->Subject =
+            'Código de verificação - Editora Brico';
+
+        $mail->Body =
+            "Olá!\n\n" .
+            "Seu código de verificação da Editora Brico é:\n\n" .
+            $codigo .
+            "\n\n" .
+            "Esse código é válido por 10 minutos.\n\n" .
+            "Se você não realizou esse cadastro, ignore este email.";
+
+
+        // Envia
+        $mail->send();
+
+        return true;
+
+    } catch (Exception $e) {
+
+        return false;
+    }
+}
+
+
+/*
+=================================
+POST
+=================================
+*/
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -27,60 +199,97 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $email = trim($_POST["email"] ?? "");
         $senha = $_POST["senha"] ?? "";
 
-        /*
-        Validação
-        */
 
         if (empty($email)) {
 
-            $mensagemLogin = "Preencha seu email.";
+            $mensagemLogin =
+                "Preencha seu email.";
 
-        } else if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
-            $mensagemLogin = "Email inválido.";
+            $mensagemLogin =
+                "Email inválido.";
 
-        } else if (empty($senha)) {
+        } elseif (empty($senha)) {
 
-            $mensagemLogin = "Preencha sua senha.";
+            $mensagemLogin =
+                "Preencha sua senha.";
 
         } else {
 
-            $emailSeguro = $mysqli->real_escape_string($email);
+            /*
+            =================================
+            BUSCA USUÁRIO
+            =================================
+            */
 
-            $sql = "
-                SELECT *
-                FROM usuarios
-                WHERE email = '$emailSeguro'
-            ";
+            $stmt = $mysqli->prepare(
+                "SELECT id, email, senha, adm
+                 FROM usuarios
+                 WHERE email = ?
+                 LIMIT 1"
+            );
 
-            $resultado = $mysqli->query($sql);
+            $stmt->bind_param(
+                "s",
+                $email
+            );
 
-            if ($resultado && $resultado->num_rows === 1) {
+            $stmt->execute();
 
-                $usuario = $resultado->fetch_assoc();
+            $resultado = $stmt->get_result();
 
-                if (password_verify($senha, $usuario["senha"])) {
+
+            if ($resultado->num_rows === 1) {
+
+                $usuario =
+                    $resultado->fetch_assoc();
+
+
+                /*
+                =================================
+                VERIFICA SENHA
+                =================================
+                */
+
+                if (
+                    password_verify(
+                        $senha,
+                        $usuario["senha"]
+                    )
+                ) {
 
                     session_regenerate_id(true);
 
-                    $_SESSION["id"] = $usuario["id"];
-                    $_SESSION["email"] = $usuario["email"];
-                    $_SESSION["adm"] = (int) $usuario["adm"];
+                    $_SESSION["id"] =
+                        $usuario["id"];
 
-                    header("Location: ../../index.php");
+                    $_SESSION["email"] =
+                        $usuario["email"];
+
+                    $_SESSION["adm"] =
+                        (int) $usuario["adm"];
+
+
+                    header(
+                        "Location: ../../index.php"
+                    );
+
                     exit();
 
                 } else {
 
-                    $mensagemLogin = "Email ou senha incorretos.";
-
+                    $mensagemLogin =
+                        "Email ou senha incorretos.";
                 }
 
             } else {
 
-                $mensagemLogin = "Email ou senha incorretos.";
-
+                $mensagemLogin =
+                    "Email ou senha incorretos.";
             }
+
+            $stmt->close();
         }
     }
 
@@ -93,110 +302,566 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($acao === "cadastro") {
 
-        $email = trim($_POST["email_cadastro"] ?? "");
-        $senha1 = $_POST["senha1"] ?? "";
-        $senha2 = $_POST["senha2"] ?? "";
+        $email =
+            trim($_POST["email_cadastro"] ?? "");
+
+        $senha1 =
+            $_POST["senha1"] ?? "";
+
+        $senha2 =
+            $_POST["senha2"] ?? "";
 
 
         /*
-        Verifica se todos os campos
-        foram preenchidos
+        =================================
+        VALIDAÇÕES
+        =================================
         */
 
         if (empty($email)) {
 
-            $mensagemCadastro = "Preencha seu email.";
+            $mensagemCadastro =
+                "Preencha seu email.";
 
-        } else if (empty($senha1)) {
+        } elseif (empty($senha1)) {
 
-            $mensagemCadastro = "Preencha sua senha.";
+            $mensagemCadastro =
+                "Preencha sua senha.";
 
-        } else if (empty($senha2)) {
+        } elseif (empty($senha2)) {
 
-            $mensagemCadastro = "Confirme sua senha.";
+            $mensagemCadastro =
+                "Confirme sua senha.";
 
-        } else if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
-            $mensagemCadastro = "Email inválido.";
+            $mensagemCadastro =
+                "Email inválido.";
 
-        } else if ($senha1 !== $senha2) {
+        } elseif ($senha1 !== $senha2) {
 
-            $mensagemCadastro = "As senhas são diferentes.";
+            $mensagemCadastro =
+                "As senhas são diferentes.";
 
         } else {
 
-            /*
-            Protege o email
-            */
-
-            $emailSeguro = $mysqli->real_escape_string($email);
-
 
             /*
-            Criptografa a senha
+            =================================
+            VERIFICA SE EMAIL JÁ EXISTE
+            =================================
             */
 
-            $senha = password_hash(
-                $senha1,
-                PASSWORD_DEFAULT
+            $stmt = $mysqli->prepare(
+                "SELECT id
+                 FROM usuarios
+                 WHERE email = ?
+                 LIMIT 1"
             );
 
+            $stmt->bind_param(
+                "s",
+                $email
+            );
 
-            /*
-            Verifica se o email
-            já está cadastrado
-            */
+            $stmt->execute();
 
-            $sql_verificar = "
-                SELECT id
-                FROM usuarios
-                WHERE email = '$emailSeguro'
-            ";
+            $resultado =
+                $stmt->get_result();
 
-            $resultado = $mysqli->query($sql_verificar);
+            $stmt->close();
 
 
-            if ($resultado && $resultado->num_rows > 0) {
+            if ($resultado->num_rows > 0) {
 
-                $mensagemCadastro = "Este email já está cadastrado.";
+                $mensagemCadastro =
+                    "Este email já está cadastrado.";
 
             } else {
 
+
                 /*
-                Insere o usuário
+                =================================
+                GERA CÓDIGO
+                =================================
                 */
 
-                $sql_code = "
-                    INSERT INTO usuarios (email, senha)
-                    VALUES ('$emailSeguro', '$senha')
-                ";
+                $codigo =
+                    (string) random_int(
+                        100000,
+                        999999
+                    );
 
-                $sql_query = $mysqli->query($sql_code);
+
+                /*
+                =================================
+                HASH DA SENHA
+                =================================
+                */
+
+                $senhaHash =
+                    password_hash(
+                        $senha1,
+                        PASSWORD_DEFAULT
+                    );
 
 
-                if ($sql_query) {
+                /*
+                =================================
+                HASH DO CÓDIGO
+                =================================
+                */
+
+                $codigoHash =
+                    password_hash(
+                        $codigo,
+                        PASSWORD_DEFAULT
+                    );
+
+
+                /*
+                =================================
+                DATA DE EXPIRAÇÃO
+                10 MINUTOS
+                =================================
+                */
+
+                $expiraEm =
+                    date(
+                        "Y-m-d H:i:s",
+                        time() + 600
+                    );
+
+
+                /*
+                =================================
+                REMOVE VERIFICAÇÃO ANTIGA
+                DESSE EMAIL
+                =================================
+                */
+
+                $stmt =
+                    $mysqli->prepare(
+                        "DELETE FROM verificacoes_email
+                         WHERE email = ?"
+                    );
+
+                $stmt->bind_param(
+                    "s",
+                    $email
+                );
+
+                $stmt->execute();
+
+                $stmt->close();
+
+
+                /*
+                =================================
+                INSERE NOVA VERIFICAÇÃO
+                =================================
+                */
+
+                $tentativas = 0;
+
+                $stmt = $mysqli->prepare(
+                    "INSERT INTO verificacoes_email
+                    (
+                        email,
+                        senha_hash,
+                        codigo_hash,
+                        expira_em,
+                        tentativas
+                    )
+                    VALUES (?, ?, ?, ?, ?)"
+                );
+
+                $stmt->bind_param(
+                    "ssssi",
+                    $email,
+                    $senhaHash,
+                    $codigoHash,
+                    $expiraEm,
+                    $tentativas
+                );
+
+
+                if ($stmt->execute()) {
+
+                    $stmt->close();
+
 
                     /*
-                    Cadastro realizado.
-                    Volta para o login.
+                    =================================
+                    ENVIA EMAIL
+                    =================================
                     */
 
-                    header("Location: login.php");
-                    exit();
+                    if (
+                        enviarCodigoEmail(
+                            $email,
+                            $codigo
+                        )
+                    ) {
+
+                        /*
+                        =================================
+                        GUARDA SOMENTE O EMAIL
+                        NA SESSÃO
+                        =================================
+                        */
+
+                        $_SESSION[
+                            "email_verificacao"
+                        ] = $email;
+
+
+                        /*
+                        =================================
+                        REDIRECIONA
+                        EVITA REENVIO AO ATUALIZAR
+                        =================================
+                        */
+
+                        header(
+                            "Location: login.php"
+                        );
+
+                        exit();
+
+                    } else {
+
+                        /*
+                        =================================
+                        EMAIL NÃO FOI ENVIADO
+                        REMOVE A VERIFICAÇÃO
+                        =================================
+                        */
+
+                        $stmt =
+                            $mysqli->prepare(
+                                "DELETE FROM verificacoes_email
+                                 WHERE email = ?"
+                            );
+
+                        $stmt->bind_param(
+                            "s",
+                            $email
+                        );
+
+                        $stmt->execute();
+
+                        $stmt->close();
+
+
+                        $mensagemCadastro =
+                            "Não foi possível enviar o email de verificação.";
+                    }
 
                 } else {
 
-                    $mensagemCadastro =
-                        "Erro ao realizar o cadastro: "
-                        . $mysqli->error;
+                    $stmt->close();
 
+                    $mensagemCadastro =
+                        "Erro ao criar a verificação: " .
+                        $mysqli->error;
+                }
+            }
+        }
+    }
+
+
+    /*
+    =================================
+    VERIFICAÇÃO DO EMAIL
+    =================================
+    */
+
+    if ($acao === "verificar_email") {
+
+        $codigo =
+            trim($_POST["codigo"] ?? "");
+
+
+        /*
+        =================================
+        VERIFICA SE EXISTE EMAIL
+        AGUARDANDO VERIFICAÇÃO
+        =================================
+        */
+
+        if (
+            empty(
+                $_SESSION["email_verificacao"]
+            )
+        ) {
+
+            $mensagemVerificacao =
+                "Nenhum cadastro aguardando verificação.";
+
+        } elseif (
+            !preg_match(
+                '/^[0-9]{6}$/',
+                $codigo
+            )
+        ) {
+
+            $mensagemVerificacao =
+                "Digite um código de 6 números.";
+
+        } else {
+
+            $email =
+                $_SESSION["email_verificacao"];
+
+
+            /*
+            =================================
+            BUSCA A VERIFICAÇÃO
+            =================================
+            */
+
+            $stmt = $mysqli->prepare(
+                "SELECT
+                    senha_hash,
+                    codigo_hash,
+                    expira_em,
+                    tentativas
+                 FROM verificacoes_email
+                 WHERE email = ?
+                 LIMIT 1"
+            );
+
+            $stmt->bind_param(
+                "s",
+                $email
+            );
+
+            $stmt->execute();
+
+            $resultado =
+                $stmt->get_result();
+
+
+            /*
+            =================================
+            VERIFICA SE ENCONTROU
+            =================================
+            */
+
+            if ($resultado->num_rows === 0) {
+
+                $stmt->close();
+
+                $mensagemVerificacao =
+                    "Nenhuma verificação encontrada.";
+
+            } else {
+
+                $dados =
+                    $resultado->fetch_assoc();
+
+                $stmt->close();
+
+
+                /*
+                =================================
+                LIMITE DE TENTATIVAS
+                =================================
+                */
+
+                if (
+                    (int) $dados["tentativas"] >= 5
+                ) {
+
+                    $mensagemVerificacao =
+                        "Número máximo de tentativas atingido.";
+
+                } elseif (
+                    strtotime(
+                        $dados["expira_em"]
+                    ) < time()
+                ) {
+
+                    /*
+                    =================================
+                    CÓDIGO EXPIRADO
+                    =================================
+                    */
+
+                    $stmt =
+                        $mysqli->prepare(
+                            "DELETE FROM verificacoes_email
+                             WHERE email = ?"
+                        );
+
+                    $stmt->bind_param(
+                        "s",
+                        $email
+                    );
+
+                    $stmt->execute();
+
+                    $stmt->close();
+
+                    unset(
+                        $_SESSION[
+                            "email_verificacao"
+                        ]
+                    );
+
+                    $mensagemVerificacao =
+                        "O código expirou. Faça o cadastro novamente.";
+
+                } elseif (
+                    password_verify(
+                        $codigo,
+                        $dados["codigo_hash"]
+                    )
+                ) {
+
+                    /*
+                    =================================
+                    CÓDIGO CORRETO
+                    =================================
+                    */
+
+
+                    /*
+                    =================================
+                    CRIA USUÁRIO
+                    =================================
+                    */
+
+                    $stmt = $mysqli->prepare(
+                        "INSERT INTO usuarios
+                        (
+                            email,
+                            senha
+                        )
+                        VALUES (?, ?)"
+                    );
+
+                    $stmt->bind_param(
+                        "ss",
+                        $email,
+                        $dados["senha_hash"]
+                    );
+
+
+                    if ($stmt->execute()) {
+
+                        $stmt->close();
+
+
+                        /*
+                        =================================
+                        REMOVE VERIFICAÇÃO
+                        =================================
+                        */
+
+                        $stmt =
+                            $mysqli->prepare(
+                                "DELETE FROM verificacoes_email
+                                 WHERE email = ?"
+                            );
+
+                        $stmt->bind_param(
+                            "s",
+                            $email
+                        );
+
+                        $stmt->execute();
+
+                        $stmt->close();
+
+
+                        /*
+                        =================================
+                        REMOVE EMAIL DA SESSÃO
+                        =================================
+                        */
+
+                        unset(
+                            $_SESSION[
+                                "email_verificacao"
+                            ]
+                        );
+
+
+                        /*
+                        =================================
+                        CADASTRO CONCLUÍDO
+                        =================================
+                        */
+
+                        header(
+                            "Location: login.php?cadastro=sucesso"
+                        );
+
+                        exit();
+
+                    } else {
+
+                        $stmt->close();
+
+                        $mensagemVerificacao =
+                            "Erro ao criar a conta: " .
+                            $mysqli->error;
+                    }
+
+                } else {
+
+                    /*
+                    =================================
+                    CÓDIGO INCORRETO
+                    =================================
+                    */
+
+                    $stmt =
+                        $mysqli->prepare(
+                            "UPDATE verificacoes_email
+                             SET tentativas =
+                                 tentativas + 1
+                             WHERE email = ?"
+                        );
+
+                    $stmt->bind_param(
+                        "s",
+                        $email
+                    );
+
+                    $stmt->execute();
+
+                    $stmt->close();
+
+
+                    $mensagemVerificacao =
+                        "Código incorreto.";
                 }
             }
         }
     }
 }
 
+
+/*
+=================================
+CADASTRO CONCLUÍDO
+=================================
+*/
+
+if (
+    isset($_GET["cadastro"]) &&
+    $_GET["cadastro"] === "sucesso"
+) {
+
+    $mensagemLogin =
+        "Cadastro realizado com sucesso! Agora faça login.";
+}
+
 ?>
+
 
 <!doctype html>
 
@@ -220,51 +885,70 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 </head>
 
+
 <body>
 
-    <div class="container">
+<div class="container">
 
 
-        <!-- ========================= -->
-        <!-- IMAGEM -->
-        <!-- ========================= -->
+    <!-- ========================= -->
+    <!-- IMAGEM -->
+    <!-- ========================= -->
 
-        <div class="card">
+    <div class="card">
 
-            <img
-                src="../imgs/IMG-20260922-WA0004.jpg"
-                alt=""
+        <img
+            src="../imgs/IMG-20260922-WA0004.jpg"
+            alt=""
+        >
+
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- FORMULÁRIOS -->
+    <!-- ========================= -->
+
+    <div class="formularios">
+
+        <form method="POST">
+
+
+            <!-- ========================= -->
+            <!-- CADASTRO -->
+            <!-- ========================= -->
+
+            <div
+                class="cadastrar <?php
+                    echo isset(
+                        $_SESSION["email_verificacao"]
+                    )
+                        ? "active"
+                        : "none";
+                ?>"
             >
 
-        </div>
 
+                <?php if (
+                    !isset(
+                        $_SESSION["email_verificacao"]
+                    )
+                ) { ?>
 
-        <!-- ========================= -->
-        <!-- FORMULÁRIOS -->
-        <!-- ========================= -->
-
-        <div class="formularios">
-
-            <form method="POST">
-
-
-                <!-- ========================= -->
-                <!-- CADASTRO -->
-                <!-- ========================= -->
-
-                <div class="cadastrar none">
 
                     <h2>Cadastrar</h2>
 
 
-                    <!-- Mensagem de cadastro -->
-
-                    <?php if (!empty($mensagemCadastro)) { ?>
+                    <?php if (
+                        !empty($mensagemCadastro)
+                    ) { ?>
 
                         <p class="erro">
 
                             <?php
-                            echo htmlspecialchars($mensagemCadastro);
+                            echo htmlspecialchars(
+                                $mensagemCadastro
+                            );
                             ?>
 
                         </p>
@@ -285,8 +969,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             id="cadastro-email"
                             name="email_cadastro"
                             value="<?php
-                                echo isset($_POST["email_cadastro"])
-                                    ? htmlspecialchars($_POST["email_cadastro"])
+                                echo isset(
+                                    $_POST["email_cadastro"]
+                                )
+                                    ? htmlspecialchars(
+                                        $_POST["email_cadastro"]
+                                    )
                                     : "";
                             ?>"
                         >
@@ -351,26 +1039,54 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     </span>
 
-                </div>
+
+                <?php } else { ?>
 
 
-                <!-- ========================= -->
-                <!-- LOGIN -->
-                <!-- ========================= -->
+                    <!-- ========================= -->
+                    <!-- VERIFICAÇÃO -->
+                    <!-- ========================= -->
 
-                <div class="login active">
+                    <h2>
+                        Verificar email
+                    </h2>
 
-                    <h2>Login</h2>
+
+                    <p>
+                        Digite o código de 6 números
+                        enviado para:
+                    </p>
 
 
-                    <!-- Mensagem de login -->
+                    <p>
 
-                    <?php if (!empty($mensagemLogin)) { ?>
+                        <strong>
+
+                            <?php
+                            echo htmlspecialchars(
+                                $_SESSION[
+                                    "email_verificacao"
+                                ]
+                            );
+                            ?>
+
+                        </strong>
+
+                    </p>
+
+
+                    <?php if (
+                        !empty(
+                            $mensagemVerificacao
+                        )
+                    ) { ?>
 
                         <p class="erro">
 
                             <?php
-                            echo htmlspecialchars($mensagemLogin);
+                            echo htmlspecialchars(
+                                $mensagemVerificacao
+                            );
                             ?>
 
                         </p>
@@ -378,167 +1094,311 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     <?php } ?>
 
 
-                    <!-- EMAIL -->
-
                     <div class="inputbox">
 
-                        <label for="email">
-                            Email
+                        <label for="codigo">
+                            Código de verificação
                         </label>
 
                         <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            value="<?php
-                                echo isset($_POST["email"])
-                                    ? htmlspecialchars($_POST["email"])
-                                    : "";
-                            ?>"
+                            type="text"
+                            id="codigo"
+                            name="codigo"
+                            maxlength="6"
+                            minlength="6"
+                            pattern="[0-9]{6}"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            required
                         >
 
                     </div>
 
-
-                    <!-- SENHA -->
-
-                    <div class="inputbox">
-
-                        <label for="senha">
-                            Senha
-                        </label>
-
-                        <input
-                            type="password"
-                            id="senha"
-                            name="senha"
-                        >
-
-                    </div>
-
-
-                    <!-- BOTÃO -->
 
                     <button
                         type="submit"
                         name="acao"
-                        value="login"
+                        value="verificar_email"
                     >
-                        Login
+                        Verificar email
+                    </button>
+                   
+                    <button
+                        type="submit"
+                        name="acao"
+                        value="reenviar_codigo"
+                        formnovalidate
+                    >
+                        Reenviar código
                     </button>
 
+                    <button
+                        type="submit"
+                        name="acao"
+                        value="trocar_email"
+                        formnovalidate
+                    >
+                        Trocar email
+                    </button>
 
-                    <!-- TROCA -->
+                <?php } ?>
 
-                    <span class="troca">
+            </div>
 
-                        Não tem conta?
 
-                        <a class="troca-cadastro">
-                            Cadastrar
-                        </a>
+            <!-- ========================= -->
+            <!-- LOGIN -->
+            <!-- ========================= -->
 
-                    </span>
+            <div
+                class="login <?php
+                    echo isset(
+                        $_SESSION["email_verificacao"]
+                    )
+                        ? "none"
+                        : "active";
+                ?>"
+            >
+
+                <h2>
+                    Login
+                </h2>
+
+
+                <!-- MENSAGEM -->
+
+                <?php if (
+                    !empty($mensagemLogin)
+                ) { ?>
+
+                    <p class="erro">
+
+                        <?php
+                        echo htmlspecialchars(
+                            $mensagemLogin
+                        );
+                        ?>
+
+                    </p>
+
+                <?php } ?>
+
+
+                <!-- EMAIL -->
+
+                <div class="inputbox">
+
+                    <label for="email">
+                        Email
+                    </label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value="<?php
+                            echo isset(
+                                $_POST["email"]
+                            )
+                                ? htmlspecialchars(
+                                    $_POST["email"]
+                                )
+                                : "";
+                        ?>"
+                    >
 
                 </div>
 
-            </form>
 
-        </div>
+                <!-- SENHA -->
+
+                <div class="inputbox">
+
+                    <label for="senha">
+                        Senha
+                    </label>
+
+                    <input
+                        type="password"
+                        id="senha"
+                        name="senha"
+                    >
+
+                </div>
+
+
+                <!-- BOTÃO -->
+
+                <button
+                    type="submit"
+                    name="acao"
+                    value="login"
+                >
+                    Login
+                </button>
+
+
+                <!-- TROCA -->
+
+                <span class="troca">
+
+                    Não tem conta?
+
+                    <a class="troca-cadastro">
+                        Cadastrar
+                    </a>
+
+                </span>
+
+            </div>
+
+
+        </form>
 
     </div>
 
-
-    <script src="scritpLogin.js"></script>
-
-
-    <!-- ========================= -->
-    <!-- VALIDAÇÃO DOS CAMPOS -->
-    <!-- ========================= -->
-
-    <script>
-
-        const formulario = document.querySelector("form");
-
-        const login = document.querySelector(".login");
-        const cadastro = document.querySelector(".cadastrar");
-
-        const emailLogin = document.querySelector("#email");
-        const senhaLogin = document.querySelector("#senha");
-
-        const emailCadastro =
-            document.querySelector("#cadastro-email");
-
-        const senhaCadastro =
-            document.querySelector("#cadastro-senha");
-
-        const senhaCadastro2 =
-            document.querySelector("#cadastro-senha2");
+</div>
 
 
-        function atualizarRequired() {
-
-            /*
-            Se login estiver ativo,
-            somente os campos do login
-            serão obrigatórios.
-            */
-
-            const loginAtivo =
-                !login.classList.contains("none");
+<script src="scritpLogin.js"></script>
 
 
-            /*
-            LOGIN
-            */
+<!-- ========================= -->
+<!-- VALIDAÇÃO DOS CAMPOS -->
+<!-- ========================= -->
 
-            emailLogin.required = loginAtivo;
-            senhaLogin.required = loginAtivo;
+<script>
+
+const formulario =
+    document.querySelector("form");
+
+const login =
+    document.querySelector(".login");
+
+const cadastro =
+    document.querySelector(".cadastrar");
+
+const emailLogin =
+    document.querySelector("#email");
+
+const senhaLogin =
+    document.querySelector("#senha");
+
+const emailCadastro =
+    document.querySelector("#cadastro-email");
+
+const senhaCadastro =
+    document.querySelector("#cadastro-senha");
+
+const senhaCadastro2 =
+    document.querySelector("#cadastro-senha2");
 
 
-            /*
-            CADASTRO
-            */
+function atualizarRequired() {
 
-            emailCadastro.required = !loginAtivo;
-            senhaCadastro.required = !loginAtivo;
-            senhaCadastro2.required = !loginAtivo;
+    const loginAtivo =
+        !login.classList.contains("none");
+
+
+    /*
+    ================================
+    LOGIN
+    ================================
+    */
+
+    if (emailLogin) {
+        emailLogin.required =
+            loginAtivo;
+    }
+
+    if (senhaLogin) {
+        senhaLogin.required =
+            loginAtivo;
+    }
+
+
+    /*
+    ================================
+    CADASTRO
+    ================================
+    */
+
+    if (emailCadastro) {
+        emailCadastro.required =
+            !loginAtivo;
+    }
+
+    if (senhaCadastro) {
+        senhaCadastro.required =
+            !loginAtivo;
+    }
+
+    if (senhaCadastro2) {
+        senhaCadastro2.required =
+            !loginAtivo;
+    }
+}
+
+
+/*
+=================================
+ATUALIZA INICIALMENTE
+=================================
+*/
+
+atualizarRequired();
+
+
+/*
+=================================
+BOTÃO CADASTRAR
+=================================
+*/
+
+const trocaCadastro =
+    document.querySelector(".troca-cadastro");
+
+if (trocaCadastro) {
+
+    trocaCadastro.addEventListener(
+        "click",
+        function () {
+
+            setTimeout(
+                atualizarRequired,
+                10
+            );
+
         }
+    );
+}
 
 
-        /*
-        Atualiza inicialmente
-        */
+/*
+=================================
+BOTÃO LOGIN
+=================================
+*/
 
-        atualizarRequired();
+const trocaLogin =
+    document.querySelector(".troca-login");
 
+if (trocaLogin) {
 
-        /*
-        Quando clicar em Cadastrar
-        */
+    trocaLogin.addEventListener(
+        "click",
+        function () {
 
-        document
-            .querySelector(".troca-cadastro")
-            .addEventListener("click", function () {
+            setTimeout(
+                atualizarRequired,
+                10
+            );
 
-                setTimeout(atualizarRequired, 10);
+        }
+    );
+}
 
-            });
-
-
-        /*
-        Quando clicar em Login
-        */
-
-        document
-            .querySelector(".troca-login")
-            .addEventListener("click", function () {
-
-                setTimeout(atualizarRequired, 10);
-
-            });
-
-    </script>
+</script>
 
 </body>
 
