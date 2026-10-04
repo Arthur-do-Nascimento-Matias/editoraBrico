@@ -1,21 +1,18 @@
 <?php
 
 require_once __DIR__ . "/../vendor/autoload.php";
+require_once __DIR__ . "/config.php";
 
 use MercadoPago\MercadoPagoConfig;
 
 
 /*
 |--------------------------------------------------------------------------
-| ACCESS TOKEN DO MERCADO PAGO
+| Inicializar Mercado Pago
 |--------------------------------------------------------------------------
-|
-| Coloque aqui o Access Token da sua aplicação.
-|
-| Durante os testes, use o Access Token de TESTE.
-|
 */
 
 MercadoPagoConfig::setAccessToken(
-    "SEU_ACCESS_TOKEN_AQUI"
+    MERCADOPAGO_ACCESS_TOKEN
 );
+

@@ -1,0 +1,5 @@
+# Credenciais e configurações locais
+Backend/config.php
+
+# Dependências do Composer
+/vendor/

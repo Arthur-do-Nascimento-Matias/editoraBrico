@@ -3,12 +3,16 @@
 session_start();
 
 if (!isset($_SESSION["id"])) {
+
     header("Location: ../login/login.php");
+
     exit;
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+
     header("Location: endereco.php");
+
     exit;
 }
 
@@ -24,7 +28,7 @@ include(__DIR__ . "/../../Backend/conexao.php");
    CERTIFICADO
 ======================================== */
 
-$certificado = __DIR__ . "/../certificados/cacert.pem";
+$certificado = __DIR__ . "/../../certificados/cacert.pem";
 
 
 /* ========================================
@@ -59,7 +63,6 @@ $erros = [];
 if (!$idLivro) {
 
     $erros[] = "Livro inválido.";
-
 }
 
 
@@ -67,7 +70,11 @@ if (!$idLivro) {
    LIMPAR CEP
 ======================================== */
 
-$cepNumeros = preg_replace("/\D/", "", $cep);
+$cepNumeros = preg_replace(
+    "/\D/",
+    "",
+    $cep
+);
 
 
 /* ========================================
@@ -118,8 +125,8 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
     if ($resposta === false) {
 
         $erros[] =
-            "Não foi possível consultar o CEP.";
-
+            "Erro ao consultar o CEP: "
+            . curl_error($ch);
     }
 
 
@@ -129,7 +136,10 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
     if ($resposta !== false) {
 
         $dadosCEP =
-            json_decode($resposta, true);
+            json_decode(
+                $resposta,
+                true
+            );
 
 
         if (!is_array($dadosCEP)) {
@@ -140,6 +150,7 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
         } elseif (
 
             isset($dadosCEP["erro"]) &&
+
             $dadosCEP["erro"] === true
 
         ) {
@@ -149,24 +160,35 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
         } else {
 
+
             /* ========================================
                DADOS DO CEP
             ======================================== */
 
             $ruaCEP =
-                trim($dadosCEP["logradouro"] ?? "");
+                trim(
+                    $dadosCEP["logradouro"] ?? ""
+                );
 
             $bairroCEP =
-                trim($dadosCEP["bairro"] ?? "");
+                trim(
+                    $dadosCEP["bairro"] ?? ""
+                );
 
             $cidadeCEP =
-                trim($dadosCEP["localidade"] ?? "");
+                trim(
+                    $dadosCEP["localidade"] ?? ""
+                );
 
             $estadoCEP =
-                trim($dadosCEP["uf"] ?? "");
+                trim(
+                    $dadosCEP["uf"] ?? ""
+                );
 
 
-            /* Rua */
+            /* ========================================
+               VALIDAR RUA
+            ======================================== */
 
             if (
 
@@ -180,11 +202,12 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
                 $erros[] =
                     "A rua não corresponde ao CEP informado.";
-
             }
 
 
-            /* Bairro */
+            /* ========================================
+               VALIDAR BAIRRO
+            ======================================== */
 
             if (
 
@@ -198,11 +221,12 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
                 $erros[] =
                     "O bairro não corresponde ao CEP informado.";
-
             }
 
 
-            /* Cidade */
+            /* ========================================
+               VALIDAR CIDADE
+            ======================================== */
 
             if (
 
@@ -216,11 +240,12 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
                 $erros[] =
                     "A cidade não corresponde ao CEP informado.";
-
             }
 
 
-            /* Estado */
+            /* ========================================
+               VALIDAR ESTADO
+            ======================================== */
 
             if (
 
@@ -234,13 +259,9 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
                 $erros[] =
                     "O estado não corresponde ao CEP informado.";
-
             }
-
         }
-
     }
-
 }
 
 
@@ -257,7 +278,6 @@ if ($nome === "") {
 
     $erros[] =
         "Informe seu nome completo.";
-
 }
 
 
@@ -266,19 +286,23 @@ if ($nome === "") {
 ======================================== */
 
 $telefoneNumeros =
-    preg_replace("/\D/", "", $telefone);
+    preg_replace(
+        "/\D/",
+        "",
+        $telefone
+    );
 
 
 if (
 
     strlen($telefoneNumeros) !== 10 &&
+
     strlen($telefoneNumeros) !== 11
 
 ) {
 
     $erros[] =
         "Informe um telefone válido.";
-
 }
 
 
@@ -290,7 +314,6 @@ if ($numero === "") {
 
     $erros[] =
         "Informe o número da residência.";
-
 }
 
 
@@ -304,10 +327,12 @@ $livro = null;
 if ($idLivro) {
 
     $stmtLivro = $mysqli->prepare(
+
         "SELECT id, titulo, preco
          FROM livro
          WHERE id = ?
          LIMIT 1"
+
     );
 
 
@@ -332,9 +357,7 @@ if ($idLivro) {
 
         $erros[] =
             "O livro selecionado não existe.";
-
     }
-
 }
 
 
@@ -357,14 +380,15 @@ if (!empty($erros)) {
                 "UTF-8"
             )
             . "</li>";
-
     }
 
     echo "</ul>";
 
-    echo '<a href="javascript:history.back()">
+    echo '
+        <a href="javascript:history.back()">
             Voltar
-          </a>';
+        </a>
+    ';
 
     exit;
 }
@@ -374,21 +398,33 @@ if (!empty($erros)) {
    PEGAR PREÇO DO LIVRO
 ======================================== */
 
-$total = (float) $livro["preco"];
+$total =
+    (float) $livro["preco"];
 
 
 /* ========================================
    DATA DA COMPRA
 ======================================== */
 
-$dataCompra = date("Y-m-d");
+$dataCompra =
+    date("Y-m-d");
 
 
 /* ========================================
    STATUS INICIAL
 ======================================== */
 
-$status = "PENDENTE";
+/*
+ * status:
+ * estado da entrega.
+ *
+ * status_pagamento:
+ * será PENDENTE automaticamente pelo
+ * DEFAULT definido no banco.
+ */
+
+$status =
+    "PENDENTE";
 
 
 /* ========================================
@@ -396,6 +432,7 @@ $status = "PENDENTE";
 ======================================== */
 
 $stmtCompra = $mysqli->prepare(
+
     "INSERT INTO compras
     (
         id_user,
@@ -405,30 +442,40 @@ $stmtCompra = $mysqli->prepare(
         status
     )
     VALUES (?, ?, ?, ?, ?)"
+
 );
 
 
 $stmtCompra->bind_param(
+
     "iisds",
+
     $idUsuario,
+
     $idLivro,
+
     $dataCompra,
+
     $total,
+
     $status
+
 );
 
 
 if (!$stmtCompra->execute()) {
 
     exit(
+
         "Erro ao criar a compra: "
+
         . htmlspecialchars(
             $stmtCompra->error,
             ENT_QUOTES,
             "UTF-8"
         )
-    );
 
+    );
 }
 
 
@@ -436,46 +483,21 @@ if (!$stmtCompra->execute()) {
    ID DA COMPRA
 ======================================== */
 
-$idCompra = $stmtCompra->insert_id;
+$idCompra =
+    $stmtCompra->insert_id;
 
 
 /* ========================================
-   RESULTADO
+   ENVIAR PARA MERCADO PAGO
 ======================================== */
 
-echo "<h1>Compra criada!</h1>";
+header(
 
-echo "<p>ID da compra: "
-    . htmlspecialchars(
-        $idCompra,
-        ENT_QUOTES,
-        "UTF-8"
-    )
-    . "</p>";
+    "Location: ../../Backend/criarPagamento.php?id="
+    . $idCompra
 
-echo "<p>Livro: "
-    . htmlspecialchars(
-        $livro["titulo"],
-        ENT_QUOTES,
-        "UTF-8"
-    )
-    . "</p>";
+);
 
-echo "<p>Total: R$ "
-    . number_format(
-        $total,
-        2,
-        ",",
-        "."
-    )
-    . "</p>";
-
-echo "<p>Status: "
-    . htmlspecialchars(
-        $status,
-        ENT_QUOTES,
-        "UTF-8"
-    )
-    . "</p>";
+exit;
 
 ?>
