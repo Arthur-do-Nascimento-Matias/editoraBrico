@@ -215,9 +215,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $mensagemLogin =
                 "Preencha sua senha.";
 
-        } elseif (strlen($senha1) < 6) {
+        } elseif (strlen($senha) < 6) {
 
-             $mensagemCadastro = "A senha deve ter pelo menos 6 caracteres.";
+        $mensagemLogin = "A senha deve ter pelo menos 6 caracteres.";
 
         } else {
 

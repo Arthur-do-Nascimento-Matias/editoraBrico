@@ -1,5 +1,6 @@
 {
     "require": {
-        "phpmailer/phpmailer": "*"
+        "phpmailer/phpmailer": "*",
+        "mercadopago/dx-php": "^3.16"
     }
 }

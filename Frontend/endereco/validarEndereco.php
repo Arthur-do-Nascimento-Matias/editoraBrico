@@ -2,7 +2,7 @@
 
 session_start();
 
-if (!isset($_SESSION['id'])) {
+if (!isset($_SESSION["id"])) {
     header("Location: ../login/login.php");
     exit;
 }
@@ -12,17 +12,32 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
+
+/* ========================================
+   CONEXÃO COM BANCO
+======================================== */
+
+include(__DIR__ . "/../../Backend/conexao.php");
+
+
+/* ========================================
+   CERTIFICADO
+======================================== */
+
 $certificado = __DIR__ . "/../certificados/cacert.pem";
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: endereco.html");
-    exit;
-}
 
+/* ========================================
+   RECEBER DADOS
+======================================== */
 
-// ========================================
-// RECEBER DADOS
-// ========================================
+$idUsuario = $_SESSION["id"];
+
+$idLivro = filter_input(
+    INPUT_POST,
+    "id_livro",
+    FILTER_VALIDATE_INT
+);
 
 $cep = trim($_POST["cep"] ?? "");
 $rua = trim($_POST["rua"] ?? "");
@@ -37,16 +52,27 @@ $telefone = trim($_POST["telefone"] ?? "");
 $erros = [];
 
 
-// ========================================
-// LIMPAR CEP
-// ========================================
+/* ========================================
+   VALIDAR ID DO LIVRO
+======================================== */
+
+if (!$idLivro) {
+
+    $erros[] = "Livro inválido.";
+
+}
+
+
+/* ========================================
+   LIMPAR CEP
+======================================== */
 
 $cepNumeros = preg_replace("/\D/", "", $cep);
 
 
-// ========================================
-// VALIDAR CEP
-// ========================================
+/* ========================================
+   VALIDAR CEP
+======================================== */
 
 if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
@@ -54,154 +80,267 @@ if (!preg_match("/^\d{8}$/", $cepNumeros)) {
 
 } else {
 
-    // Consulta novamente o ViaCEP
-    $url = "https://viacep.com.br/ws/" . $cepNumeros . "/json/";
+    $url =
+        "https://viacep.com.br/ws/"
+        . $cepNumeros
+        . "/json/";
+
 
     $ch = curl_init();
 
+
     curl_setopt_array($ch, [
+
         CURLOPT_URL => $url,
+
         CURLOPT_RETURNTRANSFER => true,
+
         CURLOPT_TIMEOUT => 10,
+
         CURLOPT_CONNECTTIMEOUT => 5,
+
         CURLOPT_FOLLOWLOCATION => true,
+
         CURLOPT_SSL_VERIFYPEER => true,
+
         CURLOPT_SSL_VERIFYHOST => 2,
+
         CURLOPT_USERAGENT => "EditoraBrico/1.0",
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_CAINFO => $certificado,
+
+        CURLOPT_CAINFO => $certificado
+
     ]);
+
 
     $resposta = curl_exec($ch);
 
+
     if ($resposta === false) {
 
-        $erros[] = "Não foi possível consultar o CEP.";
+        $erros[] =
+            "Não foi possível consultar o CEP.";
 
     }
+
 
     curl_close($ch);
 
-    if ($resposta === false) {
 
-        $erros[] = "Não foi possível consultar o CEP.";
+    if ($resposta !== false) {
 
-    } else {
+        $dadosCEP =
+            json_decode($resposta, true);
 
-        $dadosCEP = json_decode($resposta, true);
 
         if (!is_array($dadosCEP)) {
 
-            $erros[] = "Resposta inválida da consulta de CEP.";
+            $erros[] =
+                "Resposta inválida da consulta de CEP.";
 
         } elseif (
+
             isset($dadosCEP["erro"]) &&
             $dadosCEP["erro"] === true
+
         ) {
 
-            $erros[] = "O CEP informado não existe.";
+            $erros[] =
+                "O CEP informado não existe.";
 
         } else {
 
-            // ========================================
-            // CONFERIR DADOS DO ENDEREÇO
-            // ========================================
+            /* ========================================
+               DADOS DO CEP
+            ======================================== */
 
-            $ruaCEP = trim($dadosCEP["logradouro"] ?? "");
-            $bairroCEP = trim($dadosCEP["bairro"] ?? "");
-            $cidadeCEP = trim($dadosCEP["localidade"] ?? "");
-            $estadoCEP = trim($dadosCEP["uf"] ?? "");
+            $ruaCEP =
+                trim($dadosCEP["logradouro"] ?? "");
+
+            $bairroCEP =
+                trim($dadosCEP["bairro"] ?? "");
+
+            $cidadeCEP =
+                trim($dadosCEP["localidade"] ?? "");
+
+            $estadoCEP =
+                trim($dadosCEP["uf"] ?? "");
 
 
-            // Rua
+            /* Rua */
+
             if (
+
                 $ruaCEP !== "" &&
-                mb_strtolower($rua) !== mb_strtolower($ruaCEP)
+
+                mb_strtolower($rua)
+                !==
+                mb_strtolower($ruaCEP)
+
             ) {
 
-                $erros[] = "A rua não corresponde ao CEP informado.";
+                $erros[] =
+                    "A rua não corresponde ao CEP informado.";
+
             }
 
 
-            // Bairro
+            /* Bairro */
+
             if (
+
                 $bairroCEP !== "" &&
-                mb_strtolower($bairro) !== mb_strtolower($bairroCEP)
+
+                mb_strtolower($bairro)
+                !==
+                mb_strtolower($bairroCEP)
+
             ) {
 
-                $erros[] = "O bairro não corresponde ao CEP informado.";
+                $erros[] =
+                    "O bairro não corresponde ao CEP informado.";
+
             }
 
 
-            // Cidade
+            /* Cidade */
+
             if (
+
                 $cidadeCEP !== "" &&
-                mb_strtolower($cidade) !== mb_strtolower($cidadeCEP)
+
+                mb_strtolower($cidade)
+                !==
+                mb_strtolower($cidadeCEP)
+
             ) {
 
-                $erros[] = "A cidade não corresponde ao CEP informado.";
+                $erros[] =
+                    "A cidade não corresponde ao CEP informado.";
+
             }
 
 
-            // Estado
+            /* Estado */
+
             if (
+
                 $estadoCEP !== "" &&
-                mb_strtolower($estado) !== mb_strtolower($estadoCEP)
+
+                mb_strtolower($estado)
+                !==
+                mb_strtolower($estadoCEP)
+
             ) {
 
-                $erros[] = "O estado não corresponde ao CEP informado.";
+                $erros[] =
+                    "O estado não corresponde ao CEP informado.";
+
             }
+
         }
+
     }
+
 }
 
 
-// ========================================
-// VALIDAR NOME
-// ========================================
+/* ========================================
+   VALIDAR NOME
+======================================== */
 
 if ($nome === "") {
 
-    $erros[] = "Informe seu nome completo.";
+    $erros[] =
+        "Informe seu nome completo.";
 
 } elseif (mb_strlen($nome) < 5) {
 
-    $erros[] = "Informe seu nome completo.";
+    $erros[] =
+        "Informe seu nome completo.";
 
 }
 
 
-// ========================================
-// VALIDAR TELEFONE
-// ========================================
+/* ========================================
+   VALIDAR TELEFONE
+======================================== */
 
-$telefoneNumeros = preg_replace("/\D/", "", $telefone);
+$telefoneNumeros =
+    preg_replace("/\D/", "", $telefone);
+
 
 if (
+
     strlen($telefoneNumeros) !== 10 &&
     strlen($telefoneNumeros) !== 11
+
 ) {
 
-    $erros[] = "Informe um telefone válido.";
+    $erros[] =
+        "Informe um telefone válido.";
 
 }
 
 
-// ========================================
-// VALIDAR NÚMERO
-// ========================================
+/* ========================================
+   VALIDAR NÚMERO
+======================================== */
 
 if ($numero === "") {
 
-    $erros[] = "Informe o número da residência.";
+    $erros[] =
+        "Informe o número da residência.";
 
 }
 
 
-// ========================================
-// VERIFICAR ERROS
-// ========================================
+/* ========================================
+   BUSCAR LIVRO
+======================================== */
+
+$livro = null;
+
+
+if ($idLivro) {
+
+    $stmtLivro = $mysqli->prepare(
+        "SELECT id, titulo, preco
+         FROM livro
+         WHERE id = ?
+         LIMIT 1"
+    );
+
+
+    $stmtLivro->bind_param(
+        "i",
+        $idLivro
+    );
+
+
+    $stmtLivro->execute();
+
+
+    $resultadoLivro =
+        $stmtLivro->get_result();
+
+
+    $livro =
+        $resultadoLivro->fetch_assoc();
+
+
+    if (!$livro) {
+
+        $erros[] =
+            "O livro selecionado não existe.";
+
+    }
+
+}
+
+
+/* ========================================
+   VERIFICAR ERROS
+======================================== */
 
 if (!empty($erros)) {
 
@@ -211,55 +350,132 @@ if (!empty($erros)) {
 
     foreach ($erros as $erro) {
 
-        echo "<li>" .
-            htmlspecialchars($erro, ENT_QUOTES, "UTF-8") .
-            "</li>";
+        echo "<li>"
+            . htmlspecialchars(
+                $erro,
+                ENT_QUOTES,
+                "UTF-8"
+            )
+            . "</li>";
+
     }
 
     echo "</ul>";
 
-    echo '<a href="endereco.html">Voltar</a>';
+    echo '<a href="javascript:history.back()">
+            Voltar
+          </a>';
 
     exit;
 }
 
 
-// ========================================
-// DADOS VÁLIDOS
-// ========================================
+/* ========================================
+   PEGAR PREÇO DO LIVRO
+======================================== */
 
-echo "<h1>Endereço validado!</h1>";
+$total = (float) $livro["preco"];
 
-echo "<p>Nome: " .
-    htmlspecialchars($nome, ENT_QUOTES, "UTF-8") .
-    "</p>";
 
-echo "<p>CEP: " .
-    htmlspecialchars($cepNumeros, ENT_QUOTES, "UTF-8") .
-    "</p>";
+/* ========================================
+   DATA DA COMPRA
+======================================== */
 
-echo "<p>Rua: " .
-    htmlspecialchars($rua, ENT_QUOTES, "UTF-8") .
-    "</p>";
+$dataCompra = date("Y-m-d");
 
-echo "<p>Número: " .
-    htmlspecialchars($numero, ENT_QUOTES, "UTF-8") .
-    "</p>";
 
-echo "<p>Bairro: " .
-    htmlspecialchars($bairro, ENT_QUOTES, "UTF-8") .
-    "</p>";
+/* ========================================
+   STATUS INICIAL
+======================================== */
 
-echo "<p>Cidade: " .
-    htmlspecialchars($cidade, ENT_QUOTES, "UTF-8") .
-    "</p>";
+$status = "PENDENTE";
 
-echo "<p>Estado: " .
-    htmlspecialchars($estado, ENT_QUOTES, "UTF-8") .
-    "</p>";
 
-echo "<p>Telefone: " .
-    htmlspecialchars($telefoneNumeros, ENT_QUOTES, "UTF-8") .
-    "</p>";
+/* ========================================
+   CRIAR COMPRA
+======================================== */
+
+$stmtCompra = $mysqli->prepare(
+    "INSERT INTO compras
+    (
+        id_user,
+        id_livro,
+        data_compra,
+        total,
+        status
+    )
+    VALUES (?, ?, ?, ?, ?)"
+);
+
+
+$stmtCompra->bind_param(
+    "iisds",
+    $idUsuario,
+    $idLivro,
+    $dataCompra,
+    $total,
+    $status
+);
+
+
+if (!$stmtCompra->execute()) {
+
+    exit(
+        "Erro ao criar a compra: "
+        . htmlspecialchars(
+            $stmtCompra->error,
+            ENT_QUOTES,
+            "UTF-8"
+        )
+    );
+
+}
+
+
+/* ========================================
+   ID DA COMPRA
+======================================== */
+
+$idCompra = $stmtCompra->insert_id;
+
+
+/* ========================================
+   RESULTADO
+======================================== */
+
+echo "<h1>Compra criada!</h1>";
+
+echo "<p>ID da compra: "
+    . htmlspecialchars(
+        $idCompra,
+        ENT_QUOTES,
+        "UTF-8"
+    )
+    . "</p>";
+
+echo "<p>Livro: "
+    . htmlspecialchars(
+        $livro["titulo"],
+        ENT_QUOTES,
+        "UTF-8"
+    )
+    . "</p>";
+
+echo "<p>Total: R$ "
+    . number_format(
+        $total,
+        2,
+        ",",
+        "."
+    )
+    . "</p>";
+
+echo "<p>Status: "
+    . htmlspecialchars(
+        $status,
+        ENT_QUOTES,
+        "UTF-8"
+    )
+    . "</p>";
 
 ?>

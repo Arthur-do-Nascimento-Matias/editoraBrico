@@ -1,91 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: system-ui, sans-serif;
 }
 
 html,
 body {
     width: 100%;
-    height: 100%;
-    overflow-x: hidden;
+    min-height: 100%;
 }
 
 body {
     min-height: 100vh;
+    overflow-x: hidden;
+    background: #000000;
+    color: #4a3020;
+    font-family: "Space Mono", monospace;
 }
+
+
+/* =========================================================
+   CONTAINER PRINCIPAL
+========================================================= */
 
 .container {
-    min-height: 100vh;
     width: 100%;
+    min-height: 100vh;
+
     display: flex;
     align-items: center;
+
     overflow: hidden;
-    background-color: black;
+
+    background: #000000;
 }
 
-/* =========================
+
+/* =========================================================
    LADO DA IMAGEM
-========================= */
+========================================================= */
 
 .container .card {
+    position: relative;
+
     flex: 0 0 60%;
     width: 60%;
     height: 100vh;
-    transition: transform 0.4s ease;
+
+    overflow: hidden;
+
+    transition: transform 0.5s ease;
+}
+
+.container .card::after {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.08),
+            rgba(0, 0, 0, 0)
+        );
+
+    pointer-events: none;
 }
 
 .container .card img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+
     display: block;
+
+    object-fit: cover;
 }
 
-/* =========================
-   LADO DO FORMULÁRIO
-========================= */
+
+/* =========================================================
+   LADO DOS FORMULÁRIOS
+========================================================= */
+
 .container .formularios {
     position: relative;
     z-index: 2;
 
-    left: -80px;
+    left: -70px;
 
-    border-radius: 70px 0 0 0;
+    flex: 0 0 calc(40% + 70px);
+    width: calc(40% + 70px);
 
-    flex: 0 0 calc(40% + 80px);
-    width: calc(40% + 80px);
     min-width: 0;
     height: 100vh;
-
-    background-color: antiquewhite;
-
-    box-shadow: -20px 0 40px rgba(0, 0, 0, 0.15);
 
     display: flex;
     align-items: center;
     justify-content: center;
 
-    transition: transform 0.4s ease;
+    padding: 40px;
+
+    background: #fff8ed;
+
+    border-radius: 70px 0 0 0;
+
+    box-shadow:
+        -18px 0 35px rgba(74, 48, 32, 0.16);
+
+    transition:
+        transform 0.5s ease,
+        border-radius 0.5s ease;
 }
 
-/* Formulário */
+
+/* =========================================================
+   FORM
+========================================================= */
 
 .container .formularios form {
     width: 80%;
-    max-width: 360px;
+    max-width: 370px;
     min-width: 0;
 }
 
-/* Login e cadastro */
+
+/* =========================================================
+   LOGIN / CADASTRO
+========================================================= */
 
 .container .formularios .cadastrar,
 .container .formularios .login {
+    width: 100%;
+
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: 100%;
+
+    gap: 16px;
 }
 
 .formularios .cadastrar.none,
@@ -93,87 +150,256 @@ body {
     display: none;
 }
 
-/* Título */
+
+/* =========================================================
+   TÍTULO
+========================================================= */
 
 .formularios h2 {
-    font-size: 26px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
+
+    color: #4a3020;
+
+    font-family: "Cinzel", serif;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: 1px;
 }
 
-/* Inputs */
+
+/* =========================================================
+   TEXTOS
+========================================================= */
+
+.formularios p {
+    color: #6b4630;
+
+    font-family: "Space Mono", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.formularios strong {
+    color: #4a3020;
+
+    font-family: "Space Mono", monospace;
+    font-size: 12px;
+
+    word-break: break-word;
+}
+
+
+/* =========================================================
+   MENSAGENS DE ERRO / AVISO
+========================================================= */
+
+.erro {
+    width: 100%;
+
+    padding: 11px 13px;
+
+    border-left: 3px solid #f2545b;
+
+    background: rgba(242, 84, 91, 0.08);
+
+    color: #b52f37 !important;
+
+    font-size: 11px !important;
+    line-height: 1.5 !important;
+}
+
+
+/* =========================================================
+   CAMPOS
+========================================================= */
 
 .inputbox {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+
+    gap: 7px;
 }
 
 .inputbox label {
-    font-size: 13px;
-    font-weight: 600;
+    color: #4a3020;
+
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .inputbox input {
     width: 100%;
-    padding: 10px 12px;
 
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    padding: 13px 14px;
 
-    background: #fff;
-    font-size: 14px;
+    border: 1px solid #cdbda9;
+    border-radius: 0;
+
+    outline: none;
+
+    background: #fffdf8;
+
+    color: #4a3020;
+
+    font-family: "Space Mono", monospace;
+    font-size: 13px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
 }
 
-/* Botão */
+.inputbox input:focus {
+    border-color: #ff9e1f;
+
+    background: #ffffff;
+
+    box-shadow:
+        0 0 0 3px rgba(255, 158, 31, 0.12);
+}
+
+.inputbox input::placeholder {
+    color: #9a8b7b;
+}
+
+
+/* =========================================================
+   BOTÕES
+========================================================= */
 
 .formularios button {
-    margin-top: 8px;
-    padding: 10px;
+    width: 100%;
+
+    margin-top: 7px;
+
+    padding: 14px 16px;
 
     border: none;
-    border-radius: 8px;
+    border-radius: 0;
 
-    background: #222;
-    color: #fff;
+    background: #4a3020;
 
-    font-weight: 600;
+    color: #fff8ed;
+
+    font-family: "Space Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+
+    letter-spacing: 0.5px;
+
     cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
-/* Troca login/cadastro */
+.formularios button:hover {
+    background: #6b4630;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 6px 14px rgba(74, 48, 32, 0.18);
+}
+
+.formularios button:active {
+    transform: translateY(0);
+}
+
+
+/* =========================================================
+   BOTÕES DE VERIFICAÇÃO
+========================================================= */
+
+/*
+   O primeiro botão continua sendo o principal.
+   Os outros dois ficam mais discretos.
+*/
+
+.cadastrar button + button {
+    margin-top: -5px;
+
+    background: transparent;
+
+    border: 1px solid #cdbda9;
+
+    color: #6b4630;
+
+    box-shadow: none;
+}
+
+.cadastrar button + button:hover {
+    background: #f5eadc;
+
+    border-color: #a99580;
+
+    color: #4a3020;
+
+    box-shadow: none;
+}
+
+
+/* =========================================================
+   TROCA LOGIN / CADASTRO
+========================================================= */
 
 .troca {
-    font-size: 13px;
-    color: #555;
+    display: block;
+
+    margin-top: 3px;
+
+    color: #776657;
+
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+
+    text-align: center;
 }
 
 .troca a {
-    color: #222;
-    font-weight: 600;
-    text-decoration: underline;
+    color: #c66f00;
+
+    font-weight: 700;
+
+    text-decoration: none;
+
     cursor: pointer;
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
 }
 
-/* Estados */
+.troca a:hover {
+    color: #ff9e1f;
+
+    text-decoration: underline;
+}
+
+
+/* =========================================================
+   ESTADOS
+========================================================= */
 
 .login.none {
     opacity: 0;
 }
 
-/* =========================
-   ANIMAÇÃO
-========================= */
 
-/*
-   Antes:
-   transform: translateX(-1110px);
-
-   Agora:
-   move 100% da própria largura.
-*/
+/* =========================================================
+   ANIMAÇÃO ENTRE LOGIN E CADASTRO
+========================================================= */
 
 .formularios.active {
     transform: translateX(-55vw);
+
     border-radius: 0 70px 0 0;
 }
 
@@ -181,9 +407,31 @@ body {
     transform: translateX(40vw);
 }
 
-/* =========================
+
+/* =========================================================
+   DETALHE DECORATIVO
+========================================================= */
+
+.formularios form::before {
+    content: "EDITORA BRICO";
+
+    display: block;
+
+    margin-bottom: 22px;
+
+    color: #ff9e1f;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+
+    letter-spacing: 3px;
+}
+
+
+/* =========================================================
    TABLET
-========================= */
+========================================================= */
 
 @media (max-width: 900px) {
 
@@ -195,93 +443,134 @@ body {
     .container .formularios {
         flex: 0 0 50%;
         width: 50%;
+
         margin-left: -50px;
+
+        padding: 30px;
     }
 
     .formularios form {
-        width: 80%;
+        width: 82%;
     }
 
     .formularios h2 {
-        font-size: 24px;
+        font-size: 26px;
     }
+
 }
 
-/* =========================
+
+/* =========================================================
    CELULAR
-========================= */
+========================================================= */
 
 @media (max-width: 650px) {
 
     .container {
         min-height: 100vh;
-        height: auto;
+
         flex-direction: column;
+
+        overflow-y: auto;
     }
+
+
+    /* IMAGEM */
 
     .container .card {
         width: 100%;
         height: 35vh;
+
         min-height: 220px;
+
         flex: none;
     }
 
+
     .container .card img {
+        width: 100%;
         height: 100%;
+
+        object-fit: cover;
     }
+
+
+    /* FORMULÁRIO */
 
     .container .formularios {
         width: 100%;
         height: auto;
+
         min-height: 65vh;
 
         flex: none;
 
+        left: 0;
+
         margin-left: 0;
+
+        padding: 45px 25px 50px;
 
         border-radius: 40px 40px 0 0;
 
-        padding: 40px 20px;
+        box-shadow:
+            0 -12px 30px rgba(74, 48, 32, 0.12);
     }
+
 
     .container .formularios form {
         width: 100%;
         max-width: 400px;
     }
 
-    .formularios h2 {
-        font-size: 24px;
+
+    .formularios form::before {
+        margin-bottom: 18px;
     }
+
+
+    .formularios h2 {
+        font-size: 25px;
+    }
+
 
     .inputbox label {
-        font-size: 14px;
+        font-size: 11px;
     }
+
 
     .inputbox input {
-        font-size: 16px;
-        padding: 12px;
-    }
+        padding: 14px;
 
-    .formularios button {
-        padding: 12px;
         font-size: 15px;
     }
 
-    .troca {
-        font-size: 14px;
+
+    .formularios button {
+        padding: 14px;
+
+        font-size: 12px;
     }
 
-    /*
+
+    .troca {
+        font-size: 12px;
+    }
+
+
+    /* 
        No celular não precisamos deslocar
        o formulário para fora da tela.
     */
 
     .formularios.active {
         transform: none;
+
         border-radius: 40px 40px 0 0;
     }
 
     .card.active {
         transform: none;
     }
+
 }

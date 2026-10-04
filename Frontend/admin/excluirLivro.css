@@ -1,0 +1,332 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+
+    font-family: Arial, Helvetica, sans-serif;
+
+    background: #f5eee4;
+    color: #2f2118;
+
+    padding: 40px 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 1000px;
+
+    margin: 0 auto;
+}
+
+
+/* =========================
+   CABEÇALHO
+========================= */
+
+.topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 30px;
+
+    margin-bottom: 35px;
+}
+
+.subtitulo {
+    display: block;
+
+    margin-bottom: 8px;
+
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+
+    color: #a4673d;
+}
+
+h1 {
+    font-family: Georgia, serif;
+
+    font-size: 42px;
+
+    color: #2f2118;
+
+    margin-bottom: 8px;
+}
+
+.topo p {
+    color: #735d4e;
+    font-size: 16px;
+}
+
+
+/* =========================
+   BOTÃO VOLTAR
+========================= */
+
+.voltar {
+    display: inline-block;
+
+    padding: 12px 20px;
+
+    border: 1px solid #b79b84;
+    border-radius: 8px;
+
+    color: #4a3020;
+
+    text-decoration: none;
+
+    font-weight: bold;
+
+    transition: 0.2s;
+}
+
+.voltar:hover {
+    background: #4a3020;
+    color: white;
+}
+
+
+/* =========================
+   LISTA
+========================= */
+
+.lista {
+    display: flex;
+    flex-direction: column;
+
+    gap: 15px;
+}
+
+
+/* =========================
+   LIVRO
+========================= */
+
+.livro {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding: 22px 25px;
+
+    background: #fffaf4;
+
+    border: 1px solid #e1d3c4;
+
+    border-radius: 12px;
+
+    box-shadow: 0 3px 10px rgba(70, 45, 25, 0.06);
+
+    transition: 0.2s;
+}
+
+.livro:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 6px 18px rgba(70, 45, 25, 0.10);
+}
+
+
+/* =========================
+   INFORMAÇÕES
+========================= */
+
+.informacoes {
+    min-width: 0;
+}
+
+.id {
+    display: block;
+
+    margin-bottom: 5px;
+
+    font-size: 12px;
+
+    color: #a98e78;
+}
+
+.informacoes h2 {
+    margin-bottom: 5px;
+
+    font-family: Georgia, serif;
+
+    font-size: 23px;
+
+    color: #332218;
+}
+
+.autor {
+    margin-bottom: 10px;
+
+    color: #765e4d;
+
+    font-size: 15px;
+}
+
+.preco {
+    font-weight: bold;
+
+    color: #a45d32;
+
+    font-size: 17px;
+}
+
+
+/* =========================
+   BOTÃO EXCLUIR
+========================= */
+
+.botaoExcluir {
+    flex-shrink: 0;
+
+    padding: 11px 18px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #c94b4b;
+
+    color: white;
+
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: 0.2s;
+}
+
+.botaoExcluir:hover {
+    background: #a83232;
+
+    transform: translateY(-1px);
+}
+
+
+/* =========================
+   BOTÕES
+========================= */
+
+.botao {
+    display: inline-block;
+
+    padding: 13px 22px;
+
+    border-radius: 8px;
+
+    background: #4a3020;
+
+    color: white;
+
+    text-decoration: none;
+
+    font-weight: bold;
+
+    transition: 0.2s;
+}
+
+.botao:hover {
+    background: #2f1e14;
+
+    transform: translateY(-1px);
+}
+
+
+/* =========================
+   RODAPÉ
+========================= */
+
+footer {
+    display: flex;
+
+    align-items: center;
+
+    gap: 25px;
+
+    margin-top: 30px;
+}
+
+.linkInicio {
+    color: #6e5645;
+
+    text-decoration: none;
+
+    font-size: 14px;
+}
+
+.linkInicio:hover {
+    text-decoration: underline;
+}
+
+
+/* =========================
+   NENHUM LIVRO
+========================= */
+
+.vazio {
+    padding: 60px 30px;
+
+    text-align: center;
+
+    background: #fffaf4;
+
+    border: 1px solid #e1d3c4;
+
+    border-radius: 12px;
+}
+
+.vazio h2 {
+    font-family: Georgia, serif;
+
+    margin-bottom: 10px;
+}
+
+.vazio p {
+    margin-bottom: 25px;
+
+    color: #765e4d;
+}
+
+
+/* =========================
+   RESPONSIVO
+========================= */
+
+@media (max-width: 650px) {
+
+    body {
+        padding: 25px 15px;
+    }
+
+    .topo {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    h1 {
+        font-size: 34px;
+    }
+
+    .livro {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .botaoExcluir {
+        width: 100%;
+    }
+
+    footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

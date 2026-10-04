@@ -7,24 +7,22 @@
 
 * {
     box-sizing: border-box;
+    user-select: none;
 }
 
-.cinzel{
-  font-family: "Cinzel", serif;
-  font-optical-sizing: auto;
-  font-style: normal;
+.cinzel {
+    font-family: "Cinzel", serif;
+    font-optical-sizing: auto;
+    font-style: normal;
 }
 
 html,
 body {
     margin: 0;
     padding: 0;
-
     min-height: 100%;
-
     background-color: #FAF7EE;
     color: #140E07;
-
     font-family: "Cinzel", serif;
 }
 
@@ -32,71 +30,36 @@ body {
     min-height: 100vh;
     overflow-x: hidden;
 }
-
-
 /* =========================================================
-   MENU
+   BOTÃO VOLTAR
 ========================================================= */
 
- /* Estilos do header */
-.header {
-  position: fixed;
-  padding: 0px 16px;
-  background-color: black;
-  height: 10vh;
-  width: 100%;
-  transform: translateY(-100%);
-  transition: all 600ms ease;
-  z-index: 999;
-  color: white;
-}
-.header nav{
-    display: flex;
-    gap: 20px;
-}
-.header.sticky{
-    transform: translateX(0);
-}
-nav a{
-    color: white;
-    font-size: 2vw;
-}
-nav h2:hover{
-    color: aqua;
-    text-decoration: underline;
-    cursor: pointer;
+.botaoVoltar {
+    display: inline-block;
+
+    margin-bottom: 25px;
+
+    color: #5E5549;
+
+    font-family: "Cinzel", serif;
+
+    font-size: 12px;
+    font-weight: 500;
+
+    letter-spacing: 1px;
+
+    text-decoration: none;
+
+    transition:
+        color 200ms ease,
+        transform 200ms ease;
 }
 
+.botaoVoltar:hover {
+    color: #140E07;
 
-.abreMenu {
-    position: absolute;
-    left: 2%;
-    margin-top: 10px;
-    font-size: 1.5vw;
-    display: flex;
-    gap: 30px;
-    color: rgb(0, 0, 0);
+    transform: translateX(-3px);
 }
-.abreMenu:hover{
-    cursor: pointer;
-}
-.menuAberto{
-    transition: all 300ms ease;
-    opacity: 0;
-    color: rgb(0, 0, 0);
-}
-.menuAberto a{
-    color: black;
-}
-.menuAberto nav{
-    display: flex;
-    gap: 30px;
-}
-
-.menuAberto.ativo{
-    opacity: 1;
-} 
-
 /* =========================================================
    CONTEÚDO
 ========================================================= */
@@ -113,6 +76,7 @@ nav h2:hover{
     width: 100%;
 
     padding-top: 120px;
+
     display: flex;
     justify-content: center;
 }
@@ -191,6 +155,7 @@ nav h2:hover{
     color: #140E07;
 
     font-family: "Cinzel", serif;
+
     font-size: 16px;
     font-weight: 400;
 
@@ -209,7 +174,6 @@ nav h2:hover{
 
 #formEndereco input::placeholder {
     color: #81786C;
-
     opacity: 1;
 }
 
@@ -245,9 +209,11 @@ nav h2:hover{
     padding: 0 22px;
 
     border: none;
+
     border-radius: 24px;
 
     background-color: #140E07;
+
     color: #F6F4E8;
 
     font-family: "Cinzel", serif;
@@ -262,11 +228,13 @@ nav h2:hover{
     transition:
         background-color 200ms ease,
         color 200ms ease,
-        transform 200ms ease;
+        transform 200ms ease,
+        box-shadow 200ms ease;
 }
 
 #consultarCEP:hover {
     background-color: #F6F4E8;
+
     color: #140E07;
 
     box-shadow: 0 0 0 1px #140E07;
@@ -293,6 +261,7 @@ nav h2:hover{
     font-family: Arial, sans-serif;
 
     font-size: 14px;
+
     line-height: 1.4;
 }
 
@@ -310,9 +279,11 @@ nav h2:hover{
     margin: 55px auto 0;
 
     border: none;
+
     border-radius: 27px;
 
     background-color: #140E07;
+
     color: #F6F4E8;
 
     font-family: "Cinzel", serif;
@@ -333,6 +304,7 @@ nav h2:hover{
 
 #formEndereco button[type="submit"]:hover {
     background-color: #F6F4E8;
+
     color: #140E07;
 
     box-shadow: 0 0 0 1px #140E07;
@@ -353,22 +325,21 @@ nav h2:hover{
 
 footer {
     width: 100%;
+
     min-height: 80px;
 
     padding: 25px;
 
     background-color: #140E07;
 }
-*{
-    user-select: none;
-}
 
 .infoFooter p {
     margin: 0;
 
     color: #F6F4E8;
-   
+
     font-size: 13px;
+
     line-height: 1.5;
 }
 
@@ -389,6 +360,7 @@ footer {
 
     .dadosParaEntrega h1 {
         font-size: 31px;
+
         letter-spacing: 2px;
     }
 
@@ -413,24 +385,15 @@ footer {
 
     .header a {
         font-size: 10px;
+
         letter-spacing: 1.5px;
     }
-
-
-    /* MENU */
-
-    .abreMenu {
-        top: 20px;
-        right: 15px;
-
-        font-size: 11px;
-    }
-
 
     /* CONTEÚDO */
 
     .content {
         padding-top: 95px;
+
         padding-bottom: 60px;
     }
 
@@ -523,6 +486,7 @@ footer {
     .infoFooter p {
         font-size: 12px;
     }
+
 }
 
 
@@ -534,10 +498,6 @@ footer {
 
     .header a {
         font-size: 9px;
-    }
-
-    .abreMenu {
-        font-size: 10px;
     }
 
     .dadosParaEntrega {
@@ -559,4 +519,5 @@ footer {
     #formEndereco button[type="submit"] {
         font-size: 13px;
     }
+
 }

@@ -4,14 +4,13 @@ session_start();
 
 include(__DIR__ . "/Backend/conexao.php");
 
-$stmt = $mysqli->prepare(
-    "SELECT id, titulo, autor, preco, descricao
-     FROM livro
-     ORDER BY id DESC"
-);
+$stmt = $mysqli->prepare("
+    SELECT id, titulo, autor, preco, descricao
+    FROM livro
+    ORDER BY id DESC
+");
 
 $stmt->execute();
-
 $resultadoLivros = $stmt->get_result();
 
 $stmtDestaques = $mysqli->prepare("
@@ -22,19 +21,24 @@ $stmtDestaques = $mysqli->prepare("
 ");
 
 $stmtDestaques->execute();
-
 $destaques = $stmtDestaques->get_result();
 
 ?>
 
 <!DOCTYPE html>
-
 <html lang="pt-br">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
     <title>Editora Brico</title>
+
     <link
         rel="icon"
         type="image/png"
@@ -48,182 +52,508 @@ $destaques = $stmtDestaques->get_result();
         href="isotipoBranco.png"
         media="(prefers-color-scheme: dark)"
     >
+
     <link rel="stylesheet" href="index.css">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&display=swap" rel="stylesheet">
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet"
+    >
+
 </head>
 
 <body>
 
-<div class="header cinzel" id="myHeader">
+<!-- =========================================================
+     HEADER
+========================================================= -->
 
-    <nav>
-        <h2><a href="index.php">Home</a></h2>
+<header class="header">
 
-        <h2>
-            <a href="./Frontend/sobrenos/sobreNos.html">
-                Sobre nós
-            </a>
-        </h2>
+    <div class="logo-header">
+
+        <a href="index.php">
+
+            <img
+                src="isotipoPreto.png"
+                alt="Editora Brico"
+            >
+
+            <div class="logo-header-text">
+                <strong>bricô.</strong>
+                <span>editora</span>
+            </div>
+
+        </a>
+
+    </div>
+
+
+    <nav class="menu-principal">
+
+        <a href="#livros">livros</a>
+
+        <a href="./Frontend/sobrenos/sobreNos.html">
+            sobre
+        </a>
+
+        <a href="#contato">
+            contato
+        </a>
+
     </nav>
 
-</div>
+
+    <div class="header-direita">
+
+        <button
+            class="botao-pesquisa"
+            id="botaoPesquisa"
+            aria-label="Pesquisar"
+        >
+            ⌕
+        </button>
 
 
-<div class="content cinzel">
+        <?php if (!isset($_SESSION["id"])): ?>
 
-    <div class="abreMenu cinzel">
+            <a
+                href="Frontend/login/login.php"
+                class="login-header"
+            >
+                entrar
+            </a>
 
-        <a id="botaoAbreMenu">Menu</a>
+        <?php else: ?>
 
-        <div class="menuAberto">
+            <span class="login-header">
+                olá, <?= htmlspecialchars($_SESSION["email"]) ?>
+            </span>
 
-            <nav>
-                <a href="index.php">Home</a>
+        <?php endif; ?>
 
-                <a href="./Frontend/sobrenos/sobreNos.html">
-                    Sobre nós
-                </a>
-            </nav>
 
-        </div>
+        <a
+            href="#"
+            class="carrinho"
+            aria-label="Carrinho"
+        >
+            ♡
+        </a>
+
+        <span class="contador-carrinho">
+            0
+        </span>
 
     </div>
 
+</header>
 
-    <!-- LOGIN -->
 
-    <?php if (!isset($_SESSION["id"])) { ?>
+<!-- =========================================================
+     CONTEÚDO
+========================================================= -->
 
-        <div class="botaoLogin">
+<main>
 
-            <a href="Frontend/login/login.php">
-                Faça login
+
+    <!-- =====================================================
+         HERO
+    ====================================================== -->
+
+    <section class="hero">
+
+        <div class="hero-imagem">
+
+            <img
+                src="./Frontend/imgs/imgIntro.png"
+                alt="Editora Brico"
+            >
+
+        </div>
+
+
+        <div class="hero-marca">
+
+            <div class="marca-grande">
+
+                <img
+                    src="isotipoBranco.png"
+                    alt=""
+                >
+
+                <div>
+
+                    <strong>bricô.</strong>
+
+                    <span>
+                        editora
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="hero-textura">
+
+            <span>
+                histórias,
+            </span>
+
+            <span>
+                pessoas,
+            </span>
+
+            <span>
+                contemporâneo.
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         FAIXA
+    ====================================================== -->
+
+    <section class="faixa">
+
+        <div class="faixa-conteudo">
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+             <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+            <span>editora bricô</span>
+            <b>✹</b>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         DESTAQUES
+    ====================================================== -->
+
+    <section class="destaques">
+
+        <div class="destaques-livros">
+
+            <?php while ($livro = $destaques->fetch_assoc()): ?>
+
+                <a
+                    href="capa.php?id=<?= $livro["id"] ?>"
+                    class="livro-flutuante"
+                >
+
+                    <img
+                        src="./Backend/capa.php?id=<?= $livro["id"] ?>"
+                        alt="<?= htmlspecialchars($livro["titulo"]) ?>"
+                    >
+
+                    <div class="tooltip-livro">
+
+                        <?= htmlspecialchars($livro["titulo"]) ?>
+
+                    </div>
+
+                </a>
+
+            <?php endwhile; ?>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         LIVROS
+    ====================================================== -->
+
+    <section
+        class="secao-livros"
+        id="livros"
+    >
+
+        <div class="titulo-secao">
+
+            <div>
+
+                <h1>livros</h1>
+
+                <span class="contador-livros">
+                    <?php echo $resultadoLivros->num_rows; ?> títulos
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="linha-separadora"></div>
+
+
+        <?php
+
+        $contador = 0;
+
+        while ($livro = $resultadoLivros->fetch_assoc()):
+
+            $contador++;
+
+        ?>
+
+            <article
+                class="livro-item <?php echo $contador % 2 === 0 ? 'livro-invertido' : ''; ?>"
+            >
+
+                <div class="capa-livro">
+
+                    <img
+                        src="./Backend/capa.php?id=<?= $livro["id"] ?>"
+                        alt="Capa de <?= htmlspecialchars($livro["titulo"]) ?>"
+                    >
+
+                </div>
+
+
+                <div class="dados-livro">
+
+                    <div class="autor">
+
+                        <span>autoria</span>
+
+                        <strong>
+                            <?= htmlspecialchars($livro["autor"]) ?>
+                        </strong>
+
+                    </div>
+
+
+                    <span class="etiqueta">
+
+                        lançamento
+
+                    </span>
+
+
+                    <h2>
+
+                        <?= htmlspecialchars($livro["titulo"]) ?>
+
+                    </h2>
+
+
+                    <h3>
+
+                        <?= htmlspecialchars($livro["descricao"]) ?>
+
+                    </h3>
+
+
+                    <p class="texto-livro">
+
+                        uma publicação da editora bricô.
+
+                    </p>
+
+
+                    <a
+                        href="/Frontend/comprar/comprar.php?id=<?= $livro["id"] ?>"
+                        class="link-livro"
+                    >
+
+                        conheça o livro
+                        <span>→</span>
+
+                    </a>
+
+                </div>
+
+            </article>
+
+
+            <div class="linha-separadora"></div>
+
+        <?php endwhile; ?>
+
+    </section>
+
+
+</main>
+
+
+<!-- =========================================================
+     FOOTER
+========================================================= -->
+
+<footer id="contato">
+
+    <div class="footer-superior">
+
+
+        <div class="footer-coluna">
+
+            <span class="footer-titulo">
+                navegue
+            </span>
+
+            <a href="#livros">
+                livros
+            </a>
+
+            <a href="#">
+                autores
+            </a>
+
+            <a href="#">
+                sobre
+            </a>
+
+            <a href="#contato">
+                contato
             </a>
 
         </div>
 
-    <?php } else { ?>
 
-        <div class="botaoLogin">
+        <div class="footer-coluna">
 
-            <p>
-                Olá,
-                <?php echo htmlspecialchars($_SESSION["email"]); ?>
-            </p>
+            <span class="footer-titulo">
+                atendimento
+            </span>
+
+            <a href="mailto:contato@editorabrico.com">
+                [e-mail de contato]
+            </a>
+
+            <a href="#">
+                [telefone]
+            </a>
+
+        </div>
+
+
+        <div class="footer-coluna">
+
+            <span class="footer-titulo">
+                redes
+            </span>
+
+            <a href="#">
+                instagram
+            </a>
 
         </div>
 
 
-    <?php } ?>
-
-    <?php if (isset($_SESSION["id"]) && isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
-
-    <a href="Frontend/admin/cadastrarLivro.php" class="cadastro">
-        Cadastrar livro
-    </a>
-
-    <?php endif; ?>
-
-
-    <div class="fraseIntro">
-
-        <h2>
-            'Pai, cresci na velocidade da dureza de seus ensinamentos'
-            - Luciano Rosa
-        </h2>
-
-    </div>
-
-
-    <div class="imgIntro">
-
-        <img src="./Frontend/imgs/imgIntro.png">
-
-    </div>
-
-
-    <div class="carrossel">
-
-        <div class="carrossel-conteudo cinzel">
-
-            <p>
-                Editora Brico * livros * Editora Brico * livros *
-                Editora Brico * livros * Editora Brico * livros *
-                Editora Brico * livros * Editora Brico * livros *
-            </p>
-
-            <p>
-                Editora Brico * livros * Editora Brico * livros *
-                Editora Brico * livros * Editora Brico * livros *
-                Editora Brico * livros * Editora Brico * livros *
-            </p>
-
-            <p> 
-                Editora Brico * livros * Editora Brico * livros *
-                Editora Brico * livros * Editora Brico * livros *
-                Editora Brico * livros * Editora Brico * livros *
-            </p>
-
-        </div>
-
-    </div>
-
-
- <div class="livrosEmDestaque">
-
-
-<?php while ($livro = $destaques->fetch_assoc()): ?>
-
-    <div class="livroEmDestaque">
-
-        <img
-            src="./Backend/capa.php?id=<?php echo $livro["id"]; ?>"
-            alt="Capa de <?php echo htmlspecialchars($livro["titulo"]); ?>"
+        <a
+            href="#"
+            class="voltar-topo"
         >
 
-        <div class="sobreLivro">
+            voltar ao topo ↑
 
-            <p>
-                <?php echo htmlspecialchars($livro["titulo"]); ?>
-            </p>
+        </a>
+
+    </div>
+
+
+    <div class="footer-logo">
+
+        <div class="footer-logo-marca">
+
+            <img
+                src="logoBranco.png"
+                alt=""
+            >
 
         </div>
 
     </div>
 
-<?php endwhile; ?>
 
-</div>
+    <div class="footer-final">
 
-    <div class="livros"></div>
+        <span>
+            © 2026 bricô. editora
+        </span>
 
-</div>
+        <span>
+            todos os direitos reservados
+        </span>
 
-
-<footer>
-
-    <div class="infoFooter cinzel">
-        <p>Contato: asdafafa@gmail.com</p>
     </div>
 
 </footer>
 
+
 <script>
 
-    const usuarioEhAdm = <?php
-        echo (
-            isset($_SESSION["id"]) &&
-            isset($_SESSION["adm"]) &&
-            $_SESSION["adm"] == 1
-        ) ? "true" : "false";
-    ?>;
+const usuarioEhAdm = <?php
+
+echo (
+
+    isset($_SESSION["id"]) &&
+    isset($_SESSION["adm"]) &&
+    $_SESSION["adm"] == 1
+
+) ? "true" : "false";
+
+?>;
 
 </script>
 
-<script src="main.js"></script>
 
+<script src="main.js"></script>
 
 </body>
 

@@ -3,12 +3,9 @@
 session_start();
 
 if (!isset($_SESSION['id'])) {
-    header("Location: ../login/login.php");
-    exit;
-}
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: endereco.php");
+    header("Location: ../login/login.php");
+
     exit;
 }
 

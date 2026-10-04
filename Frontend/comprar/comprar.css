@@ -1,129 +1,408 @@
-.cinzel{
-  font-family: "Cinzel", serif;
-  font-optical-sizing: auto;
-  font-style: normal;
-}
+/* =========================================================
+   RESET
+========================================================= */
 
- body{
+* {
+    box-sizing: border-box;
+
     margin: 0;
     padding: 0;
+}
+
+
+html {
+    scroll-behavior: smooth;
+}
+
+
+body {
+
+    background: #faf6ec;
+
+    color: #171820;
+
+    font-family: "Archivo", Arial, sans-serif;
+
     overflow-x: hidden;
- }
+}
 
 
- /* Estilos do header */
+a {
+
+    color: inherit;
+
+    text-decoration: none;
+}
+
+
+button {
+
+    font-family: inherit;
+
+}
+
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
 .header {
-  position: fixed;
-  padding: 10px 16px;
-  background-color: black;
-  height: 10vh;
-  width: 100%;
-  transform: translateY(-100%);
-  transition: all 600ms ease;
-  z-index: 999;
-  color: white;
-}
-.header nav{
-    display: flex;
-    gap: 20px;
-}
-.header.sticky{
-    transform: translateX(0);
-}
-nav a{
-    color: white;
-}
-nav h2:hover{
-    color: aqua;
-    text-decoration: underline;
-    cursor: pointer;
-}
 
-
-.abreMenu {
-    position: absolute;
-    left: 2%;
-    margin-top: 10px;
-    font-size: 1.5vw;
-    display: flex;
-    gap: 30px;
-}
-.abreMenu:hover{
-    cursor: pointer;
-}
-.abreMenu a{
-    color: black;
-}
-.menuAberto{
-    transition: all 300ms ease;
-    opacity: 0;
-}
-.menuAberto nav{
-    display: flex;
-    gap: 30px;
-}
-
-.menuAberto.ativo{
-    opacity: 1;
-} 
-
-.content{
-    height: 100vh;
-    background-color: #FAF7EE;
-    display: flex;
-    padding-bottom: 10vh;
-}
-.conteudo{
     width: 100%;
+
+    height: 70px;
+
+    background: #faf6ec;
+
     display: flex;
+
     align-items: center;
-    justify-content: left;
+
+    padding: 0 28px;
+
+    border-bottom: 1px solid #171820;
+
+    position: relative;
+
+    z-index: 100;
 }
-.menuDeCompra{
+
+
+
+/* LOGO */
+
+.logo-header {
+
+    width: 180px;
+}
+
+
+.logo-header a {
+
     display: flex;
-    gap: 30px;
-    margin-left: 5vw;
+
+    align-items: center;
+
+    gap: 8px;
 }
 
-.menuDeCompra button {
-    font-family: "Cinzel", serif;
-    font-size: 15px;
-    letter-spacing: 2px;
 
-    color: #F6F4E8;
-    background-color: #140E07;
+.logo-header img {
+
+    width: 32px;
+
+    height: 32px;
+
+    object-fit: contain;
+}
+
+
+.logo-header-text {
+
+    display: flex;
+
+    flex-direction: column;
+
+    line-height: .75;
+}
+
+
+.logo-header-text strong {
+
+    font-size: 24px;
+
+    font-weight: 900;
+
+    letter-spacing: -2px;
+}
+
+
+.logo-header-text span {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 12px;
+
+    margin-top: 5px;
+}
+
+
+
+/* MENU */
+
+.menu-principal {
+
+    display: flex;
+
+    gap: 28px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
+
+    text-transform: lowercase;
+}
+
+
+.menu-principal a {
+
+    transition: opacity 200ms ease;
+}
+
+
+.menu-principal a:hover {
+
+    opacity: .5;
+}
+
+
+
+/* DIREITA */
+
+.header-direita {
+
+    margin-left: auto;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 18px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
+}
+
+
+.botao-pesquisa {
 
     border: none;
-    border-radius: 30px;
 
-    padding: 12px 32px;
+    background: none;
+
+    font-size: 23px;
+
+    line-height: 1;
 
     cursor: pointer;
 
-    transition:
-        background-color 250ms ease,
-        color 250ms ease,
-        transform 200ms ease,
-        box-shadow 250ms ease;
+    transform: rotate(-20deg);
 }
 
-.menuDeCompra button:hover {
-    background-color: #F6F4E8;
-    color: #140E07;
 
-    box-shadow: 0 0 0 1px #140E07;
+.login-header {
 
-    transform: translateY(-2px);
+    white-space: nowrap;
 }
 
-.menuDeCompra button:active {
-    transform: translateY(0);
-    box-shadow: none;
+
+.carrinho {
+
+    font-size: 18px;
+}
+
+
+.contador-carrinho {
+
+    width: 16px;
+
+    height: 16px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    background: #171820;
+
+    color: #faf6ec;
+
+    font-size: 9px;
+
+    border-radius: 2px;
+}
+
+
+
+/* =========================================================
+   FAIXA LARANJA
+========================================================= */
+
+.faixa {
+
+    width: 100%;
+
+    height: 32px;
+
+    background: #f39a00;
+
+    overflow: hidden;
+
+    display: flex;
+
+    align-items: center;
+}
+
+
+.faixa-conteudo {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 18px;
+
+    white-space: nowrap;
+
+    width: max-content;
+
+    animation: faixa 20s linear infinite;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    text-transform: lowercase;
+}
+
+
+.faixa-conteudo b {
+
+    font-size: 14px;
+}
+
+
+@keyframes faixa {
+
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-30%);
+    }
+
+}
+
+
+
+/* =========================================================
+   CONTEÚDO
+========================================================= */
+
+.conteudo {
+
+    min-height: calc(100vh - 102px);
+
+    background: #faf6ec;
+
+    padding: 35px 25px 100px;
+}
+
+
+
+/* =========================================================
+   CAMINHO
+========================================================= */
+
+.caminho {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    margin-bottom: 45px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 10px;
+
+    text-transform: lowercase;
+
+    color: #777;
+}
+
+
+.caminho a {
+
+    color: #171820;
+
+    border-bottom: 1px solid #171820;
+}
+
+
+
+/* =========================================================
+   PRODUTO
+========================================================= */
+
+.produto {
+
+    width: 100%;
+
+    max-width: 1250px;
+
+    margin: 0 auto;
+
+    display: grid;
+
+    grid-template-columns: 48% 52%;
+
+    gap: 70px;
+
+    align-items: start;
+}
+
+
+
+/* =========================================================
+   ÁREA DA CAPA
+========================================================= */
+
+.area-capa {
+
+    position: relative;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: flex-start;
+
+    padding-top: 10px;
+}
+
+
+.numero-livro {
+
+    position: absolute;
+
+    left: 0;
+
+    top: 0;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 10px;
+
+    color: #777;
+
+    border: 1px solid #777;
+
+    padding: 5px 7px;
 }
 .zoomLivro {
-    width: 30vw;
-    height: 35vw;
+    width: 400px;
+    height: 550px;
     overflow: hidden;
+    position: relative;
     cursor: zoom-in;
 }
 
@@ -131,156 +410,728 @@ nav h2:hover{
     width: 100%;
     height: 100%;
     object-fit: cover;
-
+    display: block;
     transition: transform 150ms ease;
     transform-origin: center center;
 }
 
-footer{
+/* =========================================================
+   DESCRIÇÃO
+========================================================= */
+
+.descricao {
+
+    padding-top: 5px;
+
+    max-width: 650px;
+}
+
+
+
+/* TIPO */
+
+.tipo-livro {
+
+    display: flex;
+
+    gap: 8px;
+
+    margin-bottom: 25px;
+}
+
+
+.tipo-livro span {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 9px;
+
+    border: 1px solid #171820;
+
+    padding: 5px 7px;
+
+    text-transform: lowercase;
+}
+
+
+.tipo-livro span:last-child {
+
+    background: #f39a00;
+
+    border-color: #f39a00;
+}
+
+
+
+/* TÍTULO */
+
+.descricao h1 {
+
+    font-family: "Space Mono", monospace;
+
+    font-weight: 400;
+
+    font-size: clamp(38px, 5vw, 75px);
+
+    line-height: .95;
+
+    letter-spacing: -5px;
+
+    max-width: 700px;
+
+    margin-bottom: 35px;
+}
+
+
+
+/* LINHA */
+
+.linha {
+
     width: 100%;
-    height: 10vh;
-    position: absolute;
-    background-color: black;
+
+    height: 1px;
+
+    background: #8e8b83;
+
+    margin-bottom: 25px;
+}
+
+
+
+/* AUTOR */
+
+.autor {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 5px;
+
+    margin-bottom: 35px;
+
+    font-family: "Space Mono", monospace;
+}
+
+
+.autor span {
+
+    color: #777;
+
+    font-size: 9px;
+
+    text-transform: lowercase;
+}
+
+
+.autor strong {
+
+    font-size: 14px;
+
+    font-weight: 400;
+}
+
+
+
+/* =========================================================
+   PREÇO
+========================================================= */
+
+.preco-area {
+
+    display: flex;
+
+    align-items: baseline;
+
+    gap: 20px;
+
+    margin-bottom: 30px;
+}
+
+
+.preco-area span {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 9px;
+
+    color: #777;
+}
+
+
+.preco-area h2 {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 32px;
+
+    font-weight: 400;
+
+    color: #68002f;
+}
+
+
+
+/* =========================================================
+   TEXTO
+========================================================= */
+
+.descricao-texto {
+
+    max-width: 500px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
+
+    line-height: 1.7;
+
+    color: #444;
+
+    margin-bottom: 35px;
+}
+
+
+
+/* =========================================================
+   BOTÃO
+========================================================= */
+
+#botaoComprar {
+
+    border: none;
+
+    background: #171820;
+
+    color: #faf6ec;
+
+    padding: 17px 25px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 25px;
+
+    transition:
+        background 200ms ease,
+        color 200ms ease,
+        transform 200ms ease;
+}
+
+
+#botaoComprar span {
+
+    font-size: 18px;
+
+    transition: transform 200ms ease;
+}
+
+
+#botaoComprar:hover {
+
+    background: #f39a00;
+
+    color: #171820;
+
+    transform: translateY(-3px);
+}
+
+
+#botaoComprar:hover span {
+
+    transform: translateX(5px);
+}
+
+
+#botaoComprar:active {
+
+    transform: translateY(0);
+}
+
+
+
+/* =========================================================
+   INFORMAÇÕES DE COMPRA
+========================================================= */
+
+.informacoes-compra {
+
+    margin-top: 45px;
+
+    padding-top: 20px;
+
+    border-top: 1px solid #8e8b83;
+
+    display: flex;
+
+    gap: 50px;
+}
+
+
+.informacoes-compra div {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 5px;
+}
+
+
+.informacoes-compra span {
+
+    font-family: "Space Mono", monospace;
+
+    color: #777;
+
+    font-size: 8px;
+
+    text-transform: lowercase;
+}
+
+
+.informacoes-compra strong {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 9px;
+
+    font-weight: 400;
+}
+
+
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+footer {
+
+    background: #202128;
+
+    color: #faf6ec;
+
+    padding: 45px 25px 15px;
+}
+
+
+
+/* PARTE SUPERIOR */
+
+.footer-superior {
+
+    display: grid;
+
+    grid-template-columns: 1fr 1fr 1fr auto;
+
+    gap: 50px;
+
+    min-height: 130px;
+}
+
+
+.footer-coluna {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 10px;
+}
+
+
+.footer-titulo {
+
+    color: #8c8d91;
+
+    font-size: 9px;
+
+    margin-bottom: 5px;
+}
+
+
+.footer-coluna a:hover {
+
+    text-decoration: underline;
+}
+
+
+.voltar-topo {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 9px;
+
+    align-self: start;
+
+    white-space: nowrap;
+}
+
+
+
+/* =========================================================
+   LOGO FOOTER
+========================================================= */
+
+.footer-logo {
+
+    padding-top: 30px;
+
+    overflow: hidden;
+}
+
+
+.footer-logo-marca {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 25px;
+
+    color: #faf6ec;
+}
+
+
+.footer-logo-marca img {
+
+    width: 240px;
+
+    height: 240px;
+
+    object-fit: contain;
+}
+
+
+.footer-logo-marca > div {
+
+    display: flex;
+
+    flex-direction: column;
+
+    line-height: .75;
+}
+
+
+.footer-logo-marca strong {
+
+    font-size: clamp(100px, 18vw, 260px);
+
+    font-weight: 900;
+
+    letter-spacing: -15px;
+}
+
+
+.footer-logo-marca span {
+
+    font-family: "Space Mono", monospace;
+
+    font-size: clamp(35px, 5vw, 70px);
+
+    margin-top: 25px;
+}
+
+
+
+/* =========================================================
+   FINAL
+========================================================= */
+
+.footer-final {
+
+    border-top: 1px solid #55565c;
+
     padding-top: 10px;
-    color: white;
-}
-.infoFooter{
-    margin-left: 2vw;
-}
 
-@keyframes deslizar{
-    from {
-        transform: translateX(0);
-    }
-    to {
-        transform: translateX(-50%);
-    }
+    display: flex;
+
+    justify-content: space-between;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 8px;
 }
 
-@media (max-width: 800px) {
 
-    .conteudo {
-        margin-top: 15vh;
-        align-items: center;
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 900px) {
+
+    .header {
+
+        padding: 0 18px;
     }
 
-    .menuDeCompra {
-        width: 90%;
-        margin-left: 5%;
-        gap: 25px;
+
+    .logo-header {
+
+        width: auto;
     }
 
-    .menuDeCompra img {
-        width: 45vw;
-        height: 55vw;
-        object-fit: cover;
+
+    .menu-principal {
+
+        display: none;
     }
 
-    .descricao {
-        flex: 1;
+
+    .produto {
+
+        grid-template-columns: 42% 58%;
+
+        gap: 40px;
     }
 
-    .descricao h2 {
-        font-size: 1.6rem;
+
+    .zoomLivro {
+
+        width: 35vw;
+
+        height: 48vw;
     }
 
-    .descricao p {
-        font-size: 1rem;
+
+    .descricao h1 {
+
+        font-size: 48px;
     }
 
-    .descricao h3 {
-        font-size: 1.2rem;
+
+    .footer-logo-marca img {
+
+        width: 140px;
+
+        height: 140px;
     }
 
-    .descricao button {
-        padding: 10px 15px;
+}
+
+
+
+/* =========================================================
+   CELULAR
+========================================================= */
+
+@media (max-width: 650px) {
+
+    .header {
+
+        height: 60px;
+
+        padding: 0 15px;
     }
 
-    .abreMenu {
+
+    .logo-header-text strong {
+
         font-size: 20px;
     }
-}
 
 
-/* =========================
-   CELULAR
-========================= */
+    .header-direita {
 
-@media (max-width: 550px) {
-
-    .content {
-        height: auto;
-        min-height: 100vh;
-        padding-bottom: 15vh;
+        gap: 10px;
     }
+
+
+    .botao-pesquisa {
+
+        display: none;
+    }
+
 
     .conteudo {
-        margin-top: 15vh;
-        padding: 30px 0;
-        align-items: center;
-        justify-content: center;
+
+        padding: 25px 18px 70px;
     }
 
-    .menuDeCompra {
-        width: 90%;
-        margin-left: 0;
+
+    .caminho {
+
+        margin-bottom: 30px;
+    }
+
+
+    .produto {
+
+        display: flex;
+
         flex-direction: column;
-        align-items: center;
-        gap: 20px;
+
+        gap: 40px;
+
+        align-items: stretch;
     }
 
-    .menuDeCompra img {
-        width: 70vw;
-        height: 90vw;
-        object-fit: cover;
+
+    .area-capa {
+
+        justify-content: center;
+
+        padding-top: 20px;
     }
+
+
+    .numero-livro {
+
+        left: 5px;
+    }
+
+
+    .zoomLivro {
+
+        width: 75vw;
+
+        height: 105vw;
+
+        max-height: none;
+    }
+
 
     .descricao {
+
+        max-width: none;
+    }
+
+
+    .descricao h1 {
+
+        font-size: 48px;
+
+        letter-spacing: -3px;
+    }
+
+
+    .descricao-texto {
+
+        font-size: 10px;
+    }
+
+
+    #botaoComprar {
+
         width: 100%;
-        text-align: center;
+
+        justify-content: space-between;
+
+        padding: 18px 20px;
     }
 
-    .descricao h2 {
-        font-size: 1.7rem;
+
+    .informacoes-compra {
+
+        gap: 30px;
+
+        flex-wrap: wrap;
     }
 
-    .descricao p {
-        font-size: 1rem;
+
+    .footer-superior {
+
+        grid-template-columns: 1fr 1fr;
+
+        gap: 35px;
     }
 
-    .descricao h3 {
-        font-size: 1.3rem;
+
+    .voltar-topo {
+
+        display: none;
     }
 
-    .descricao button {
-        padding: 12px 20px;
-        cursor: pointer;
+
+    .footer-logo-marca {
+
+        gap: 10px;
     }
 
-    footer {
-        position: relative;
-        height: auto;
-        min-height: 10vh;
+
+    .footer-logo-marca img {
+
+        width: 70px;
+
+        height: 70px;
     }
+
+
+    .footer-logo-marca strong {
+
+        font-size: 80px;
+
+        letter-spacing: -6px;
+    }
+
+
+    .footer-logo-marca span {
+
+        font-size: 25px;
+
+        margin-top: 12px;
+    }
+
 }
 
 
-/* =========================
+
+/* =========================================================
    CELULAR PEQUENO
-========================= */
+========================================================= */
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
 
-    .menuDeCompra img {
-        width: 80vw;
-        height: 100vw;
+    .logo-header-text span {
+
+        font-size: 9px;
     }
 
-    .descricao h2 {
-        font-size: 1.5rem;
+
+    .login-header {
+
+        font-size: 9px;
     }
 
-    .descricao p {
-        font-size: 0.95rem;
+
+    .contador-carrinho {
+
+        display: none;
     }
+
+
+    .descricao h1 {
+
+        font-size: 40px;
+    }
+
+
+    .preco-area h2 {
+
+        font-size: 27px;
+    }
+
+
+    .footer-final {
+
+        flex-direction: column;
+
+        gap: 8px;
+    }
+
 }
