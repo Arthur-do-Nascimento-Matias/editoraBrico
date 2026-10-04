@@ -4,7 +4,9 @@ session_start();
 
 include(__DIR__ . "/../../Backend/conexao.php");
 
-// Usuário precisa estar logado
+/*
+ * Usuário precisa estar logado
+ */
 if (!isset($_SESSION["id"])) {
     header("Location: ../login/login.php");
     exit();
@@ -12,7 +14,9 @@ if (!isset($_SESSION["id"])) {
 
 $idUsuario = $_SESSION["id"];
 
-// Confirma no banco se é administrador
+/*
+ * Confirma no banco se é administrador
+ */
 $stmt = $mysqli->prepare(
     "SELECT adm FROM usuarios WHERE id = ? LIMIT 1"
 );
@@ -29,8 +33,8 @@ if (!$usuario || $usuario["adm"] != 1) {
 }
 
 ?>
-<!DOCTYPE html>
 
+<!DOCTYPE html>
 <html lang="pt-br">
 
 <head>
@@ -42,7 +46,7 @@ if (!$usuario || $usuario["adm"] != 1) {
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Painel Administrativo</title>
+    <title>Painel administrativo — Editora Brico</title>
 
     <link
         rel="stylesheet"
@@ -53,13 +57,34 @@ if (!$usuario || $usuario["adm"] != 1) {
 
 <body>
 
+            <a
+                href="../../index.php"
+                class="voltar-header"
+            >
+                voltar
+            </a>
+
+    </header>
+
+
     <main class="admin-container">
 
-        <h1>Painel Administrativo</h1>
+        <section class="admin-intro">
 
-        <p class="admin-subtitle">
-            Gerencie os livros e as compras da Editora Brico.
-        </p>
+            <span class="admin-label">
+                administração
+            </span>
+
+            <h1>
+                painel administrativo
+            </h1>
+
+            <p>
+                Gerencie os livros e as compras da Editora Brico.
+            </p>
+
+        </section>
+
 
         <section class="admin-menu">
 
@@ -68,13 +93,25 @@ if (!$usuario || $usuario["adm"] != 1) {
                 class="admin-card"
             >
 
-                <span class="admin-icon">📚</span>
+                <span class="admin-number">
+                    01
+                </span>
 
-                <h2>Cadastrar livro</h2>
+                <div class="admin-card-content">
 
-                <p>
-                    Adicione um novo livro ao catálogo.
-                </p>
+                    <h2>
+                        cadastrar livro
+                    </h2>
+
+                    <p>
+                        Adicione um novo livro ao catálogo.
+                    </p>
+
+                </div>
+
+                <span class="admin-arrow">
+                    →
+                </span>
 
             </a>
 
@@ -84,13 +121,25 @@ if (!$usuario || $usuario["adm"] != 1) {
                 class="admin-card"
             >
 
-                <span class="admin-icon">🗑️</span>
+                <span class="admin-number">
+                    02
+                </span>
 
-                <h2>Gerenciar livros</h2>
+                <div class="admin-card-content">
 
-                <p>
-                    Visualize e exclua livros do catálogo.
-                </p>
+                    <h2>
+                        gerenciar livros
+                    </h2>
+
+                    <p>
+                        Visualize e exclua livros do catálogo.
+                    </p>
+
+                </div>
+
+                <span class="admin-arrow">
+                    →
+                </span>
 
             </a>
 
@@ -100,26 +149,90 @@ if (!$usuario || $usuario["adm"] != 1) {
                 class="admin-card"
             >
 
-                <span class="admin-icon">📦</span>
+                <span class="admin-number">
+                    03
+                </span>
 
-                <h2>Gerenciar compras</h2>
+                <div class="admin-card-content">
 
-                <p>
-                    Consulte compras e atualize seus status.
-                </p>
+                    <h2>
+                        gerenciar compras
+                    </h2>
+
+                    <p>
+                        Consulte compras e atualize seus status.
+                    </p>
+
+                </div>
+
+                <span class="admin-arrow">
+                    →
+                </span>
 
             </a>
 
         </section>
 
+
         <a
-            href="../index.php"
+            href="../../index.php"
             class="voltar"
         >
-            Voltar para a página inicial
+            ← voltar para a página inicial
         </a>
 
     </main>
+
+
+    <footer class="footer">
+
+        <div class="footer-conteudo">
+
+            <div>
+
+                <strong>bricô.</strong>
+
+                <p>
+                    histórias que encontram pessoas.
+                </p>
+
+            </div>
+
+            <div>
+
+                <span class="footer-titulo">
+                    navegação
+                </span>
+
+                <a href="../../index.php">
+                    início
+                </a>
+
+                <a href="../../index.php#livros">
+                    livros
+                </a>
+
+                <a href="../sobrenos/sobreNos.php">
+                    sobre nós
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+
+            <span>
+                editora bricô © 2026
+            </span>
+
+            <span>
+                painel administrativo
+            </span>
+
+        </div>
+
+    </footer>
 
 </body>
 

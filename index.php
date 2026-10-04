@@ -42,14 +42,14 @@ $destaques = $stmtDestaques->get_result();
     <link
         rel="icon"
         type="image/png"
-        href="isotipoPreto.png"
+        href="faviconPreto.png"
         media="(prefers-color-scheme: light)"
     >
 
     <link
         rel="icon"
         type="image/png"
-        href="isotipoBranco.png"
+        href="faviconBranco.png"
         media="(prefers-color-scheme: dark)"
     >
 
@@ -101,7 +101,7 @@ $destaques = $stmtDestaques->get_result();
 
         <a href="#livros">livros</a>
 
-        <a href="./Frontend/sobrenos/sobreNos.html">
+        <a href="./Frontend/sobrenos/sobreNos.php">
             sobre
         </a>
 
@@ -114,13 +114,6 @@ $destaques = $stmtDestaques->get_result();
 
     <div class="header-direita">
 
-        <button
-            class="botao-pesquisa"
-            id="botaoPesquisa"
-            aria-label="Pesquisar"
-        >
-            ⌕
-        </button>
 
 
         <?php if (!isset($_SESSION["id"])): ?>
@@ -138,20 +131,19 @@ $destaques = $stmtDestaques->get_result();
                 olá, <?= htmlspecialchars($_SESSION["email"]) ?>
             </span>
 
+            <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+
+                <a
+                    href="Frontend/admin/admin.php"
+                    class="login-header"
+                >
+                    painel
+                </a>
+
+            <?php endif; ?>
+
         <?php endif; ?>
 
-
-        <a
-            href="#"
-            class="carrinho"
-            aria-label="Carrinho"
-        >
-            ♡
-        </a>
-
-        <span class="contador-carrinho">
-            0
-        </span>
 
     </div>
 
@@ -186,19 +178,9 @@ $destaques = $stmtDestaques->get_result();
             <div class="marca-grande">
 
                 <img
-                    src="isotipoBranco.png"
+                    src="logoBranco.png"
                     alt=""
                 >
-
-                <div>
-
-                    <strong>bricô.</strong>
-
-                    <span>
-                        editora
-                    </span>
-
-                </div>
 
             </div>
 

@@ -72,25 +72,27 @@ h1 {
 .voltar {
     display: inline-block;
 
-    padding: 12px 20px;
+    padding: 7px 10px;
 
-    border: 1px solid #b79b84;
-    border-radius: 8px;
+    border: 1px solid #171820;
 
-    color: #4a3020;
+    color: #171820;
 
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    text-transform: lowercase;
+
+    transition: all 0.2s ease;
+}
+
+.topo a{
     text-decoration: none;
-
-    font-weight: bold;
-
-    transition: 0.2s;
 }
 
 .voltar:hover {
-    background: #4a3020;
-    color: white;
+    background: #171820;
+    color: #faf6ec;
 }
-
 
 /* =========================
    LISTA

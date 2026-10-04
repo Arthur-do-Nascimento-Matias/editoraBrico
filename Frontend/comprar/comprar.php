@@ -137,7 +137,7 @@ if (!$livro) {
             livros
         </a>
 
-        <a href="../sobrenos/sobreNos.html">
+        <a href="../sobrenos/sobreNos.php">
             sobre
         </a>
 
@@ -149,10 +149,6 @@ if (!$livro) {
 
 
    <div class="header-direita">
-
-    <span class="botao-pesquisa">
-        ⌕
-    </span>
 
     <?php if (!isset($_SESSION["id"])): ?>
 
@@ -170,16 +166,6 @@ if (!$livro) {
         </span>
 
         <?php endif; ?>
-
-        <span class="carrinho">
-            ♡
-        </span>
-
-        <span class="contador-carrinho">
-            0
-        </span>
-
-        </div>
 
 </header>
 
@@ -215,18 +201,6 @@ if (!$livro) {
         ================================================== -->
 
         <div class="area-capa">
-
-            <div class="numero-livro">
-
-                <?= str_pad(
-                    $livro["id"],
-                    2,
-                    "0",
-                    STR_PAD_LEFT
-                ) ?>
-
-            </div>
-
 
             <div class="zoomLivro">
 

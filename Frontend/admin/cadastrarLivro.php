@@ -4,7 +4,6 @@ session_start();
 
 include(__DIR__ . "/../../Backend/conexao.php");
 
-
 /*
  * ==========================================================
  * VERIFICAÇÃO DE SEGURANÇA
@@ -15,37 +14,26 @@ include(__DIR__ . "/../../Backend/conexao.php");
  * 2. Ser administrador
  */
 
-
 if (!isset($_SESSION["id"])) {
-
     header("Location: ../login/login.php");
     exit();
-
 }
 
-
 $idUsuario = $_SESSION["id"];
-
 
 $stmt = $mysqli->prepare(
     "SELECT adm FROM usuarios WHERE id = ? LIMIT 1"
 );
 
 $stmt->bind_param("i", $idUsuario);
-
 $stmt->execute();
 
 $resultado = $stmt->get_result();
-
 $usuario = $resultado->fetch_assoc();
 
-
 if (!$usuario || $usuario["adm"] != 1) {
-
     http_response_code(403);
-
     die("Acesso negado.");
-
 }
 
 
@@ -55,19 +43,13 @@ if (!$usuario || $usuario["adm"] != 1) {
  * ==========================================================
  */
 
-
 $mensagem = "";
-
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-
     $titulo = trim($_POST["titulo"] ?? "");
-
     $autor = trim($_POST["autor"] ?? "");
-
     $preco = trim($_POST["preco"] ?? "");
-
     $descricao = trim($_POST["descricao"] ?? "");
 
 
@@ -77,26 +59,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
      * ======================================================
      */
 
-
     if ($titulo === "") {
 
         $mensagem = "Informe o título do livro.";
-
 
     } elseif ($autor === "") {
 
         $mensagem = "Informe o autor.";
 
-
     } elseif ($preco === "" || !is_numeric($preco)) {
 
         $mensagem = "Informe um preço válido.";
 
-
-    } elseif (!isset($_FILES["capa"]) || $_FILES["capa"]["error"] !== UPLOAD_ERR_OK) {
+    } elseif (
+        !isset($_FILES["capa"]) ||
+        $_FILES["capa"]["error"] !== UPLOAD_ERR_OK
+    ) {
 
         $mensagem = "Selecione uma capa para o livro.";
-
 
     } else {
 
@@ -107,16 +87,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
          * ==================================================
          */
 
-
         $arquivo = $_FILES["capa"];
-
 
         /*
          * Limite de 5 MB
          */
 
         $tamanhoMaximo = 5 * 1024 * 1024;
-
 
         if ($arquivo["size"] > $tamanhoMaximo) {
 
@@ -127,12 +104,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             /*
              * Detecta o MIME real do arquivo.
-             *
              * Não confiamos apenas no nome/extensão.
              */
 
             $finfo = new finfo(FILEINFO_MIME_TYPE);
-
             $tipo = $finfo->file($arquivo["tmp_name"]);
 
 
@@ -141,11 +116,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
              */
 
             $tiposPermitidos = [
-
                 "image/jpeg",
                 "image/png",
                 "image/webp"
-
             ];
 
 
@@ -177,8 +150,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                      */
 
                     $stmt = $mysqli->prepare(
-                    "INSERT INTO livro
-                        (titulo, autor, preco, descricao, capa, capa_tipo)
+                        "INSERT INTO livro
+                            (titulo, autor, preco, descricao, capa, capa_tipo)
                         VALUES (?, ?, ?, ?, ?, ?)"
                     );
 
@@ -192,7 +165,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $descricao,
                         $capa,
                         $tipo
-                  );
+                    );
+
 
                     if ($stmt->execute()) {
 
@@ -201,184 +175,257 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     } else {
 
                         $mensagem = "Erro ao cadastrar o livro: " . $stmt->error;
-
                     }
-
                 }
-
             }
-
         }
-
     }
-
 }
 
 ?>
 
 <!DOCTYPE html>
-
 <html lang="pt-br">
 
 <head>
 
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
 
-<meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
->
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-<title>Cadastrar livro</title>
+    <title>Cadastrar livro — Editora Brico</title>
 
-<link
-    rel="stylesheet"
-    href="cadastrarLivro.css"
->
+    <link
+        rel="stylesheet"
+        href="cadastrarLivro.css"
+    >
 
 </head>
 
 <body>
 
-<?php if ($mensagem !== ""): ?>
+    <main class="cadastro-container">
+
+        <section class="cadastro-intro">
+
+            <span class="cadastro-label">
+                administração / livros
+            </span>
+
+            <h1>
+                cadastrar livro
+            </h1>
+
+            <p>
+                Adicione um novo título ao catálogo da Editora Brico.
+            </p>
+
+        </section>
 
 
-<p>
+        <?php if ($mensagem !== ""): ?>
 
-    <?php echo htmlspecialchars($mensagem); ?>
-
-</p>
-
-
-<?php endif; ?>
-
-<form
-    method="POST"
-    enctype="multipart/form-data"
->
-
-<div class="cadastro-livro">
-
-
-    <h1>
-        Cadastrar novo livro
-    </h1>
-
-
-    <div>
-
-        <p>
-
-            Título
-
-            <input
-                type="text"
-                id="titulo"
-                name="titulo"
-                required
-                maxlength="255"
+            <div
+                class="mensagem
+                <?php echo str_contains($mensagem, "sucesso") ? "sucesso" : "erro"; ?>"
             >
+                <?php echo htmlspecialchars($mensagem); ?>
+            </div>
 
-        </p>
-
-    </div>
-
-
-    <div>
-
-        <p>
-
-            Autor
-
-            <input
-                type="text"
-                id="autor"
-                name="autor"
-                required
-                maxlength="255"
-            >
-
-        </p>
-
-    </div>
+        <?php endif; ?>
 
 
-    <div>
+        <form
+            method="POST"
+            enctype="multipart/form-data"
+            class="formulario"
+        >
 
-        <p>
+            <div class="campo">
 
-            Preço
+                <label for="titulo">
+                    título
+                </label>
 
-            <input
-                type="number"
-                id="preco"
-                name="preco"
-                min="0"
-                step="0.01"
-                required
-            >
+                <input
+                    type="text"
+                    id="titulo"
+                    name="titulo"
+                    maxlength="255"
+                    required
+                    value="<?php echo htmlspecialchars($_POST["titulo"] ?? ""); ?>"
+                >
 
-        </p>
-
-    </div>
-
-
-    <div>
-
-        <p>
-
-            Descrição
-
-            <textarea
-                id="descricao"
-                name="descricao"
-                maxlength="5000"
-            ></textarea>
-
-        </p>
-
-    </div>
+            </div>
 
 
-    <div>
+            <div class="campo">
 
-        <p>
+                <label for="autor">
+                    autor
+                </label>
 
-            Capa do livro
+                <input
+                    type="text"
+                    id="autor"
+                    name="autor"
+                    maxlength="255"
+                    required
+                    value="<?php echo htmlspecialchars($_POST["autor"] ?? ""); ?>"
+                >
 
-            <input
-                type="file"
-                id="capa"
-                name="capa"
-                accept="image/jpeg,image/png,image/webp"
-                required
-            >
-
-        </p>
-
-    </div>
-
-
-    <button type="submit">
-
-        Cadastrar livro
-
-    </button>
-
-    <br>
-
-    <a href="../../index.php">
-
-    Voltar para a página inicial
-
-    </a>
-
-</div>
+            </div>
 
 
-</form>
+            <div class="campo">
 
-<br>
+                <label for="preco">
+                    preço
+                </label>
+
+                <div class="preco-input">
+
+                    <span>
+                        R$
+                    </span>
+
+                    <input
+                        type="number"
+                        id="preco"
+                        name="preco"
+                        min="0"
+                        step="0.01"
+                        required
+                        value="<?php echo htmlspecialchars($_POST["preco"] ?? ""); ?>"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <div class="campo">
+
+                <label for="descricao">
+                    descrição
+                </label>
+
+                <textarea
+                    id="descricao"
+                    name="descricao"
+                    maxlength="5000"
+                    rows="7"
+                ><?php echo htmlspecialchars($_POST["descricao"] ?? ""); ?></textarea>
+
+            </div>
+
+
+            <div class="campo">
+
+                <label for="capa">
+                    capa do livro
+                </label>
+
+                <div class="arquivo-container">
+
+                    <input
+                        type="file"
+                        id="capa"
+                        name="capa"
+                        accept="image/jpeg,image/png,image/webp"
+                        required
+                    >
+
+                    <span>
+                        JPG, PNG ou WEBP — máximo 5 MB
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <div class="acoes">
+
+                <a
+                    href="admin.php"
+                    class="botao-voltar"
+                >
+                    cancelar
+                </a>
+
+                <button
+                    type="submit"
+                    class="botao-cadastrar"
+                >
+                    cadastrar livro →
+                </button>
+
+            </div>
+
+        </form>
+
+    </main>
+
+
+    <footer class="footer">
+
+        <div class="footer-conteudo">
+
+            <div>
+
+                <strong>bricô.</strong>
+
+                <p>
+                    histórias que encontram pessoas.
+                </p>
+
+            </div>
+
+
+            <div>
+
+                <span class="footer-titulo">
+                    administração
+                </span>
+
+                <a href="admin.php">
+                    painel
+                </a>
+
+                <a href="cadastrarLivro.php">
+                    cadastrar livro
+                </a>
+
+                <a href="excluirLivro.php">
+                    gerenciar livros
+                </a>
+
+                <a href="compras.php">
+                    compras
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="footer-bottom">
+
+            <span>
+                editora bricô © 2026
+            </span>
+
+            <span>
+                painel administrativo
+            </span>
+
+        </div>
+
+    </footer>
 
 </body>
 

@@ -1,19 +1,460 @@
-body{
-    background-color: #EBE7D5;
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+
+
+/* =========================
+   RESET
+========================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
-.cadastro-livro{
-    margin: 0 auto;
-    margin-top: 50vh;
-    transform: translateY(-50%);
-    width: fit-content;
-    height: fit-content;
-    padding: 40px;
-    background-color: rgba(94, 94, 94, 0.418);
-    border-radius: 50px;
-    text-align: center;
+body {
+    background: #faf6ec;
+    color: #171820;
+    font-family: "Archivo", sans-serif;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Menu */
+
+.menu-principal {
+    display: flex;
+    gap: 30px;
+
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+}
+
+.menu-principal a {
+    transition: color 0.2s ease;
+}
+
+.menu-principal a:hover {
+    color: #68002f;
+}
+
+
+/* Direita */
+
+.header-direita {
+    width: 180px;
+
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    gap: 18px;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    text-transform: lowercase;
+}
+
+.voltar-header {
+    padding: 7px 10px;
+
+    border: 1px solid #171820;
+
+    transition: all 0.2s ease;
+}
+
+.voltar-header:hover {
+    background: #171820;
+    color: #faf6ec;
+}
+
+
+/* =========================
+   CONTAINER
+========================= */
+
+.cadastro-container {
+    width: min(850px, calc(100% - 56px));
+    margin: 0 auto;
+
+    padding: 75px 0 100px;
+}
+
+
+/* =========================
+   INTRODUÇÃO
+========================= */
+
+.cadastro-intro {
+    padding-bottom: 32px;
+    margin-bottom: 35px;
+
+    border-bottom: 1px solid #171820;
+}
+
+.cadastro-label {
+    display: block;
+
+    margin-bottom: 14px;
+
+    color: #68002f;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.cadastro-intro h1 {
+    font-size: clamp(42px, 7vw, 72px);
+    line-height: 0.95;
+    letter-spacing: -3px;
+    font-weight: 900;
+    text-transform: lowercase;
+}
+
+.cadastro-intro p {
+    margin-top: 20px;
+
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+
+/* =========================
+   MENSAGEM
+========================= */
+
+.mensagem {
+    margin-bottom: 30px;
+    padding: 15px 18px;
+
+    border: 1px solid #171820;
+
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.mensagem.sucesso {
+    border-color: #68002f;
+    color: #68002f;
+}
+
+.mensagem.erro {
+    border-color: #f2545b;
+    color: #f2545b;
+}
+
+
+/* =========================
+   FORMULÁRIO
+========================= */
+
+.formulario {
+    display: flex;
     flex-direction: column;
+}
+
+
+/* Campo */
+
+.campo {
+    padding: 22px 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    border-bottom: 1px solid rgba(23, 24, 32, 0.35);
+}
+
+.campo label {
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+
+/* Inputs */
+
+.campo input,
+.campo textarea {
+    width: 100%;
+
+    padding: 13px 0;
+
+    background: transparent;
+
+    border: none;
+    border-bottom: 1px solid #171820;
+
+    outline: none;
+
+    color: #171820;
+
+    font-family: "Archivo", sans-serif;
+    font-size: 17px;
+
+    transition: border-color 0.2s ease;
+}
+
+.campo textarea {
+    min-height: 150px;
+
+    resize: vertical;
+
+    line-height: 1.5;
+}
+
+.campo input:focus,
+.campo textarea:focus {
+    border-bottom-color: #68002f;
+}
+
+
+/* =========================
+   PREÇO
+========================= */
+
+.preco-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    border-bottom: 1px solid #171820;
+}
+
+.preco-input span {
+    font-family: "Space Mono", monospace;
+    font-size: 12px;
+}
+
+.preco-input input {
+    border-bottom: none;
+}
+
+
+/* =========================
+   ARQUIVO
+========================= */
+
+.arquivo-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.arquivo-container input[type="file"] {
+    padding: 14px;
+
+    border: 1px solid #171820;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+
+    cursor: pointer;
+}
+
+.arquivo-container span {
+    font-family: "Space Mono", monospace;
+    font-size: 9px;
+
+    color: #55565d;
+}
+
+
+/* =========================
+   BOTÕES
+========================= */
+
+.acoes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    margin-top: 35px;
+}
+
+.botao-voltar,
+.botao-cadastrar {
+    padding: 13px 18px;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.botao-voltar {
+    border: 1px solid #171820;
+}
+
+.botao-voltar:hover {
+    background: #171820;
+    color: #faf6ec;
+}
+
+.botao-cadastrar {
+    background: #68002f;
+    color: #faf6ec;
+
+    border: 1px solid #68002f;
+}
+
+.botao-cadastrar:hover {
+    background: #f39a00;
+    border-color: #f39a00;
+    color: #171820;
+}
+
+
+/* =========================
+   FOOTER
+========================= */
+
+.footer {
+    background: #202128;
+    color: #faf6ec;
+
+    padding: 55px 28px 25px;
+}
+
+.footer-conteudo {
+    max-width: 1100px;
+    margin: 0 auto;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+}
+
+.footer-conteudo strong {
+    font-size: 55px;
+    font-weight: 900;
+    letter-spacing: -4px;
+}
+
+.footer-conteudo p {
+    margin-top: 8px;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+}
+
+.footer-conteudo > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.footer-titulo {
+    margin-bottom: 5px;
+
+    color: #f39a00;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.footer-conteudo a {
+    width: fit-content;
+
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+}
+
+.footer-conteudo a:hover {
+    color: #f39a00;
+}
+
+.footer-bottom {
+    max-width: 1100px;
+    margin: 55px auto 0;
+    padding-top: 18px;
+
+    border-top: 1px solid rgba(250, 246, 236, 0.3);
+
+    display: flex;
+    justify-content: space-between;
+
+    font-family: "Space Mono", monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+}
+
+
+/* =========================
+   RESPONSIVO
+========================= */
+
+@media (max-width: 900px) {
+
+    .menu-principal {
+        display: none;
+    }
+
+    .header-direita {
+        width: auto;
+    }
+
+    .cadastro-container {
+        padding-top: 60px;
+    }
+
+    .footer-conteudo {
+        grid-template-columns: 1fr;
+        gap: 40px;
+    }
+
+}
+
+
+@media (max-width: 600px) {
+
+    .header {
+        padding: 0 18px;
+    }
+
+    .header-direita span {
+        display: none;
+    }
+
+    .cadastro-container {
+        width: calc(100% - 36px);
+        padding-top: 50px;
+    }
+
+    .cadastro-intro h1 {
+        font-size: 48px;
+        letter-spacing: -2.5px;
+    }
+
+    .acoes {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .botao-voltar,
+    .botao-cadastrar {
+        width: 100%;
+        text-align: center;
+    }
+
+    .footer {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        gap: 10px;
+    }
+
 }
