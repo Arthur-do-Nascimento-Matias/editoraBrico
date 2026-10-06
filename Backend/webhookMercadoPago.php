@@ -1,16 +1,15 @@
 <?php
 
-require_once __DIR__ . "/mercadoPago.php";
+require_once __DIR__ . "/config.php";
 require_once __DIR__ . "/conexao.php";
 
-use MercadoPago\Client\Payment\PaymentClient;
 use MercadoPago\Webhook\WebhookSignatureValidator;
 use MercadoPago\Exceptions\InvalidWebhookSignatureException;
 
 
 /*
 |--------------------------------------------------------------------------
-| 1. Aceitar somente POST
+| 1. ACEITAR SOMENTE POST
 |--------------------------------------------------------------------------
 */
 
@@ -24,21 +23,29 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 /*
 |--------------------------------------------------------------------------
-| 2. Validar assinatura do Mercado Pago
+| 2. PEGAR DADOS DA ASSINATURA
 |--------------------------------------------------------------------------
 */
 
-$xSignature = $_SERVER["HTTP_X_SIGNATURE"] ?? null;
+$xSignature =
+    $_SERVER["HTTP_X_SIGNATURE"] ?? null;
 
-$xRequestId = $_SERVER["HTTP_X_REQUEST_ID"] ?? null;
+$xRequestId =
+    $_SERVER["HTTP_X_REQUEST_ID"] ?? null;
 
 
 /*
- * O Mercado Pago envia o ID do pagamento também
- * através da query string.
- */
+|--------------------------------------------------------------------------
+| 3. PEGAR ID DA ORDER
+|--------------------------------------------------------------------------
+|
+| A Orders API envia:
+|
+| ?data.id=ID_DA_ORDER&type=order
+|
+*/
 
-$idPagamentoQuery =
+$idOrderQuery =
     $_GET["data_id"]
     ?? $_GET["data.id"]
     ?? null;
@@ -47,14 +54,20 @@ $idPagamentoQuery =
 if (
     !$xSignature ||
     !$xRequestId ||
-    !$idPagamentoQuery
+    !$idOrderQuery
 ) {
 
     http_response_code(401);
 
-    exit("Assinatura não fornecida.");
+    exit("Assinatura ou ID da Order não fornecido.");
 }
 
+
+/*
+|--------------------------------------------------------------------------
+| 4. VALIDAR ASSINATURA
+|--------------------------------------------------------------------------
+*/
 
 try {
 
@@ -64,7 +77,7 @@ try {
 
         $xRequestId,
 
-        $idPagamentoQuery,
+        $idOrderQuery,
 
         MERCADOPAGO_WEBHOOK_SECRET
 
@@ -84,17 +97,22 @@ try {
 
 /*
 |--------------------------------------------------------------------------
-| 3. Ler JSON
+| 5. LER JSON
 |--------------------------------------------------------------------------
 */
 
+$corpo = file_get_contents(
+    "php://input"
+);
+
+
 $dados = json_decode(
-    file_get_contents("php://input"),
+    $corpo,
     true
 );
 
 
-if (!$dados) {
+if (!is_array($dados)) {
 
     http_response_code(400);
 
@@ -104,102 +122,220 @@ if (!$dados) {
 
 /*
 |--------------------------------------------------------------------------
-| 4. Verificar tipo de evento
+| 6. VERIFICAR TIPO DO EVENTO
 |--------------------------------------------------------------------------
+|
+| Orders API:
+|
+| type = order
+|
 */
 
-if (
-    !isset($dados["type"]) ||
-    $dados["type"] !== "payment"
-) {
+$tipo =
+    $dados["type"] ?? null;
+
+
+if ($tipo !== "order") {
 
     /*
-     * Não é um evento de pagamento.
+     * Pode existir outro tipo de notificação.
      * Não precisamos processá-lo.
      */
 
     http_response_code(200);
 
-    exit("Evento ignorado.");
+    echo "Evento ignorado.";
+
+    exit;
 }
 
 
 /*
 |--------------------------------------------------------------------------
-| 5. Pegar ID do pagamento
+| 7. PEGAR ID DA ORDER
 |--------------------------------------------------------------------------
 */
 
-$idPagamento =
+$idOrder =
     $dados["data"]["id"]
-    ?? null;
+    ?? $idOrderQuery;
 
 
-if (!$idPagamento) {
+if (!$idOrder) {
 
     http_response_code(400);
 
-    exit("ID do pagamento não informado.");
+    exit("ID da Order não informado.");
 }
 
 
 /*
 |--------------------------------------------------------------------------
-| 6. Consultar pagamento diretamente no Mercado Pago
+| 8. CONSULTAR ORDER NO MERCADO PAGO
 |--------------------------------------------------------------------------
 |
-| Não confiamos apenas no JSON recebido pelo webhook.
+| Não confiamos apenas no webhook.
+|
+| Consultamos:
+|
+| GET /v1/orders/{id}
 |
 */
 
-try {
+$accessToken =
+    MERCADOPAGO_ACCESS_TOKEN;
 
-    $client = new PaymentClient();
 
-    $pagamento = $client->get(
-        (int) $idPagamento
+$ch = curl_init();
+
+
+curl_setopt_array(
+    $ch,
+    [
+
+        CURLOPT_URL =>
+            "https://api.mercadopago.com/v1/orders/"
+            . urlencode($idOrder),
+
+        CURLOPT_RETURNTRANSFER => true,
+
+        CURLOPT_HTTPHEADER => [
+
+            "Authorization: Bearer "
+            . $accessToken,
+
+            "Accept: application/json"
+
+        ],
+
+        CURLOPT_TIMEOUT => 30,
+
+        CURLOPT_CONNECTTIMEOUT => 10,
+
+        CURLOPT_SSL_VERIFYPEER => true,
+
+        CURLOPT_SSL_VERIFYHOST => 2,
+
+        CURLOPT_CAINFO =>
+            __DIR__
+            . "/../certificados/cacert.pem",
+
+        CURLOPT_USERAGENT =>
+            "EditoraBrico/1.0"
+
+    ]
+);
+
+
+$resposta = curl_exec($ch);
+
+
+$erroCurl =
+    curl_error($ch);
+
+
+$statusHTTP =
+    curl_getinfo(
+        $ch,
+        CURLINFO_HTTP_CODE
     );
 
-} catch (Exception $e) {
+
+curl_close($ch);
+
+
+/*
+|--------------------------------------------------------------------------
+| 9. ERRO DE CONEXÃO
+|--------------------------------------------------------------------------
+*/
+
+if ($resposta === false) {
+
+    error_log(
+        "Erro CURL ao consultar Order "
+        . $idOrder
+        . ": "
+        . $erroCurl
+    );
 
     http_response_code(500);
 
-    error_log(
-        "Erro ao consultar pagamento "
-        . $idPagamento
-        . ": "
-        . $e->getMessage()
-    );
-
-    exit("Erro ao consultar pagamento.");
+    exit("Erro ao consultar Order.");
 }
 
 
 /*
 |--------------------------------------------------------------------------
-| 7. Pegar external_reference
+| 10. ERRO DA API
+|--------------------------------------------------------------------------
+*/
+
+if (
+    $statusHTTP < 200 ||
+    $statusHTTP >= 300
+) {
+
+    error_log(
+        "Erro Mercado Pago ao consultar Order "
+        . $idOrder
+        . ". HTTP "
+        . $statusHTTP
+        . ": "
+        . $resposta
+    );
+
+    http_response_code(500);
+
+    exit("Erro ao consultar Order.");
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| 11. DECODIFICAR ORDER
+|--------------------------------------------------------------------------
+*/
+
+$order = json_decode(
+    $resposta,
+    true
+);
+
+
+if (!is_array($order)) {
+
+    http_response_code(500);
+
+    exit("Resposta inválida do Mercado Pago.");
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| 12. PEGAR EXTERNAL_REFERENCE
 |--------------------------------------------------------------------------
 |
-| No criarPagamento.php colocamos:
+| No criarPagamento.php:
 |
-| external_reference = ID da compra
+| external_reference = idCompra
 |
 */
 
 $idCompra =
-    $pagamento->external_reference
+    $order["external_reference"]
     ?? null;
 
 
 if (!$idCompra) {
 
-    http_response_code(400);
-
     error_log(
-        "Pagamento "
-        . $idPagamento
+        "Order "
+        . $idOrder
         . " não possui external_reference."
     );
+
+    http_response_code(400);
 
     exit("Compra não identificada.");
 }
@@ -221,19 +357,49 @@ if (!$idCompra) {
 
 /*
 |--------------------------------------------------------------------------
-| 8. Pegar status do pagamento
+| 13. PEGAR PAGAMENTO DA ORDER
+|--------------------------------------------------------------------------
+*/
+
+$pagamento =
+    $order["transactions"]["payments"][0]
+    ?? null;
+
+
+if (!$pagamento) {
+
+    /*
+     * A Order pode existir antes de possuir
+     * um pagamento processado.
+     */
+
+    http_response_code(200);
+
+    echo "Order sem pagamento processado.";
+
+    exit;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| 14. STATUS DO PAGAMENTO
 |--------------------------------------------------------------------------
 */
 
 $statusPagamento =
-    $pagamento->status
+    $pagamento["status"]
+    ?? null;
+
+
+$idPagamento =
+    $pagamento["id"]
     ?? null;
 
 
 /*
 |--------------------------------------------------------------------------
-| 9. Converter status Mercado Pago
-|    para os status do nosso sistema
+| 15. CONVERTER STATUS
 |--------------------------------------------------------------------------
 */
 
@@ -241,44 +407,48 @@ switch ($statusPagamento) {
 
     case "approved":
 
-        $novoStatusPagamento = "APROVADO";
+        $novoStatusPagamento =
+            "APROVADO";
 
-        /*
-         * Pagamento confirmado.
-         * Agora o pedido pode entrar no processo
-         * de preparação/envio.
-         */
-
-        $novoStatusEntrega = "CATALOGADO";
+        $novoStatusEntrega =
+            "CATALOGADO";
 
         break;
 
 
     case "pending":
 
+    case "action_required":
+
     case "in_process":
 
-        $novoStatusPagamento = "PENDENTE";
+        $novoStatusPagamento =
+            "PENDENTE";
 
-        $novoStatusEntrega = "PENDENTE";
+        $novoStatusEntrega =
+            "PENDENTE";
 
         break;
 
 
     case "rejected":
 
-        $novoStatusPagamento = "REJEITADO";
+        $novoStatusPagamento =
+            "REJEITADO";
 
-        $novoStatusEntrega = "PENDENTE";
+        $novoStatusEntrega =
+            "PENDENTE";
 
         break;
 
 
     case "cancelled":
 
-        $novoStatusPagamento = "CANCELADO";
+        $novoStatusPagamento =
+            "CANCELADO";
 
-        $novoStatusEntrega = "PENDENTE";
+        $novoStatusEntrega =
+            "PENDENTE";
 
         break;
 
@@ -287,26 +457,25 @@ switch ($statusPagamento) {
 
     case "charged_back":
 
-        $novoStatusPagamento = "ESTORNADO";
+        $novoStatusPagamento =
+            "ESTORNADO";
 
-        $novoStatusEntrega = "PENDENTE";
+        $novoStatusEntrega =
+            "PENDENTE";
 
         break;
 
 
     default:
 
-        /*
-         * Não conhecemos esse status.
-         * Não alteramos a compra.
-         */
+        error_log(
+            "Status de pagamento não tratado: "
+            . $statusPagamento
+            . " | Order: "
+            . $idOrder
+        );
 
         http_response_code(200);
-
-        error_log(
-            "Status Mercado Pago não tratado: "
-            . $statusPagamento
-        );
 
         exit("Status ignorado.");
 }
@@ -314,37 +483,61 @@ switch ($statusPagamento) {
 
 /*
 |--------------------------------------------------------------------------
-| 10. Atualizar compra
+| 16. ATUALIZAR COMPRA
 |--------------------------------------------------------------------------
 */
 
 $stmt = $mysqli->prepare(
+
     "UPDATE compras
+
      SET
         status_pagamento = ?,
         status = ?,
         id_pagamento_mp = ?
+
      WHERE id = ?
+
      LIMIT 1"
+
 );
 
 
+if (!$stmt) {
+
+    error_log(
+        "Erro ao preparar UPDATE da compra "
+        . $idCompra
+        . ": "
+        . $mysqli->error
+    );
+
+    http_response_code(500);
+
+    exit("Erro ao atualizar compra.");
+}
+
+
 $idPagamentoString =
-    (string) $idPagamento;
+    (string) ($idPagamento ?? $idOrder);
 
 
 $stmt->bind_param(
+
     "sssi",
+
     $novoStatusPagamento,
+
     $novoStatusEntrega,
+
     $idPagamentoString,
+
     $idCompra
+
 );
 
 
 if (!$stmt->execute()) {
-
-    http_response_code(500);
 
     error_log(
         "Erro ao atualizar compra "
@@ -353,13 +546,43 @@ if (!$stmt->execute()) {
         . $stmt->error
     );
 
+    $stmt->close();
+
+    http_response_code(500);
+
     exit("Erro ao atualizar compra.");
 }
 
 
+$stmt->close();
+
+
 /*
 |--------------------------------------------------------------------------
-| 11. Responder ao Mercado Pago
+| 17. LOG
+|--------------------------------------------------------------------------
+*/
+
+error_log(
+
+    "Webhook Mercado Pago processado. "
+    . "Order: "
+    . $idOrder
+    . " | Compra: "
+    . $idCompra
+    . " | Pagamento: "
+    . ($idPagamento ?? "N/A")
+    . " | Status MP: "
+    . $statusPagamento
+    . " | Status banco: "
+    . $novoStatusPagamento
+
+);
+
+
+/*
+|--------------------------------------------------------------------------
+| 18. RESPONDER AO MERCADO PAGO
 |--------------------------------------------------------------------------
 */
 

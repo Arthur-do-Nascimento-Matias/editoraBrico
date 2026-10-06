@@ -3,12 +3,15 @@
 session_start();
 
 if (!isset($_SESSION["id"])) {
+
     header("Location: ../login/login.php");
+
     exit;
 }
 
 
-// Recebe o ID do livro pela URL
+/* Recebe o ID do livro pela URL */
+
 $idLivro = filter_input(
     INPUT_GET,
     "id",
@@ -61,9 +64,7 @@ if (!$idLivro) {
 
 <body>
 
-
     <div class="content">
-
 
         <div class="conteudo">
 
@@ -93,6 +94,22 @@ if (!$idLivro) {
                         type="hidden"
                         name="id_livro"
                         value="<?= htmlspecialchars($idLivro) ?>"
+                    >
+
+
+                    <!-- CPF -->
+
+                    <p>
+                        CPF:
+                    </p>
+
+                    <input
+                        type="text"
+                        id="cpf"
+                        name="cpf"
+                        placeholder="000.000.000-00"
+                        maxlength="14"
+                        required
                     >
 
 
@@ -278,12 +295,14 @@ if (!$idLivro) {
             "click",
             async function () {
 
-                // Remove tudo que não for número
+                /* Remove tudo que não for número */
+
                 const cep =
                     cepInput.value.replace(/\D/g, "");
 
 
-                // Verifica se possui 8 números
+                /* Verifica se possui 8 números */
+
                 if (cep.length !== 8) {
 
                     mensagemCEP.textContent =
@@ -315,7 +334,6 @@ if (!$idLivro) {
                         mensagemCEP.textContent =
                             dados.mensagem;
 
-
                         rua.value = "";
                         bairro.value = "";
                         cidade.value = "";
@@ -325,7 +343,8 @@ if (!$idLivro) {
                     }
 
 
-                    // CEP encontrado
+                    /* CEP encontrado */
+
                     rua.value =
                         dados.logradouro;
 
@@ -342,14 +361,60 @@ if (!$idLivro) {
                     mensagemCEP.textContent =
                         "CEP encontrado!";
 
+
                 } catch (erro) {
 
                     console.error(erro);
 
                     mensagemCEP.textContent =
                         "Não foi possível consultar o CEP.";
+                }
+
+            }
+        );
+
+
+        // Máscara do CPF
+
+        const cpfInput =
+            document.getElementById("cpf");
+
+        cpfInput.addEventListener(
+            "input",
+            function () {
+
+                let cpf =
+                    this.value.replace(/\D/g, "");
+
+                cpf = cpf.substring(0, 11);
+
+                if (cpf.length > 9) {
+
+                    cpf =
+                        cpf.replace(
+                            /(\d{3})(\d{3})(\d{3})(\d{1,2})/,
+                            "$1.$2.$3-$4"
+                        );
+
+                } else if (cpf.length > 6) {
+
+                    cpf =
+                        cpf.replace(
+                            /(\d{3})(\d{3})(\d{1,3})/,
+                            "$1.$2.$3"
+                        );
+
+                } else if (cpf.length > 3) {
+
+                    cpf =
+                        cpf.replace(
+                            /(\d{3})(\d{1,3})/,
+                            "$1.$2"
+                        );
 
                 }
+
+                this.value = cpf;
 
             }
         );
@@ -359,3 +424,4 @@ if (!$idLivro) {
 </body>
 
 </html>
+

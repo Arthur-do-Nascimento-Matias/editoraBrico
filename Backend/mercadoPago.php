@@ -6,13 +6,10 @@ require_once __DIR__ . "/config.php";
 use MercadoPago\MercadoPagoConfig;
 
 
-/*
-|--------------------------------------------------------------------------
-| Inicializar Mercado Pago
-|--------------------------------------------------------------------------
-*/
+// ========================================
+// MERCADO PAGO - PRODUÇÃO
+// ========================================
 
 MercadoPagoConfig::setAccessToken(
     MERCADOPAGO_ACCESS_TOKEN
 );
-
