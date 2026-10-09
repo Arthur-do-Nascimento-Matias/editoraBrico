@@ -2,18 +2,12 @@
 
 namespace MercadoPago\Resources\Payment;
 
-/**
- * Represents 3D Secure (3DS) authentication data for a card payment in the MercadoPago API.
- *
- * Contains the challenge URL and request payload needed to complete
- * 3DS cardholder verification when required by the issuer.
- * Nested within {@see \MercadoPago\Resources\Payment}.
- */
+/** ThreeDSInfo class. */
 class ThreeDSInfo
 {
-    /** URL to the 3DS challenge page where the cardholder completes authentication. */
+    /** External resource url. */
     public ?string $external_resource_url;
 
-    /** Base64-encoded Challenge Request (CReq) message for the 3DS flow. */
+    /** Creq. */
     public ?string $creq;
 }

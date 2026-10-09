@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Credit resource.
- *
- * Represents the MercadoPago credit/lending information for a user account,
- * including consumed credit amount, credit level, and rank classification.
- */
+/** Credit class. */
 class Credit
 {
     /** The amount of consumed credit. */

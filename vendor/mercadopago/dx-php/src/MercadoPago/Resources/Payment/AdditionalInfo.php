@@ -4,48 +4,36 @@ namespace MercadoPago\Resources\Payment;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents additional information attached to a payment in the MercadoPago API.
- *
- * Provides supplementary data about the transaction including item details,
- * payer information, and shipment data. Improving fraud prevention by sending
- * accurate additional info is recommended by MercadoPago.
- *
- * @see \MercadoPago\Resources\Payment
- */
+/** AdditionalInfo class. */
 class AdditionalInfo
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** IP address of the buyer (required for bank transfer payments). */
+    /** IP from where the request comes from (only for bank transfers). */
     public ?string $ip_address;
 
-    /** Tracking identifier for the payment flow. */
-    public ?string $tracking_id;
-
-    /** @var \MercadoPago\Resources\Preference\Item[]|null List of items being purchased in this payment. */
+    /** List of items to be paid. */
     public ?array $items;
 
-    /** @var AdditionalInfoPayer|array|null Extended payer details (name, phone, address, registration date). */
+    /** Payer's information. */
     public array|object|null $payer;
 
-    /** @var Shipments|array|null Shipping details including receiver address. */
+    /** Shipping information. */
     public array|object|null $shipments;
 
-    /** Available balance in the payer's MercadoPago account at the time of payment. */
+    /** Available Balance. */
     public ?float $available_balance;
 
-    /** Unique Sequential Number assigned by the payment processor. */
+    /** NSU Processadora. */
     public ?string $nsu_processadora;
 
-    /** Authentication code returned by the payment processor. */
+    /** Authentication Code. */
     public ?string $authentication_code;
 
     private $map = [
       "payer" => "MercadoPago\Resources\Payment\AdditionalInfoPayer",
-      "shipments" => "MercadoPago\Resources\Payment\Shipments",
-      "items" => "MercadoPago\Resources\Preference\Item",
+      "shipments" => "MercadoPago\Resources\Payment\Shipments"
     ];
 
     /**

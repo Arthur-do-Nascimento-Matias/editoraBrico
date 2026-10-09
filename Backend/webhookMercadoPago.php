@@ -3,589 +3,325 @@
 require_once __DIR__ . "/config.php";
 require_once __DIR__ . "/conexao.php";
 
-use MercadoPago\Webhook\WebhookSignatureValidator;
-use MercadoPago\Exceptions\InvalidWebhookSignatureException;
-
-
-/*
-|--------------------------------------------------------------------------
-| 1. ACEITAR SOMENTE POST
-|--------------------------------------------------------------------------
-*/
-
+/**
+ * 1. ACEITAR SOMENTE POST
+ */
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-
     http_response_code(405);
-
     exit("Método não permitido.");
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| 2. PEGAR DADOS DA ASSINATURA
-|--------------------------------------------------------------------------
-*/
-
-$xSignature =
-    $_SERVER["HTTP_X_SIGNATURE"] ?? null;
-
-$xRequestId =
-    $_SERVER["HTTP_X_REQUEST_ID"] ?? null;
-
-
-/*
-|--------------------------------------------------------------------------
-| 3. PEGAR ID DA ORDER
-|--------------------------------------------------------------------------
-|
-| A Orders API envia:
-|
-| ?data.id=ID_DA_ORDER&type=order
-|
-*/
-
-$idOrderQuery =
-    $_GET["data_id"]
-    ?? $_GET["data.id"]
-    ?? null;
-
-
-if (
-    !$xSignature ||
-    !$xRequestId ||
-    !$idOrderQuery
-) {
-
-    http_response_code(401);
-
-    exit("Assinatura ou ID da Order não fornecido.");
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| 4. VALIDAR ASSINATURA
-|--------------------------------------------------------------------------
-*/
-
-try {
-
-    WebhookSignatureValidator::validate(
-
-        $xSignature,
-
-        $xRequestId,
-
-        $idOrderQuery,
-
-        MERCADOPAGO_WEBHOOK_SECRET
-
-    );
-
-} catch (InvalidWebhookSignatureException $e) {
-
-    http_response_code(401);
-
-    error_log(
-        "Webhook Mercado Pago rejeitado: assinatura inválida."
-    );
-
-    exit("Assinatura inválida.");
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| 5. LER JSON
-|--------------------------------------------------------------------------
-*/
-
-$corpo = file_get_contents(
-    "php://input"
-);
-
-
-$dados = json_decode(
-    $corpo,
-    true
-);
-
+/**
+ * 2. LER O JSON UMA ÚNICA VEZ
+ * Os campos registrados abaixo ainda não estão autenticados.
+ */
+$corpo = file_get_contents("php://input");
+$dados = json_decode($corpo, true);
 
 if (!is_array($dados)) {
-
     http_response_code(400);
-
     exit("JSON inválido.");
 }
 
+error_log("=== ORIGEM DA NOTIFICACAO (NAO VERIFICADA) ===");
+error_log("Application ID: " . (isset($dados["application_id"])
+    ? (string) $dados["application_id"]
+    : "ausente"));
+error_log("Live mode: " . var_export($dados["live_mode"] ?? null, true));
+error_log("Tipo: " . (string) ($dados["type"] ?? "ausente"));
+error_log("Acao: " . (string) ($dados["action"] ?? "ausente"));
+error_log("===============================================");
 
-/*
-|--------------------------------------------------------------------------
-| 6. VERIFICAR TIPO DO EVENTO
-|--------------------------------------------------------------------------
-|
-| Orders API:
-|
-| type = order
-|
-*/
+/**
+ * 3. OBTER OS DADOS DA ASSINATURA
+ */
+$xSignature = $_SERVER["HTTP_X_SIGNATURE"] ?? "";
+$xRequestId = $_SERVER["HTTP_X_REQUEST_ID"] ?? "";
 
-$tipo =
-    $dados["type"] ?? null;
+// Em PHP, pontos nos nomes dos parâmetros GET podem virar underscores.
+$idOrderQuery = $_GET["data.id"] ?? $_GET["data_id"] ?? null;
 
+error_log("=== ENTRADA DO WEBHOOK ===");
+error_log("Query string: " . ($_SERVER["QUERY_STRING"] ?? ""));
+error_log("Chaves GET: " . implode(", ", array_keys($_GET)));
+error_log("X-Signature presente: " . ($xSignature !== "" ? "sim" : "nao"));
+error_log("X-Request-Id presente: " . ($xRequestId !== "" ? "sim" : "nao"));
+error_log("==========================");
 
-if ($tipo !== "order") {
-
-    /*
-     * Pode existir outro tipo de notificação.
-     * Não precisamos processá-lo.
-     */
-
-    http_response_code(200);
-
-    echo "Evento ignorado.";
-
-    exit;
+if ($xSignature === "" || $xRequestId === "" || $idOrderQuery === null || $idOrderQuery === "") {
+    http_response_code(400);
+    exit("Dados da assinatura incompletos.");
 }
 
+/**
+ * 4. EXTRAIR TS E V1
+ */
+$partes = [];
+foreach (explode(",", $xSignature) as $parte) {
+    $item = explode("=", trim($parte), 2);
+    if (count($item) === 2) {
+        $partes[trim($item[0])] = trim($item[1]);
+    }
+}
 
-/*
-|--------------------------------------------------------------------------
-| 7. PEGAR ID DA ORDER
-|--------------------------------------------------------------------------
-*/
+$ts = $partes["ts"] ?? "";
+$v1 = $partes["v1"] ?? "";
+$secret = trim((string) MERCADOPAGO_WEBHOOK_SECRET);
 
-$idOrder =
-    $dados["data"]["id"]
-    ?? $idOrderQuery;
+$dataIdOriginal = trim((string) $idOrderQuery);
+$dataId = strtolower($dataIdOriginal);
 
+if ($ts === "" || $v1 === "" || $secret === "" || !preg_match('/^[a-f0-9]{64}$/i', $v1)) {
+    http_response_code(401);
+    exit("Assinatura inválida ou incompleta.");
+}
 
-if (!$idOrder) {
+/**
+ * 5. VERIFICAR A ASSINATURA HMAC
+ * A variação com ID original serve apenas para diagnóstico.
+ */
+$manifestoMinusculo = "id:" . $dataId
+    . ";request-id:" . $xRequestId
+    . ";ts:" . $ts . ";";
 
+$manifestoOriginal = "id:" . $dataIdOriginal
+    . ";request-id:" . $xRequestId
+    . ";ts:" . $ts . ";";
+
+$assinaturaMinusculo = hash_hmac("sha256", $manifestoMinusculo, $secret);
+$assinaturaOriginal = hash_hmac("sha256", $manifestoOriginal, $secret);
+$assinaturaRecebida = strtolower($v1);
+
+$confereMinusculo = hash_equals($assinaturaMinusculo, $assinaturaRecebida);
+$confereOriginal = hash_equals($assinaturaOriginal, $assinaturaRecebida);
+
+error_log(
+    "Teste HMAC: manifesto_minusculo=" . ($confereMinusculo ? "OK" : "FALHOU")
+    . " | manifesto_original=" . ($confereOriginal ? "OK" : "FALHOU")
+    . " | ts_length=" . strlen($ts)
+    . " | data_id_length=" . strlen($dataId)
+    . " | request_id_length=" . strlen($xRequestId)
+);
+
+if (!$confereMinusculo) {
+    error_log("Webhook Mercado Pago rejeitado: assinatura inválida.");
+    http_response_code(401);
+    exit("Assinatura inválida.");
+}
+
+/**
+ * 6. VERIFICAR O TIPO DO EVENTO
+ */
+$tipo = $dados["type"] ?? ($_GET["type"] ?? null);
+if ($tipo !== "order") {
+    http_response_code(200);
+    exit("Evento ignorado.");
+}
+
+/**
+ * 7. OBTER O ID DA ORDER
+ */
+$idOrder = $dados["data"]["id"] ?? $idOrderQuery;
+if (!is_string($idOrder) && !is_int($idOrder)) {
     http_response_code(400);
+    exit("ID da Order inválido.");
+}
 
+$idOrder = trim((string) $idOrder);
+if ($idOrder === "") {
+    http_response_code(400);
     exit("ID da Order não informado.");
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| 8. CONSULTAR ORDER NO MERCADO PAGO
-|--------------------------------------------------------------------------
-|
-| Não confiamos apenas no webhook.
-|
-| Consultamos:
-|
-| GET /v1/orders/{id}
-|
-*/
-
-$accessToken =
-    MERCADOPAGO_ACCESS_TOKEN;
-
-
+/**
+ * 8. CONSULTAR A ORDER NA API DO MERCADO PAGO
+ */
+$accessToken = MERCADOPAGO_ACCESS_TOKEN;
 $ch = curl_init();
 
-
-curl_setopt_array(
-    $ch,
-    [
-
-        CURLOPT_URL =>
-            "https://api.mercadopago.com/v1/orders/"
-            . urlencode($idOrder),
-
-        CURLOPT_RETURNTRANSFER => true,
-
-        CURLOPT_HTTPHEADER => [
-
-            "Authorization: Bearer "
-            . $accessToken,
-
-            "Accept: application/json"
-
-        ],
-
-        CURLOPT_TIMEOUT => 30,
-
-        CURLOPT_CONNECTTIMEOUT => 10,
-
-        CURLOPT_SSL_VERIFYPEER => true,
-
-        CURLOPT_SSL_VERIFYHOST => 2,
-
-        CURLOPT_CAINFO =>
-            __DIR__
-            . "/../certificados/cacert.pem",
-
-        CURLOPT_USERAGENT =>
-            "EditoraBrico/1.0"
-
-    ]
-);
-
+curl_setopt_array($ch, [
+    CURLOPT_URL => "https://api.mercadopago.com/v1/orders/" . rawurlencode($idOrder),
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        "Authorization: Bearer " . $accessToken,
+        "Accept: application/json"
+    ],
+    CURLOPT_TIMEOUT => 30,
+    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_SSL_VERIFYPEER => true,
+    CURLOPT_SSL_VERIFYHOST => 2,
+    CURLOPT_CAINFO => __DIR__ . "/../certificados/cacert.pem",
+    CURLOPT_USERAGENT => "EditoraBrico/1.0"
+]);
 
 $resposta = curl_exec($ch);
-
-
-$erroCurl =
-    curl_error($ch);
-
-
-$statusHTTP =
-    curl_getinfo(
-        $ch,
-        CURLINFO_HTTP_CODE
-    );
-
-
+$erroCurl = curl_error($ch);
+$statusHTTP = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
-
-/*
-|--------------------------------------------------------------------------
-| 9. ERRO DE CONEXÃO
-|--------------------------------------------------------------------------
-*/
-
+/**
+ * 9. TRATAR ERROS DE CONEXÃO
+ */
 if ($resposta === false) {
-
-    error_log(
-        "Erro CURL ao consultar Order "
-        . $idOrder
-        . ": "
-        . $erroCurl
-    );
-
+    error_log("Erro CURL ao consultar Order " . $idOrder . ": " . $erroCurl);
     http_response_code(500);
-
     exit("Erro ao consultar Order.");
 }
 
+/**
+ * 10. TRATAR ORDER INEXISTENTE
+ */
+if ($statusHTTP === 400 || $statusHTTP === 404) {
+    error_log("Order inexistente ou inválida: " . $idOrder . ". Nenhuma compra foi alterada.");
+    http_response_code(200);
+    exit("Notificação recebida; Order não encontrada.");
+}
 
-/*
-|--------------------------------------------------------------------------
-| 10. ERRO DA API
-|--------------------------------------------------------------------------
-*/
-
-if (
-    $statusHTTP < 200 ||
-    $statusHTTP >= 300
-) {
-
-    error_log(
-        "Erro Mercado Pago ao consultar Order "
-        . $idOrder
-        . ". HTTP "
-        . $statusHTTP
-        . ": "
-        . $resposta
-    );
-
+/**
+ * 11. TRATAR OUTROS ERROS DA API
+ */
+if ($statusHTTP < 200 || $statusHTTP >= 300) {
+    error_log("Erro Mercado Pago ao consultar Order " . $idOrder . ". HTTP " . $statusHTTP);
     http_response_code(500);
-
     exit("Erro ao consultar Order.");
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| 11. DECODIFICAR ORDER
-|--------------------------------------------------------------------------
-*/
-
-$order = json_decode(
-    $resposta,
-    true
-);
-
-
+/**
+ * 12. DECODIFICAR A ORDER
+ */
+$order = json_decode($resposta, true);
 if (!is_array($order)) {
-
     http_response_code(500);
-
     exit("Resposta inválida do Mercado Pago.");
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| 12. PEGAR EXTERNAL_REFERENCE
-|--------------------------------------------------------------------------
-|
-| No criarPagamento.php:
-|
-| external_reference = idCompra
-|
-*/
-
-$idCompra =
-    $order["external_reference"]
-    ?? null;
-
-
-if (!$idCompra) {
-
-    error_log(
-        "Order "
-        . $idOrder
-        . " não possui external_reference."
-    );
-
-    http_response_code(400);
-
-    exit("Compra não identificada.");
-}
-
-
-$idCompra = filter_var(
-    $idCompra,
-    FILTER_VALIDATE_INT
-);
-
-
-if (!$idCompra) {
-
-    http_response_code(400);
-
-    exit("ID da compra inválido.");
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| 13. PEGAR PAGAMENTO DA ORDER
-|--------------------------------------------------------------------------
-*/
-
-$pagamento =
-    $order["transactions"]["payments"][0]
-    ?? null;
-
-
-if (!$pagamento) {
-
-    /*
-     * A Order pode existir antes de possuir
-     * um pagamento processado.
-     */
-
+/**
+ * 13. IDENTIFICAR A COMPRA
+ */
+$idCompra = $order["external_reference"] ?? null;
+if ($idCompra === null || $idCompra === "") {
+    error_log("Order " . $idOrder . " sem external_reference.");
     http_response_code(200);
-
-    echo "Order sem pagamento processado.";
-
-    exit;
+    exit("Order sem referência de compra.");
 }
 
+$idCompra = filter_var($idCompra, FILTER_VALIDATE_INT);
+if (!$idCompra || $idCompra < 1) {
+    error_log("ID de compra inválido na Order " . $idOrder);
+    http_response_code(200);
+    exit("Referência de compra inválida.");
+}
 
-/*
-|--------------------------------------------------------------------------
-| 14. STATUS DO PAGAMENTO
-|--------------------------------------------------------------------------
-*/
+/**
+ * 14. OBTER O PAGAMENTO
+ */
+$pagamento = $order["transactions"]["payments"][0] ?? null;
+if (!is_array($pagamento)) {
+    http_response_code(200);
+    exit("Order ainda sem pagamento.");
+}
 
-$statusPagamento =
-    $pagamento["status"]
-    ?? null;
+$statusPagamentoMP = strtolower((string) ($pagamento["status"] ?? ""));
+$statusDetalheMP = strtolower((string) ($pagamento["status_detail"] ?? ""));
+$idPagamento = $pagamento["id"] ?? null;
 
-
-$idPagamento =
-    $pagamento["id"]
-    ?? null;
-
-
-/*
-|--------------------------------------------------------------------------
-| 15. CONVERTER STATUS
-|--------------------------------------------------------------------------
-*/
-
-switch ($statusPagamento) {
-
+/**
+ * 15. CONVERTER O STATUS DO MERCADO PAGO
+ */
+switch ($statusPagamentoMP) {
     case "approved":
-
-        $novoStatusPagamento =
-            "APROVADO";
-
-        $novoStatusEntrega =
-            "CATALOGADO";
-
+    case "processed":
+        $novoStatusPagamento = "APROVADO";
+        $novoStatusEntrega = "CATALOGADO";
         break;
-
 
     case "pending":
-
     case "action_required":
-
     case "in_process":
-
-        $novoStatusPagamento =
-            "PENDENTE";
-
-        $novoStatusEntrega =
-            "PENDENTE";
-
+    case "processing":
+    case "created":
+        $novoStatusPagamento = "PENDENTE";
+        $novoStatusEntrega = "PENDENTE";
         break;
-
 
     case "rejected":
-
-        $novoStatusPagamento =
-            "REJEITADO";
-
-        $novoStatusEntrega =
-            "PENDENTE";
-
+        $novoStatusPagamento = "REJEITADO";
+        $novoStatusEntrega = "PENDENTE";
         break;
-
 
     case "cancelled":
-
-        $novoStatusPagamento =
-            "CANCELADO";
-
-        $novoStatusEntrega =
-            "PENDENTE";
-
+    case "canceled":
+        $novoStatusPagamento = "CANCELADO";
+        $novoStatusEntrega = "PENDENTE";
         break;
-
 
     case "refunded":
-
     case "charged_back":
-
-        $novoStatusPagamento =
-            "ESTORNADO";
-
-        $novoStatusEntrega =
-            "PENDENTE";
-
+        $novoStatusPagamento = "ESTORNADO";
+        $novoStatusEntrega = "PENDENTE";
         break;
 
-
     default:
-
         error_log(
-            "Status de pagamento não tratado: "
-            . $statusPagamento
-            . " | Order: "
-            . $idOrder
+            "Status de pagamento não tratado: " . $statusPagamentoMP
+            . " | Detalhe: " . $statusDetalheMP
+            . " | Order: " . $idOrder
         );
-
         http_response_code(200);
-
         exit("Status ignorado.");
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| 16. ATUALIZAR COMPRA
-|--------------------------------------------------------------------------
-*/
-
+/**
+ * 16. ATUALIZAR A COMPRA NO BANCO
+ */
 $stmt = $mysqli->prepare(
-
     "UPDATE compras
-
-     SET
-        status_pagamento = ?,
-        status = ?,
-        id_pagamento_mp = ?
-
+     SET status_pagamento = ?, status = ?, id_pagamento_mp = ?
      WHERE id = ?
-
      LIMIT 1"
-
 );
-
 
 if (!$stmt) {
-
-    error_log(
-        "Erro ao preparar UPDATE da compra "
-        . $idCompra
-        . ": "
-        . $mysqli->error
-    );
-
+    error_log("Erro ao preparar UPDATE da compra " . $idCompra . ": " . $mysqli->error);
     http_response_code(500);
-
-    exit("Erro ao atualizar compra.");
+    exit("Erro ao preparar atualização da compra.");
 }
 
-
-$idPagamentoString =
-    (string) ($idPagamento ?? $idOrder);
-
-
+$idPagamentoString = (string) ($idPagamento ?? $idOrder);
 $stmt->bind_param(
-
     "sssi",
-
     $novoStatusPagamento,
-
     $novoStatusEntrega,
-
     $idPagamentoString,
-
     $idCompra
-
 );
-
 
 if (!$stmt->execute()) {
-
-    error_log(
-        "Erro ao atualizar compra "
-        . $idCompra
-        . ": "
-        . $stmt->error
-    );
-
+    error_log("Erro ao atualizar compra " . $idCompra . ": " . $stmt->error);
     $stmt->close();
-
     http_response_code(500);
-
     exit("Erro ao atualizar compra.");
 }
 
-
+$linhasAlteradas = $stmt->affected_rows;
 $stmt->close();
 
-
-/*
-|--------------------------------------------------------------------------
-| 17. LOG
-|--------------------------------------------------------------------------
-*/
-
+/**
+ * 17. REGISTRAR LOG
+ */
 error_log(
-
-    "Webhook Mercado Pago processado. "
-    . "Order: "
-    . $idOrder
-    . " | Compra: "
-    . $idCompra
-    . " | Pagamento: "
-    . ($idPagamento ?? "N/A")
-    . " | Status MP: "
-    . $statusPagamento
-    . " | Status banco: "
-    . $novoStatusPagamento
-
+    "Webhook Mercado Pago processado."
+    . " | Order: " . $idOrder
+    . " | Compra: " . $idCompra
+    . " | Pagamento: " . $idPagamentoString
+    . " | Status MP: " . $statusPagamentoMP
+    . " | Detalhe: " . $statusDetalheMP
+    . " | Status banco: " . $novoStatusPagamento
+    . " | Linhas alteradas: " . $linhasAlteradas
 );
 
-
-/*
-|--------------------------------------------------------------------------
-| 18. RESPONDER AO MERCADO PAGO
-|--------------------------------------------------------------------------
-*/
-
+/**
+ * 18. RESPONDER AO MERCADO PAGO
+ */
 http_response_code(200);
-
 echo "OK";

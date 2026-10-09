@@ -12,15 +12,7 @@ use MercadoPago\Resources\Preference;
 use MercadoPago\Resources\PreferenceSearch;
 use MercadoPago\Serialization\Serializer;
 
-/**
- * Client for the Checkout Preferences API (`/checkout/preferences`).
- *
- * Preferences define the items, amounts, and configuration for a Checkout Pro
- * payment flow. Creating a preference returns URLs (init_point, sandbox_init_point)
- * to redirect the buyer to MercadoPago's hosted checkout.
- *
- * @see https://www.mercadopago.com/developers/en/reference/online-payments/checkout-pro/preferences/create-preference/post
- */
+/** Client responsible for performing preference actions. */
 final class PreferenceClient extends MercadoPagoClient
 {
     private const URL = "/checkout/preferences";
@@ -29,21 +21,19 @@ final class PreferenceClient extends MercadoPagoClient
 
     private const URL_SEARCH = "/checkout/preferences/search";
 
-    /** @param MPHttpClient|null $MPHttpClient Custom HTTP client. Defaults to the SDK global client. */
+    /** Default constructor. Uses the default http client used by the SDK or custom http client provided. */
     public function __construct(?MPHttpClient $MPHttpClient = null)
     {
         parent::__construct($MPHttpClient ?: MercadoPagoConfig::getHttpClient());
     }
 
     /**
-     * Creates a new checkout preference.
-     *
-     * @param array<string,mixed> $request Preference data (items, payer, back_urls, payment_methods, etc.).
-     * @param RequestOptions|null $request_options Per-request configuration overrides.
-     * @return Preference The created preference with init_point URLs.
-     * @throws \MercadoPago\Exceptions\MPApiException When the API returns a non-2xx status code.
-     * @throws \Exception On transport-level errors.
-     * @see https://www.mercadopago.com/developers/en/reference/online-payments/checkout-pro/preferences/create-preference/post
+     * Method responsible for creating preference.
+     * @param array $request preference data.
+     * @param \MercadoPago\Client\Common\RequestOptions request options to be sent.
+     * @return \MercadoPago\Resources\Preference preference created.
+     * @throws \MercadoPago\Exceptions\MPApiException if the request fails.
+     * @throws \Exception if the request fails.
      */
     public function create(array $request, ?RequestOptions $request_options = null): Preference
     {
@@ -54,51 +44,45 @@ final class PreferenceClient extends MercadoPagoClient
     }
 
     /**
-     * Retrieves a preference by its ID.
-     *
-     * @param string $id Preference ID.
-     * @param RequestOptions|null $request_options Per-request configuration overrides.
-     * @return Preference The found preference resource.
-     * @throws \MercadoPago\Exceptions\MPApiException When the API returns a non-2xx status code.
-     * @throws \Exception On transport-level errors.
-     * @see https://www.mercadopago.com/developers/en/reference/online-payments/checkout-pro/preferences/get-preference/get
+     * Method responsible for getting preference.
+     * @param string $id preference ID.
+     * @param \MercadoPago\Client\Common\RequestOptions request options to be sent.
+     * @return \MercadoPago\Resources\Preference preference found.
+     * @throws \MercadoPago\Exceptions\MPApiException if the request fails.
+     * @throws \Exception if the request fails.
      */
     public function get(string $id, ?RequestOptions $request_options = null): Preference
     {
-        $response = parent::send(sprintf(self::URL_WITH_ID, rawurlencode($id)), HttpMethod::GET, null, null, $request_options);
+        $response = parent::send(sprintf(self::URL_WITH_ID, $id), HttpMethod::GET, null, null, $request_options);
         $result = Serializer::deserializeFromJson(Preference::class, $response->getContent());
         $result->setResponse($response);
         return $result;
     }
 
     /**
-     * Updates an existing preference.
-     *
-     * @param string $id Preference ID.
-     * @param array<string,mixed> $request Fields to update.
-     * @param RequestOptions|null $request_options Per-request configuration overrides.
-     * @return Preference The updated preference resource.
-     * @throws \MercadoPago\Exceptions\MPApiException When the API returns a non-2xx status code.
-     * @throws \Exception On transport-level errors.
-     * @see https://www.mercadopago.com/developers/en/reference/online-payments/checkout-pro/preferences/update-preference/put
+     * Method responsible for update preference.
+     * @param string $id preference ID.
+     * @param array $request preference data.
+     * @param \MercadoPago\Client\Common\RequestOptions request options to be sent.
+     * @return \MercadoPago\Resources\Preference preference canceled.
+     * @throws \MercadoPago\Exceptions\MPApiException if the request fails.
+     * @throws \Exception if the request fails.
      */
     public function update(string $id, array $request, ?RequestOptions $request_options = null): Preference
     {
-        $response = parent::send(sprintf(self::URL_WITH_ID, rawurlencode($id)), HttpMethod::PUT, json_encode($request), null, $request_options);
+        $response = parent::send(sprintf(self::URL_WITH_ID, $id), HttpMethod::PUT, json_encode($request), null, $request_options);
         $result = Serializer::deserializeFromJson(Preference::class, $response->getContent());
         $result->setResponse($response);
         return $result;
     }
 
     /**
-     * Searches preferences with pagination and filters.
-     *
-     * @param MPSearchRequest $request Search criteria (limit, offset, filters).
-     * @param RequestOptions|null $request_options Per-request configuration overrides.
-     * @return PreferenceSearch Paginated search results.
-     * @throws \MercadoPago\Exceptions\MPApiException When the API returns a non-2xx status code.
-     * @throws \Exception On transport-level errors.
-     * @see https://www.mercadopago.com/developers/en/reference/online-payments/checkout-pro/preferences/search-preferences/get
+     * Method responsible for search preferences.
+     * @param \MercadoPago\Net\MPSearchRequest $request search request.
+     * @param \MercadoPago\Client\Common\RequestOptions request options to be sent.
+     * @return \MercadoPago\Resources\PreferenceSearch search results.
+     * @throws \MercadoPago\Exceptions\MPApiException if the request fails.
+     * @throws \Exception if the request fails.
      */
     public function search(MPSearchRequest $request, ?RequestOptions $request_options = null): PreferenceSearch
     {

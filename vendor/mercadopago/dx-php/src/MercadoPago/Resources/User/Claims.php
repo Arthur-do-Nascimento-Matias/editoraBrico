@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Seller Claims Metric resource.
- *
- * Represents the seller's claims/disputes metrics for a specific period,
- * including the claim rate and absolute value used in reputation scoring.
- */
+/** Claims class. */
 class Claims
 {
     /** The claims period (e.g., "365 days"). */

@@ -5,61 +5,55 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents a refund issued against a MercadoPago payment.
- *
- * Contains refund details including the refunded amount, status, and the source
- * that initiated the refund. Returned by
- * {@see \MercadoPago\Client\Payment\PaymentRefundClient} operations (create, get, list).
- */
+/** Payment Refund class. */
 class PaymentRefund extends MPResource
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** Unique refund identifier assigned by MercadoPago. */
+    /** Refund ID. */
     public ?int $id;
 
-    /** Identifier of the original payment that was refunded. */
+    /** ID of the refunded payment. */
     public ?int $payment_id;
 
-    /** Amount refunded (may be partial or the full transaction amount). */
+    /** Amount refunded. */
     public ?float $amount;
 
-    /** Adjustment applied to the refund amount (e.g. currency conversion differences). */
+    /** Adjustment amount. */
     public ?float $adjustment_amount;
 
-    /** Current refund status (e.g. "approved", "in_process"). */
+    /** Refund status. */
     public ?string $status;
 
-    /** How the refund was processed (e.g. "standard"). */
+    /** Refund mode. */
     public ?string $refund_mode;
 
-    /** ISO 8601 timestamp when the refund was created. */
+    /** Date of creation. */
     public ?string $date_created;
 
-    /** Reason provided for issuing the refund. */
+    /** Refund reason. */
     public ?string $reason;
 
-    /** Unique sequence number for reconciliation with financial systems. */
+    /** Unique sequence number. */
     public ?string $unique_sequence_number;
 
-    /** @var \MercadoPago\Resources\Common\Source|array|null Actor or system that initiated the refund. */
+    /** Source of the refund. */
     public array|object|null $source;
 
-    /** Net amount returned to the payer's payment method. */
+    /** Amount refunded to the payer. */
     public ?int $amount_refunded_to_payer;
 
-    /** Breakdown details when the refund is split across multiple destinations. */
+    /** Partition details. */
     public array|object|null $partition_details;
 
-    /** Classification labels attached to the refund by MercadoPago. */
+    /** Labels. */
     public array|object|null $labels;
 
-    /** Additional contextual data associated with the refund. */
+    /** Additional data. */
     public array|object|null $additional_data;
 
-    /** ISO 8601 date when the refund expires if not yet processed. */
+    /** Expiration date. */
     public ?string $expiration_date;
 
     public $map = [

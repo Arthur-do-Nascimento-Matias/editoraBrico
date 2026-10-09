@@ -2,22 +2,15 @@
 
 namespace MercadoPago\Resources\Common;
 
-/**
- * Represents the origin source of an action in the MercadoPago API.
- *
- * Typically used within refund responses to indicate which actor or system
- * initiated the refund (e.g. the collector, the buyer, or MercadoPago itself).
- *
- * @see \MercadoPago\Resources\PaymentRefund
- */
+/** Source class. */
 class Source
 {
-    /** Unique identifier of the source actor. */
+    /** Source ID. */
     public ?string $id;
 
-    /** Display name of the source actor. */
+    /** Source name. */
     public ?string $name;
 
-    /** Type of source (e.g. "collector", "buyer", "admin"). */
+    /** Source type. */
     public ?string $type;
 }

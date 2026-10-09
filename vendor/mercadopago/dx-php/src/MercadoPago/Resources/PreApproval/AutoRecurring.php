@@ -2,13 +2,7 @@
 
 namespace MercadoPago\Resources\PreApproval;
 
-/**
- * PreApproval Auto-Recurring configuration resource.
- *
- * Defines the recurring billing schedule for a subscription, including the charge amount,
- * currency, billing frequency (e.g. every 1 month), date range, and whether billing
- * is proportional to the subscription start date.
- */
+/** AutoRecurring class. */
 class AutoRecurring
 {
     /** Currency ID. */

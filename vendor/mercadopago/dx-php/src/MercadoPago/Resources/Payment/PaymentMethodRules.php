@@ -4,24 +4,19 @@ namespace MercadoPago\Resources\Payment;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents business rules (discounts, fines, interest) applied to a payment method.
- *
- * Configures early-payment discounts, late-payment fines, and interest charges
- * for offline payment methods like boleto. Nested within {@see PaymentMethodData}.
- */
+/** PaymentMethod class. */
 class PaymentMethodRules
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** @var PaymentDiscounts[]|null Early-payment discount rules. */
+    /** Payment discounts. */
     public ?array $discounts;
 
-    /** @var PaymentFee|array|null Late-payment fine configuration. */
+    /** Payment fine. */
     public array|object|null $fine;
 
-    /** @var PaymentFee|array|null Interest charge configuration for overdue payments. */
+    /** Payment interest. */
     public array|object|null $interest;
 
     private $map = [

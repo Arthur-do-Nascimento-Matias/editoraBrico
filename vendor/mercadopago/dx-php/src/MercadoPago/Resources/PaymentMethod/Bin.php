@@ -2,20 +2,15 @@
 
 namespace MercadoPago\Resources\PaymentMethod;
 
-/**
- * Payment Method BIN (Bank Identification Number) settings resource.
- *
- * Defines regex patterns that determine which card BINs are accepted,
- * excluded, or eligible for installments within a payment method's settings.
- */
+/** Bin class. */
 class Bin
 {
-    /** Regex pattern matching accepted card BINs (first 6-8 digits of the card number). */
+    /** Bin pattern. */
     public ?string $pattern;
 
-    /** Regex pattern matching card BINs explicitly excluded from this payment method. */
+    /** Bin exclusion pattern. */
     public ?string $exclusion_pattern;
 
-    /** Regex pattern matching card BINs eligible for installment plans. */
+    /** Bin installments pattern. */
     public ?string $installments_pattern;
 }

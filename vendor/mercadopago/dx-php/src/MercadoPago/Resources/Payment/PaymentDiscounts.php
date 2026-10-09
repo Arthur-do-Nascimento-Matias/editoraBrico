@@ -2,20 +2,15 @@
 
 namespace MercadoPago\Resources\Payment;
 
-/**
- * Represents a discount rule applied to a payment method in the MercadoPago API.
- *
- * Defines early-payment discounts (e.g. for boleto) that incentivize payers to
- * complete payment before a specified date. Nested within {@see PaymentMethodRules}.
- */
+/** PaymentMethod class. */
 class PaymentDiscounts
 {
-    /** Discount type (e.g. "fixed", "percentage"). */
+    /** Discount type. */
     public ?string $type;
 
-    /** Discount value (absolute amount or percentage depending on type). */
+    /** Discount value. */
     public ?float $value;
 
-    /** ISO 8601 date until which the discount is valid. */
+    /** Discount limit date. */
     public ?string $limit_date;
 }

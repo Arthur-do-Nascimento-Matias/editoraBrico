@@ -5,236 +5,223 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents a payment processed through the MercadoPago Payments API.
- *
- * Contains all payment details including amount, status, payment method,
- * payer information, and transaction metadata. Returned by
- * {@see \MercadoPago\Client\Payment\PaymentClient} operations (create, get, update, cancel, capture).
- */
+/** Payment class. */
 class Payment extends MPResource
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** Unique payment identifier assigned by MercadoPago. */
+    /** Payment ID. */
     public ?int $id;
 
-    /** Acquirer reconciliation data for matching with bank/acquirer records. */
+    /** Acquirer reconciliation. */
     public ?array $acquirer_reconciliation;
 
-    /** MercadoPago site/country identifier (e.g. "MLA", "MLB", "MLM"). */
+    /** Site ID. */
     public ?string $site_id;
 
-    /** Identifier of the sponsor in a marketplace or platform integration. */
+    /** Sponsor ID. */
     public ?int $sponsor_id;
 
-    /** Type of operation (e.g. "regular_payment", "money_transfer"). */
+    /** Operation type. */
     public ?string $operation_type;
 
-    /** @var \MercadoPago\Resources\Payment\Order|array|null Associated order reference. */
-    public array|object|null $order;
+    /** Order ID. */
+    public ?int $order_id;
 
-    /** Brand identifier for white-label integrations. */
+    /** Order. */
+    public ?array $order;
+
+    /** Brand ID. */
     public ?string $brand_id;
 
-    /** SDK or API build version used to create the payment. */
+    /** Build version. */
     public ?string $build_version;
 
-    /** When true, the payment can only result in "approved" or "rejected" (no "in_process"). */
+    /** Binary mode. */
     public ?bool $binary_mode;
 
-    /** External reference ID set by the integrator for reconciliation. */
+    /** External reference. */
     public ?string $external_reference;
 
-    /** Financing group identifier for grouped installment plans. */
+    /** Financing group. */
     public ?string $financing_group;
 
-    /** Current payment status (e.g. "approved", "rejected", "pending", "in_process"). */
+    /** Status. */
     public ?string $status;
 
-    /** Detailed reason for the current status (e.g. "accredited", "cc_rejected_other_reason"). */
+    /** Status detail. */
     public ?string $status_detail;
 
-    /** Identifier of the physical store where the payment originated. */
+    /** Store ID. */
     public ?string $store_id;
 
-    /** Total tax amount included in the payment. */
+    /** Taxes amount. */
     public ?int $taxes_amount;
 
-    /** ISO 8601 timestamp when the payment was created. */
+    /** Date created. */
     public ?string $date_created;
 
-    /** Whether the payment was created in production (true) or sandbox (false). */
+    /** Live Mode. */
     public ?bool $live_mode;
 
-    /** ISO 8601 timestamp of the last update to the payment. */
+    /** Last modified date. */
     public ?string $date_last_updated;
 
-    /** ISO 8601 timestamp when the payment expires (for pending payments). */
+    /** Date of expiration. */
     public ?string $date_of_expiration;
 
-    /** Schema that defines how deductions are applied. */
+    /** Deduction schema. */
     public ?string $deduction_schema;
 
-    /** ISO 8601 timestamp when the payment was approved. */
+    /** Approval date. */
     public ?string $date_approved;
 
-    /** ISO 8601 date when the funds will be released to the seller. */
+    /** Money release date. */
     public ?string $money_release_date;
 
-    /** Schema that defines the money release schedule. */
+    /** Money release schema. */
     public ?string $money_release_schema;
 
-    /** Current status of the money release process. */
+    /** Money release status. */
     public ?string $money_release_status;
 
-    /** ISO 4217 currency code (e.g. "ARS", "BRL", "MXN"). */
+    /** Currency ID. */
     public ?string $currency_id;
 
-    /** Total amount charged to the payer. */
+    /** Transaction amount. */
     public ?float $transaction_amount;
 
-    /** Cumulative amount that has been refunded for this payment. */
+    /** Transaction amount refunded. */
     public ?float $transaction_amount_refunded;
 
-    /** @var \MercadoPago\Resources\Payment\Payer|array|null Payer information (buyer). */
+    /** Payer. */
     public array|object|null $payer;
 
-    /** @var \MercadoPago\Resources\Payment\ForwardData|array|null Data forwarded to acquirers (sub-merchant, network transaction). */
-    public array|object|null $forward_data;
-
-    /** MercadoPago user ID of the payment collector (seller). */
+    /** Collector ID. */
     public ?int $collector_id;
 
-    /** Counter-currency identifier for cross-border payments. */
+    /** Counter currency. */
     public ?string $counter_currency;
 
-    /** Identifier of the payment method used (e.g. "visa", "pix", "bolbradesco"). */
+    /** Payment method ID. */
     public ?string $payment_method_id;
 
-    /** @var \MercadoPago\Resources\Payment\PaymentMethod|array|null Detailed payment method information. */
+    /** Payment method. */
     public array|object|null $payment_method;
 
-    /** Payment method type (e.g. "credit_card", "debit_card", "ticket", "bank_transfer"). */
+    /** Payment type ID. */
     public ?string $payment_type_id;
 
-    /** Identifier of the Point of Sale device, if applicable. */
+    /** Pos ID. */
     public ?string $pos_id;
 
-    /** @var \MercadoPago\Resources\Payment\TransactionDetails|array|null Financial details of the transaction. */
+    /** Transaction details. */
     public array|object|null $transaction_details;
 
-    /** @var FeeDetails[] List of fees applied to the payment. */
+    /** Fee details. */
     public ?array $fee_details;
 
-    /** Identifier of the differential pricing plan applied. */
+    /** Differential pricing ID. */
     public ?string $differential_pricing_id;
 
-    /** Fee charged by the marketplace to the seller on this payment. */
+    /** Application fee. */
     public ?float $application_fee;
 
-    /** Authorization code returned by the card issuer. */
+    /** Authorization code. */
     public ?string $authorization_code;
 
-    /** Whether the payment amount has been captured (relevant for two-step payments). */
+    /** Captured. */
     public ?bool $captured;
 
-    /** @var \MercadoPago\Resources\Payment\Card|array|null Card details used in the payment. */
+    /** Card. */
     public array|object|null $card;
 
-    /** Identifier for call-for-authorize flows when the issuer requires phone confirmation. */
+    /** Call for authorize ID. */
     public ?string $call_for_authorize_id;
 
-    /** Text that appears on the payer's card statement. */
+    /** Statement descriptor. */
     public ?string $statement_descriptor;
 
-    /** Shipping cost amount included in the payment. */
+    /** Shipping amount. */
     public ?float $shipping_amount;
 
-    /** @var \MercadoPago\Resources\Payment\AdditionalInfo|array|null Additional information about items, payer, and shipment. */
+    /** Additional info. */
     public array|object|null $additional_info;
 
-    /** Discount coupon amount applied to the payment. */
+    /** Coupon amount. */
     public ?float $coupon_amount;
 
-    /** Number of installments chosen by the payer. */
+    /** Installments. */
     public ?int $installments;
 
-    /** Card token generated by MercadoPago.js for secure card data handling. */
+    /** Token. */
     public ?string $token;
 
-    /** Short description of the payment purpose shown to the payer. */
+    /** Description. */
     public ?string $description;
 
-    /** URL where MercadoPago sends webhook notifications for status changes. */
+    /** Notification url. */
     public ?string $notification_url;
 
-    /** Identifier of the card issuer. */
+    /** Issuer ID. */
     public ?string $issuer_id;
 
-    /** Processing mode for the payment (e.g. "aggregator", "gateway"). */
+    /** Processing mode. */
     public ?string $processing_mode;
 
-    /** Merchant account identifier for gateway mode processing. */
+    /** Merchant account ID. */
     public ?string $merchant_account_id;
 
-    /** Merchant number assigned by the acquirer. */
+    /** Merchant number. */
     public ?string $merchant_number;
 
-    /** @var \MercadoPago\Resources\Payment\Metadata|array|null Custom key-value metadata attached to the payment. */
+    /** Metadata. */
     public array|object|null $metadata;
 
-    /** URL to redirect the payer after a payment attempt. */
+    /** Callback url. */
     public ?string $callback_url;
 
-    /** Coupon code applied by the payer at checkout. */
+    /** Coupon code. */
     public ?string $coupon_code;
 
-    /** Information about the money release process. */
-    public ?string $release_info;
-
-    /** Marketplace owner identifier. */
+    /** Marketplace owner. */
     public ?string $marketplace_owner;
 
-    /** Integrator identifier for tracking third-party platform integrations. */
+    /** Integrator ID. */
     public ?string $integrator_id;
 
-    /** Corporation identifier for enterprise-level tracking. */
+    /** Corporation ID. */
     public ?string $corporation_id;
 
-    /** Platform identifier for multi-platform tracking. */
+    /** Platform ID. */
     public ?string $platform_id;
 
-    /** Breakdown of charges applied to the payment. */
+    /** Charges details. */
     public ?array $charges_details;
 
-    /** Tax details applied to the payment. */
+    /** Taxes. */
     public ?array $taxes;
 
-    /** Net amount received by the seller after fees. */
+    /** Net amount. */
     public ?float $net_amount;
 
-    /** @var \MercadoPago\Resources\Payment\PointOfInteraction|array|null Information about where the payment interaction occurred (e.g. QR, deep link). */
+    /** Point of interaction. */
     public array|object|null $point_of_interaction;
 
-    /** Account-level information related to the transaction. */
+    /** Accounts info. */
     public array|object|null $accounts_info;
 
-    /** Internal tags associated with the payment. */
+    /** Tags. */
     public array|object|null $tags;
 
-    /** List of refunds applied to this payment. */
+    /** Refunds. */
     public ?array $refunds;
 
-    /** @var \MercadoPago\Resources\Payment\ThreeDSInfo|array|null 3D Secure authentication information. */
+    /** 3DS info. */
     public array|object|null $three_ds_info;
 
-    /** @var \MercadoPago\Resources\Payment\Expanded|array|null Expanded response data (e.g. gateway references). */
-    public array|object|null $expanded;
-
     private $map = [
-        "forward_data" => "MercadoPago\Resources\Payment\ForwardData",
         "payer" => "MercadoPago\Resources\Payment\Payer",
         "fee_details" => "MercadoPago\Resources\Payment\FeeDetails",
         "additional_info" => "MercadoPago\Resources\Payment\AdditionalInfo",
@@ -244,8 +231,6 @@ class Payment extends MPResource
         "payment_method" => "MercadoPago\Resources\Payment\PaymentMethod",
         "metadata" => "MercadoPago\Resources\Payment\Metadata",
         "three_ds_info" => "MercadoPago\Resources\Payment\ThreeDSInfo",
-        "order" => "MercadoPago\Resources\Payment\Order",
-        "expanded" => "MercadoPago\Resources\Payment\Expanded"
     ];
 
     /**

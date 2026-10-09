@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Net;
 
-/**
- * Supported HTTP methods for MercadoPago API requests.
- *
- * Used by {@see MPRequest} and {@see \MercadoPago\Client\MercadoPagoClient}
- * to specify the verb for each API call.
- */
+/** Mercado Pago SDK HttpMethod class. */
 class HttpMethod
 {
     public const GET = "GET";

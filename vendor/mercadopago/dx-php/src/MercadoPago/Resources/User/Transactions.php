@@ -4,15 +4,7 @@ namespace MercadoPago\Resources\User;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * User Seller Transactions resource.
- *
- * Provides a summary of the seller's transaction history for a given period,
- * including counts of cancelled, completed, and total transactions, along with
- * buyer rating distribution (positive, neutral, negative).
- *
- * @property array|object|null $ratings Rating breakdown, mapped to {@see \MercadoPago\Resources\User\Ratings}.
- */
+/** Transactions class. */
 class Transactions
 {
     /** Class mapper. */

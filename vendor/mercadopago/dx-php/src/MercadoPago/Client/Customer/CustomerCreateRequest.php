@@ -2,13 +2,9 @@
 
 namespace MercadoPago\Client\Customer;
 
-/**
- * Request payload for creating a customer with minimal data (email only).
- *
- * Used internally by {@see CustomerClient::createByEmail()}.
- */
+/** Customer Create Request class. */
 class CustomerCreateRequest
 {
-    /** Customer's email address. Must be unique across the merchant's customer base. */
+    /** Customer email. */
     public string $email;
 }

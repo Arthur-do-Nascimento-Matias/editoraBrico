@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Address resource.
- *
- * Represents the registered address of a MercadoPago/MercadoLibre user account,
- * including street address, city, state code, and postal code.
- */
+/** Address class. */
 class Address
 {
     /** The user's address. */

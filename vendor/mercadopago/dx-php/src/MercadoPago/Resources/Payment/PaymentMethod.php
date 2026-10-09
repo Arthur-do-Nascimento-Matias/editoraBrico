@@ -4,28 +4,22 @@ namespace MercadoPago\Resources\Payment;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents the payment method used for a payment in the MercadoPago API.
- *
- * Provides details about which payment method was selected and any associated
- * method-specific data such as references and rules.
- * Nested within {@see \MercadoPago\Resources\Payment}.
- */
+/** PaymentMethod class. */
 class PaymentMethod
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** @var PaymentMethodData|array|null Method-specific data including references and rules. */
+    /** Payment data. */
     public array|object|null $data;
 
-    /** Payment method identifier (e.g. "visa", "pix", "bolbradesco"). */
+    /** ID. */
     public ?string $id;
 
-    /** Payment method type (e.g. "credit_card", "debit_card", "ticket", "bank_transfer"). */
+    /** Type. */
     public ?string $type;
 
-    /** Identifier of the card issuer or financial institution. */
+    /** Issuer ID. */
     public ?string $issuer_id;
 
     private $map = [

@@ -2,32 +2,27 @@
 
 namespace MercadoPago\Resources\Payment;
 
-/**
- * Represents the payer's (buyer's) bank account details in a bank transfer payment.
- *
- * Nested within {@see BankInfo} to identify the source bank account
- * from which the funds were transferred.
- */
+/** BankInfoPayer class. */
 class BankInfoPayer
 {
-    /** Unique identifier of the payer in the banking context. */
+    /** ID. */
     public ?string $id;
 
-    /** Email address associated with the payer's bank account. */
+    /** Email. */
     public ?string $email;
 
-    /** Bank account identifier of the payer. */
+    /** Account ID. */
     public ?string $account_id;
 
-    /** Full display name of the payer's bank account. */
+    /** Account long name. */
     public ?string $long_name;
 
-    /** External identifier for the payer's account in third-party systems. */
+    /** External account ID. */
     public ?string $external_account_id;
 
-    /** Name of the account holder at the payer's bank. */
+    /** Account Holder Name */
     public ?string $account_holder_name;
 
-    /** @var \MercadoPago\Resources\Common\Identification|array|null Payer's identification document associated with the bank account. */
+    /** Identification */
     public array|object|null $identification;
 }

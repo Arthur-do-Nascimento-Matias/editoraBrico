@@ -4,69 +4,57 @@ namespace MercadoPago\Resources\Customer;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents a single card entry within a customer's card list response.
- *
- * Used as the element type when deserializing the array returned by the
- * "list customer cards" endpoint. Mirrors the structure of {@see \MercadoPago\Resources\CustomerCard}
- * but is used specifically inside {@see \MercadoPago\Resources\CustomerCardResult}.
- *
- * @see \MercadoPago\Client\Customer\CustomerCardClient
- */
+/** CustomerCardListResult class. */
 class CustomerCardListResult
 {
+    /** Class mapper. */
     use Mapper;
 
-    /** Unique card identifier assigned by MercadoPago. */
+    /** Id of the card. */
     public ?string $id;
 
-    /** ID of the customer who owns this card. */
+    /** Id of the customer. */
     public ?string $customer_id;
 
-    /** Card expiration month (1-12). */
+    /** Month the card expires. */
     public ?int $expiration_month;
 
-    /** Card expiration year (four-digit). */
+    /** Year the card expires. */
     public ?int $expiration_year;
 
-    /** First six digits (BIN) of the card number, used to identify the issuer and card type. */
+    /** First six digits of the card. */
     public ?string $first_six_digits;
 
-    /** Last four digits of the card number, used for display/identification. */
+    /** Last four digits of the card. */
     public ?string $last_four_digits;
 
-    /** Payment method associated with this card (e.g., Visa, Mastercard). */
+    /** Data related to the chosen payment method. */
     public array|object|null $payment_method;
 
-    /** Security code (CVV/CVC) metadata, including length and card location. */
+    /** Security code of the card. */
     public array|object|null $security_code;
 
-    /** Financial institution that issued this card. */
+    /** Card issuer. */
     public array|object|null $issuer;
 
-    /** Cardholder details (name and identification) as printed on the card. */
+    /** Data related to the holder of the card, usually the customer. */
     public array|object|null  $cardholder;
 
-    /** Timestamp when this card record was created (ISO 8601). */
+    /** Creation date of the record. */
     public ?string $date_created;
 
-    /** Timestamp of the last update to this card record (ISO 8601). */
+    /** Date the record was last updated. */
     public ?string $date_last_updated;
 
-    /** Internal MercadoPago user ID associated with this card. */
+    /** Id of the user. */
     public ?string $user_id;
 
-    /** Whether this record belongs to a production (true) or test (false) environment. */
+    /** Flag indicating if this is a record from production or test environment. */
     public ?bool $live_mode;
 
-    /** Unique identifier for the tokenized card number. */
+    /** Card number is. */
     public ?string $card_number_id;
 
-    /**
-     * Maps nested JSON properties to their corresponding DTO classes.
-     *
-     * @var array<string, class-string>
-     */
     private $map = [
         "payment_method" => "MercadoPago\Resources\Customer\PaymentMethod",
         "security_code" => "MercadoPago\Resources\Customer\SecurityCode",
@@ -75,7 +63,7 @@ class CustomerCardListResult
     ];
 
     /**
-     * Returns the property-to-class mapping for nested object deserialization.
+     * Method responsible for getting map of entities.
      */
     public function getMap(): array
     {

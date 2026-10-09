@@ -4,15 +4,7 @@ namespace MercadoPago\Resources\PreApproval;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * PreApproval (Subscription) List Result resource.
- *
- * Represents a single subscription entry within a search result set. Contains the full
- * subscription details including payer information, auto-recurring configuration,
- * billing summary, and payment method.
- *
- * @see \MercadoPago\Resources\PreApprovalSearch
- */
+/** PreApprovalListResult class. */
 class PreApprovalListResult
 {
     /** Class mapper. */

@@ -2,13 +2,6 @@
 
 namespace MercadoPago\Resources\MerchantOrder;
 
-/**
- * Merchant Order Payment resource.
- *
- * Represents a payment associated with a merchant order. A merchant order may have
- * multiple payments (e.g. split payments, retries). Each payment tracks its own
- * amount, status, approval date, and refund information.
- */
 class Payment
 {
     /** Payment ID. */
@@ -29,11 +22,8 @@ class Payment
     /** Payment status. */
     public ?string $status;
 
-    /** @deprecated deprecated since SDK version 3.0.4. */
-    public ?string $status_details;
-
     /** Gives more detailed information on the current state or rejection cause. */
-    public ?string $status_detail;
+    public ?string $status_details;
 
     /** Operation type. */
     public ?string $operation_type;

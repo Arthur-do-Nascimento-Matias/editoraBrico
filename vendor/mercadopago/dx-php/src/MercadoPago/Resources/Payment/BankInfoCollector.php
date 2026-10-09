@@ -2,22 +2,18 @@
 
 namespace MercadoPago\Resources\Payment;
 
-/**
- * Represents the collector's (seller's) bank account details in a bank transfer payment.
- *
- * Nested within {@see BankInfo} to identify where the transferred funds are received.
- */
+/** BankInfoCollector class. */
 class BankInfoCollector
 {
-    /** Bank account identifier of the collector. */
+    /** Account ID. */
     public ?string $account_id;
 
-    /** Full display name of the bank account. */
+    /** Account long name. */
     public ?string $long_name;
 
-    /** Name of the account holder at the bank. */
+    /** Account holder name. */
     public ?string $account_holder_name;
 
-    /** Transfer-specific account identifier used by the banking system. */
+    /** Transfer account ID. */
     public ?string $transfer_account_id;
 }

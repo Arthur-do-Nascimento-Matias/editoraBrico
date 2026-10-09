@@ -2,20 +2,15 @@
 
 namespace MercadoPago\Resources\Common;
 
-/**
- * Represents a phone number associated with a payer or contact in the MercadoPago API.
- *
- * Used as a nested DTO within payer and additional info structures
- * to capture contact telephone details.
- */
+/** Phone class. */
 class Phone
 {
-    /** Country or regional area code (e.g. "11" for Sao Paulo). */
+    /** Area code. */
     public ?string $area_code;
 
-    /** Phone number without area code. */
+    /** Phone number. */
     public ?string $number;
 
-    /** Phone extension number, if applicable. */
+    /** Extension. */
     public ?string $extension;
 }

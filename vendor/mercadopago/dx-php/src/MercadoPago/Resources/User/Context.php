@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Context resource.
- *
- * Contains contextual information about the user's current session,
- * such as their IP address.
- */
+/** Context class. */
 class Context
 {
     /** The user's IP address. */

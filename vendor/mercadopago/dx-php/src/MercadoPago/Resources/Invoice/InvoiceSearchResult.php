@@ -4,14 +4,7 @@ namespace MercadoPago\Resources\Invoice;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Invoice Search Result resource.
- *
- * Represents a single invoice entry within a search result set. Contains the core
- * invoice fields including billing cycle details, payment status, and retry information.
- *
- * @see \MercadoPago\Resources\InvoiceSearch
- */
+/** InvoiceSearchResult class. */
 class InvoiceSearchResult
 {
     /** Class mapper. */
@@ -36,7 +29,7 @@ class InvoiceSearchResult
     public ?string $reason;
 
     /** The external reference for the invoice. */
-    public ?string $external_reference;
+    public ?int $external_reference;
 
     /** The currency ID. */
     public ?string $currency_id;

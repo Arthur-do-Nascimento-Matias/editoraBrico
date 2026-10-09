@@ -3,44 +3,19 @@
 namespace MercadoPago\Net;
 
 use Exception;
-use MercadoPago\Client\Common\RequestOptions;
 use MercadoPago\Exceptions\MPApiException;
-use MercadoPago\Exceptions\MPAuthenticationException;
-use MercadoPago\Exceptions\MPBadRequestException;
-use MercadoPago\Exceptions\MPConnectionException;
-use MercadoPago\Exceptions\MPDependencyException;
-use MercadoPago\Exceptions\MPForbiddenException;
-use MercadoPago\Exceptions\MPIdempotencyException;
-use MercadoPago\Exceptions\MPNotFoundException;
-use MercadoPago\Exceptions\MPPaymentException;
-use MercadoPago\Exceptions\MPRateLimitException;
-use MercadoPago\Exceptions\MPResourceLockedException;
-use MercadoPago\Exceptions\MPServerException;
-use MercadoPago\Exceptions\MPValidationException;
 use MercadoPago\MercadoPagoConfig;
 
-/**
- * Default cURL-based HTTP client for the MercadoPago SDK.
- *
- * Implements automatic retry with exponential backoff for server errors (5xx)
- * and transport failures. Retry count and delay are configured via
- * {@see \MercadoPago\MercadoPagoConfig::setMaxRetries()} and
- * {@see \MercadoPago\MercadoPagoConfig::setRetryDelay()}.
- *
- * SSL verification is disabled when the runtime environment is set to
- * {@see \MercadoPago\MercadoPagoConfig::LOCAL} — never use LOCAL in production.
- */
+/** Mercado Pago default Http Client class. */
 class MPDefaultHttpClient implements MPHttpClient
 {
-    /** Microseconds per millisecond, used to convert retry delay to usleep units. */
     private const ONE_MILLISECOND = 1000;
-
-    private const RETRY_AFTER_HEADER = 'Retry-After';
 
     private HttpRequest $httpRequest;
 
     /**
-     * @param HttpRequest|null $httpRequest Custom transport implementation. Defaults to {@see CurlRequest}.
+     * Default constructor.
+     * @param \MercadoPago\Net\HttpRequest|null $httpRequest http request to be used.
      */
     public function __construct(?HttpRequest $httpRequest = null)
     {
@@ -48,61 +23,35 @@ class MPDefaultHttpClient implements MPHttpClient
     }
 
     /**
-     * Sends the request with automatic retry on server errors and transport failures.
-     *
-     * Retries use exponential backoff: delay = 2^attempt × base_delay.
-     * Client errors (4xx) are thrown immediately without retrying.
-     *
-     * @param MPRequest $request The fully-built API request.
-     * @return MPResponse Parsed response on success (2xx).
-     * @throws MPApiException When the API returns a non-2xx status code after exhausting retries.
-     * @throws \Exception On transport-level errors (e.g., DNS failure, timeout) after exhausting retries.
+     * Send Mercado Pago request
+     * @param \MercadoPago\Net\MPRequest $request request to be sent.
+     * @throws \Exception if the request fails.
+     * @throws \MercadoPago\Exceptions\MPApiException if api call returns error.
+     * @return \MercadoPago\Net\MPResponse response from the request.
      */
     public function send(MPRequest $request): MPResponse
     {
-        $max_retries = $request->getMaxRetries() ?? MercadoPagoConfig::getMaxRetries();
-        $retry_on    = $request->getRetryOn()    ?? RequestOptions::DEFAULT_RETRY_ON;
-        $initial_ms  = $request->getInitialDelayMs() ?? (MercadoPagoConfig::getRetryDelay() ?: 200);
-        $max_ms      = $request->getMaxDelayMs()     ?? RequestOptions::DEFAULT_MAX_DELAY_MS;
-        $use_jitter  = $request->getJitter()         ?? false;
-        $on_retry    = $request->getOnRetry();
+        $max_retries = MercadoPagoConfig::getMaxRetries();
 
-        $last_exception = null;
-
-        for ($attempt = 0; $attempt <= $max_retries; $attempt++) {
+        for ($retry_count = 0; $retry_count <= $max_retries; $retry_count++) {
             try {
                 return $this->makeRequest($request);
             } catch (MPApiException $e) {
                 $status_code = $e->getApiResponse()->getStatusCode();
-                if ($attempt < $max_retries && in_array($status_code, $retry_on, true)) {
-                    $last_exception = $e;
-                    if ($on_retry !== null) {
-                        ($on_retry)($attempt + 1, $e);
-                    }
-                    $this->sleepMicroseconds(
-                        $this->computeDelayMicroseconds($attempt, $initial_ms, $max_ms, $use_jitter)
-                    );
+                if ($this->isServerError($status_code) && !$this->isLastRetry($retry_count)) {
+                    $this->doExponentialBackoff($retry_count);
                 } else {
                     throw $e;
                 }
             } catch (Exception $e) {
-                if ($attempt < $max_retries) {
-                    $last_exception = $e;
-                    if ($on_retry !== null) {
-                        ($on_retry)($attempt + 1, $e);
-                    }
-                    $this->sleepMicroseconds(
-                        $this->computeDelayMicroseconds($attempt, $initial_ms, $max_ms, $use_jitter)
-                    );
+                if (!$this->isLastRetry($retry_count)) {
+                    $this->doExponentialBackoff($retry_count);
                 } else {
                     throw $e;
                 }
             }
         }
 
-        if ($last_exception !== null) {
-            throw $last_exception;
-        }
         throw new Exception("Error processing request. Please try again.");
     }
 
@@ -122,54 +71,25 @@ class MPDefaultHttpClient implements MPHttpClient
         }
         if ($this->isApiError($status_code)) {
             $this->httpRequest->close();
-            throw $this->buildApiException($status_code, $mp_response);
+            throw new MPApiException("Api error. Check response for details", $mp_response);
         }
 
         $this->httpRequest->close();
         return $mp_response;
     }
 
-    private function buildApiException(int $status_code, MPResponse $response): MPApiException
+    private function doExponentialBackoff(int $retry_count): void
     {
-        $msg = "Api error. Check response for details";
-        return match(true) {
-            $status_code === 400 => new MPBadRequestException($msg, $response),
-            $status_code === 401 => new MPAuthenticationException($msg, $response),
-            $status_code === 402 => new MPPaymentException($msg, $response),
-            $status_code === 403 => new MPForbiddenException($msg, $response),
-            $status_code === 404 => new MPNotFoundException($msg, $response),
-            $status_code === 409 => new MPIdempotencyException($msg, $response),
-            $status_code === 422 => new MPValidationException($msg, $response),
-            $status_code === 423 => new MPResourceLockedException($msg, $response),
-            $status_code === 424 => new MPDependencyException($msg, $response),
-            $status_code === 429 => new MPRateLimitException($msg, $response),
-            $status_code >= 500  => new MPServerException($msg, $response),
-            default              => new MPApiException($msg, $response),
-        };
-    }
-
-    private function computeDelayMicroseconds(int $attempt, int $initial_ms, int $max_ms, bool $use_jitter): int
-    {
-        $exponential = (int) ($initial_ms * pow(2, $attempt));
-        $capped = min($exponential, $max_ms);
-        if ($use_jitter && $capped > 0) {
-            $capped = random_int(0, $capped);
-        }
-        return $capped * self::ONE_MILLISECOND;
-    }
-
-    private function sleepMicroseconds(int $microseconds): void
-    {
-        if ($microseconds > 0) {
-            usleep($microseconds);
-        }
+        $exponential_backoff_time = pow(2, $retry_count);
+        $retry_delay_microseconds = $exponential_backoff_time * self::ONE_MILLISECOND * MercadoPagoConfig::getRetryDelay();
+        usleep($retry_delay_microseconds);
     }
 
     private function createHttpRequestOptions(MPRequest $request): array
     {
         $connection_timeout = $request->getConnectionTimeout() ?: MercadoPagoConfig::getConnectionTimeout();
 
-        $options = array(
+        return array(
             CURLOPT_URL => MercadoPagoConfig::$BASE_URL . $request->getUri(),
             CURLOPT_CUSTOMREQUEST => $request->getMethod(),
             CURLOPT_HTTPHEADER => $request->getHeaders(),
@@ -178,17 +98,20 @@ class MPDefaultHttpClient implements MPHttpClient
             CURLOPT_MAXCONNECTS => MercadoPagoConfig::getMaxConnections(),
             CURLOPT_RETURNTRANSFER => true
         );
+    }
 
-        if (MercadoPagoConfig::getRuntimeEnviroment() === MercadoPagoConfig::LOCAL) {
-            $options += [CURLOPT_SSL_VERIFYHOST => false];
-            $options += [CURLOPT_SSL_VERIFYPEER => false];
-        }
-
-        return $options;
+    private function isServerError(int $status_code): bool
+    {
+        return $status_code >= 500;
     }
 
     private function isApiError(int $status_code): bool
     {
         return $status_code < 200 || $status_code >= 300;
+    }
+
+    private function isLastRetry(int $retry_count): bool
+    {
+        return $retry_count >= MercadoPagoConfig::getMaxRetries();
     }
 }

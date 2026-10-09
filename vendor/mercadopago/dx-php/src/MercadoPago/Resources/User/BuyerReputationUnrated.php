@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Buyer Reputation Unrated Transactions resource.
- *
- * Tracks transactions where the buyer did not provide a rating,
- * broken down by paid and total counts.
- */
+/** BuyerReputationUnrated class. */
 class BuyerReputationUnrated
 {
     /** The number of paid unrated transactions. */

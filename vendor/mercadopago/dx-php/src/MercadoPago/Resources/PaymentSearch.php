@@ -5,21 +5,16 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents the paginated result of a payment search query in the MercadoPago API.
- *
- * Returned by {@see \MercadoPago\Client\Payment\PaymentClient::search()} and contains
- * pagination metadata along with the list of matching payments.
- */
+/** PaymentSearch class. */
 class PaymentSearch extends MPResource
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** @var \MercadoPago\Resources\Common\Paging|array|null Pagination metadata (total, limit, offset). */
+    /** Search paging. */
     public array|object|null $paging;
 
-    /** @var PaymentSearchResult[]|array|null List of payments matching the search criteria. */
+    /** Search results. */
     public array|object|null $results;
 
     private $map = [

@@ -2,20 +2,15 @@
 
 namespace MercadoPago\Resources\Payment;
 
-/**
- * Represents an individual fee applied to a payment in the MercadoPago API.
- *
- * Payments may have multiple fee entries (e.g. MercadoPago commission, marketplace fee).
- * Nested as an array within the {@see \MercadoPago\Resources\Payment} response.
- */
+/** FeeDetails class. */
 class FeeDetails
 {
-    /** Type of fee (e.g. "mercadopago_fee", "coupon_fee", "financing_fee"). */
+    /** Fee type. */
     public ?string $type;
 
-    /** Party that absorbs the fee cost (e.g. "collector", "payer"). */
+    /** Who absorbs the cost. */
     public ?string $fee_payer;
 
-    /** Fee amount in the payment's currency. */
+    /** Fee amount. */
     public ?float $amount;
 }

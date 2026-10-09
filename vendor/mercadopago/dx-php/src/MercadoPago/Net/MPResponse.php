@@ -2,30 +2,33 @@
 
 namespace MercadoPago\Net;
 
-/**
- * Immutable value object wrapping the MercadoPago API HTTP response.
- *
- * Created by {@see MPDefaultHttpClient::makeRequest()} after executing a cURL call.
- * Contains the HTTP status code and the JSON-decoded response body as an associative array.
- */
+/** MPResponse class. */
 class MPResponse
 {
     /**
-     * @param int        $status_code HTTP status code (e.g., 200, 400, 500).
-     * @param array|null $content     JSON-decoded response body as an associative array, or null if empty.
+     * MPResponse constructor.
+     * @param int $status_code status code of the response.
+     * @param array $content content of the response.
      */
     public function __construct(
         private int $status_code,
-        private ?array $content
+        private array $content
     ) {
     }
 
+    /**
+     * Get the status code of the response.
+     * @return int status code of the response.
+     */
     public function getStatusCode(): int
     {
         return $this->status_code;
     }
 
-    /** @return array<string,mixed> Decoded JSON body. */
+    /**
+     * Get the content of the response.
+     * @return array content of the response.
+     */
     public function getContent(): array
     {
         return $this->content;

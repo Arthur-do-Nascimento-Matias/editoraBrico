@@ -4,15 +4,7 @@ namespace MercadoPago\Resources\Preference;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Preference Track resource.
- *
- * Represents a tracking pixel or conversion tag configuration for a checkout preference.
- * Supports Google Ads ("google_ad") and Facebook Pixel ("facebook_ad") tracking types,
- * enabling conversion measurement when buyers complete the checkout flow.
- *
- * @property array|object|null $values Track configuration values, mapped to {@see \MercadoPago\Resources\Preference\TrackValues}.
- */
+/** Track class. */
 class Track
 {
     /** Class mapper. */

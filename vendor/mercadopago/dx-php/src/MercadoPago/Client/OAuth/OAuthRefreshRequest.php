@@ -2,22 +2,18 @@
 
 namespace MercadoPago\Client\OAuth;
 
-/**
- * Request payload for refreshing an expired OAuth access token.
- *
- * @see OAuthClient::refresh()
- */
+/** OAuthRefreshRequest class. */
 class OAuthRefreshRequest
 {
-    /** Your application's client secret. */
+    /** Client secret. */
     public string $client_secret;
 
-    /** Your application's client ID. */
+    /** Client ID. */
     public string $client_id;
 
-    /** OAuth grant type. Fixed to "refresh_token" for this flow. */
+    /** Grant type. */
     public string $grant_type = "refresh_token";
 
-    /** The refresh token obtained from a previous token exchange. */
+    /** Refresh token. */
     public string $refresh_token;
 }

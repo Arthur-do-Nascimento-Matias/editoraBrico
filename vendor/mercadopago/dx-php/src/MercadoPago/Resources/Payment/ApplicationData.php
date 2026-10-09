@@ -2,17 +2,12 @@
 
 namespace MercadoPago\Resources\Payment;
 
-/**
- * Represents the application that originated the payment interaction.
- *
- * Nested within {@see PointOfInteraction} to identify which MercadoPago
- * application or integration generated the payment (e.g. QR code app).
- */
+/** ApplicationData class. */
 class ApplicationData
 {
-    /** Name of the originating application. */
+    /** Name. */
     public ?string $name;
 
-    /** Version of the originating application. */
+    /** Version. */
     public ?string $version;
 }

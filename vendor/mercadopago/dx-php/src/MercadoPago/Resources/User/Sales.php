@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Seller Sales Metric resource.
- *
- * Represents the seller's completed sales count for a specific period,
- * used as part of the overall seller reputation scoring.
- */
+/** Sales class. */
 class Sales
 {
     /** The sales period (e.g., "365 days"). */

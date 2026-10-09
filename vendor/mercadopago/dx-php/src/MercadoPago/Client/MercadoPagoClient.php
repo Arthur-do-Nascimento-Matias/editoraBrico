@@ -9,38 +9,25 @@ use MercadoPago\Net\MPHttpClient;
 use MercadoPago\Net\MPRequest;
 use MercadoPago\Net\MPResponse;
 
-/**
- * Abstract base class for all MercadoPago API client classes.
- *
- * Handles request assembly (headers, authentication, idempotency keys, tracking)
- * and delegates HTTP transport to the injected {@see MPHttpClient}.
- * Concrete clients (PaymentClient, CustomerClient, etc.) extend this class
- * and expose domain-specific methods (create, get, search, etc.).
- */
+/** Mercado Pago client class. */
 class MercadoPagoClient
 {
     /**
-     * @param MPHttpClient $http_client HTTP transport used to execute API requests.
+     * MercadoPagoClient constructor.
+     * @param \MercadoPago\Net\MPHttpClient $http_client http client to be used.
      */
     public function __construct(protected MPHttpClient $http_client)
     {
     }
 
     /**
-     * Assembles and sends an HTTP request to the MercadoPago API.
-     *
-     * Builds the full request (URI, headers, auth, idempotency key) and delegates
-     * execution to the HTTP client. This is the central dispatch point used by
-     * all concrete client methods.
-     *
-     * @param string              $uri             API path (e.g., "/v1/payments").
-     * @param string              $method          HTTP verb — one of {@see HttpMethod} constants.
-     * @param string|null         $payload         JSON-encoded request body.
-     * @param array<string,mixed>|null $query_params Query-string parameters.
-     * @param RequestOptions|null $request_options Per-request overrides (access token, custom headers, timeout).
-     * @return MPResponse Parsed API response.
-     * @throws \MercadoPago\Exceptions\MPApiException When the API returns a non-2xx status code.
-     * @throws \Exception On transport-level errors.
+     * Method used directly or by other methods to make requests with request options.
+     * @param string $uri path to be requested.
+     * @param string $method method to be used.
+     * @param mixed $payload payload to be sent.
+     * @param mixed $query_params query params to be sent.
+     * @param \MercadoPago\Client\Common\RequestOptions request options to be sent.
+     * @return \MercadoPago\Net\MPResponse response from the request.
      */
     protected function send(string $uri, string $method, ?string $payload = null, ?array $query_params = [], ?RequestOptions $request_options = null): MPResponse
     {
@@ -55,16 +42,7 @@ class MercadoPagoClient
         ?RequestOptions $request_options = null
     ): MPRequest {
         $path = $this->formatUrlWithQueryParams($path, $query_params);
-        $request = new MPRequest($path, $method, $payload, $this->addHeaders($method, $request_options), $this->addConnectionTimeout($request_options));
-        if ($request_options !== null) {
-            $request->setMaxRetries($request_options->getMaxRetries());
-            $request->setRetryOn($request_options->getRetryOn());
-            $request->setInitialDelayMs($request_options->getInitialDelayMs());
-            $request->setMaxDelayMs($request_options->getMaxDelayMs());
-            $request->setJitter($request_options->getJitter());
-            $request->setOnRetry($request_options->getOnRetry());
-        }
-        return $request;
+        return new MPRequest($path, $method, $payload, $this->addHeaders($method, $request_options), $this->addConnectionTimeout($request_options));
     }
 
     private function formatUrlWithQueryParams(string $url, ?array $query_params): string
@@ -137,8 +115,7 @@ class MercadoPagoClient
     private function headerExists(array $headers, string $header): bool
     {
         foreach($headers as $h) {
-            $headerName = trim(explode(':', $h, 2)[0]);
-            if (strtolower($headerName) == strtolower($header)) {
+            if (strtolower($h) == strtolower($header)) {
                 return true;
             }
         }
@@ -175,13 +152,30 @@ class MercadoPagoClient
     }
 
 
-    private function generateUUID(): string
+    private function generateUUID()
     {
-        $data = random_bytes(16);
+        return sprintf(
+            '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+            // 32 bits for "time_low"
+            mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff),
 
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40); // set version to 0100
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80); // set bits 6-7 to 10
+            // 16 bits for "time_mid"
+            mt_rand(0, 0xffff),
 
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+            // 16 bits for "time_hi_and_version",
+            // four most significant bits holds version number 4
+            mt_rand(0, 0x0fff) | 0x4000,
+
+            // 16 bits, 8 bits for "clk_seq_hi_res",
+            // 8 bits for "clk_seq_low",
+            // two most significant bits holds zero and one for variant DCE1.1
+            mt_rand(0, 0x3fff) | 0x8000,
+
+            // 48 bits for "node"
+            mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff)
+        );
     }
 }

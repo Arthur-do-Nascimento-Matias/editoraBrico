@@ -5,18 +5,7 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Payment Intent resource (Point integration).
- *
- * Represents a payment intent created for a MercadoPago Point smart terminal device.
- * A payment intent instructs a Point device to initiate a card-present transaction
- * with the specified amount, description, and payment configuration.
- *
- * @property array|object|null $additional_info Additional metadata, mapped to {@see \MercadoPago\Resources\Point\PaymentIntentAdditionalInfo}.
- * @property array|object|null $payment Payment config, mapped to {@see \MercadoPago\Resources\Point\PaymentIntentPayment}.
- *
- * @see \MercadoPago\Client\Point\PointClient
- */
+/** PaymentIntent class. */
 class PaymentIntent extends MPResource
 {
     /** Class mapper. */

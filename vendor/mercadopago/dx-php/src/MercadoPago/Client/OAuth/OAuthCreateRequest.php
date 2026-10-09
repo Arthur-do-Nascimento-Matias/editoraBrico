@@ -2,25 +2,21 @@
 
 namespace MercadoPago\Client\OAuth;
 
-/**
- * Request payload for exchanging an authorization code for an OAuth access token.
- *
- * @see OAuthClient::create()
- */
+/** OAuthCreateRequest class. */
 class OAuthCreateRequest
 {
-    /** Your application's client secret. */
+    /** Client secret. */
     public string $client_secret;
 
-    /** Your application's client ID. */
+    /** Client ID. */
     public string $client_id;
 
-    /** OAuth grant type. Fixed to "authorization_code" for this flow. */
+    /** Grant type. */
     public string $grant_type = "authorization_code";
 
-    /** Authorization code received from the OAuth redirect. */
+    /** Code. */
     public string $code;
 
-    /** Must match the redirect_uri used when building the authorization URL. */
+    /** Redirect URI. */
     public string $redirect_uri;
 }

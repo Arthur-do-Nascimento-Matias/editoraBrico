@@ -3,47 +3,62 @@
 namespace MercadoPago\Net;
 
 /**
- * cURL-based implementation of {@see HttpRequest}.
- *
- * Each instance manages a single cURL handle. The typical lifecycle is:
- * {@see setOptionArray()} → {@see execute()} → {@see getInfo()} → {@see close()}.
- *
- * Instances are not reusable after {@see close()} is called.
+ * Default implementation of HttpRequest.
  */
 class CurlRequest implements HttpRequest
 {
-    /** @var \CurlHandle cURL session handle. */
     private $handle;
 
+    /**
+     * CurlRequest constructor.
+     */
     public function __construct()
     {
         $this->handle = curl_init();
     }
 
-    /** @inheritDoc */
+    /**
+     * Set request options.
+     * @param array $value options to be set.
+     * @return void
+     */
     public function setOptionArray(array $value): void
     {
         curl_setopt_array($this->handle, $value);
     }
 
-    /** @inheritDoc */
+    /**
+     * Execute the request.
+     * @return bool|string response from the request.
+     */
     public function execute(): bool|string
     {
         return curl_exec($this->handle);
     }
 
-    /** @inheritDoc */
+    /**
+     * Get information about the request.
+     * @param mixed $name name of the information to be retrieved.
+     * @return mixed information retrieved.
+     */
     public function getInfo(mixed $name): mixed
     {
         return curl_getinfo($this->handle, $name);
     }
 
-    /** @inheritDoc */
+    /**
+     * Close the request.
+     * @return void
+     */
     public function close(): void
     {
+        curl_close($this->handle);
     }
 
-    /** @inheritDoc */
+    /**
+     * Return the error from the request.
+     * @return string error from the request.
+     */
     public function error(): string
     {
         return curl_error($this->handle);

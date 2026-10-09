@@ -2,16 +2,12 @@
 
 namespace MercadoPago\Client\Payment;
 
-/**
- * Internal request payload for payment capture.
- *
- * Used by {@see PaymentClient::capture()} to capture an authorized payment.
- */
+/** PaymentCaptureRequest class. */
 class PaymentCaptureRequest
 {
-    /** Flag indicating this is a capture operation. Always true. */
+    /** Status cancelled. */
     public bool $capture = true;
 
-    /** Amount to capture. When null, the full authorized amount is captured. */
+    /** Transaction amount. */
     public float $transaction_amount;
 }

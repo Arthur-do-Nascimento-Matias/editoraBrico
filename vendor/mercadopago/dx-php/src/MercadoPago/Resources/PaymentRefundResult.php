@@ -5,18 +5,13 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents the result of listing all refunds for a given payment.
- *
- * Wraps an array of {@see \MercadoPago\Resources\Payment\PaymentRefundListResult} items.
- * Returned by {@see \MercadoPago\Client\Payment\PaymentRefundClient::list()}.
- */
+/** Payment Refund Result class. */
 class PaymentRefundResult extends MPResource
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** @var PaymentRefundListResult[]|array|null List of refunds associated with the payment. */
+    /** Data. */
     public array|object|null $data;
 
     private $map = [

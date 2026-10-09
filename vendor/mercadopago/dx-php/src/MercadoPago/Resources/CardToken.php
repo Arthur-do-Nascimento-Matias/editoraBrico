@@ -5,65 +5,58 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents a tokenized card in the MercadoPago API.
- *
- * A card token is a secure, temporary representation of card data generated
- * by MercadoPago.js on the client side. It is used to create payments without
- * transmitting sensitive card details through the integrator's server.
- * Returned by {@see \MercadoPago\Client\CardToken\CardTokenClient} operations.
- */
+/** Card Token class. */
 class CardToken extends MPResource
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** Unique token identifier used to reference this card token in payment requests. */
+    /** Id of the card. */
     public ?string $id;
 
-    /** Last four digits of the card number (for display/verification purposes). */
+    /** Last four digits of card number. */
     public ?string $last_four_digits;
 
-    /** First six digits (BIN) of the card number, used to identify the issuer and card type. */
+    /** First six digit of card number. */
     public ?string $first_six_digits;
 
-    /** Four-digit expiration year of the card. */
+    /** Card expiration year. */
     public ?int $expiration_year;
 
-    /** Two-digit expiration month of the card (1-12). */
+    /** Card expiration month. */
     public ?int $expiration_month;
 
-    /** ISO 8601 timestamp when the token was created. */
+    /** Creation date of card. */
     public ?string $date_created;
 
-    /** ISO 8601 timestamp of the last update to the token. */
+    /** Last update of data from the card. */
     public ?string $date_last_updated;
 
-    /** @var \MercadoPago\Resources\Payment\Cardholder|array|null Cardholder name and identification data. */
+    /** Card's owner data. */
     public array|object|null $cardholder;
 
-    /** Saved card identifier if the token was generated from a stored card. */
+    /** Card ID. */
     public ?int $card_id;
 
-    /** Current status of the token (e.g. "active"). */
+    /** Current status of card. E.g. active. */
     public ?string $status;
 
-    /** ISO 8601 timestamp when the token expires and can no longer be used. */
+    /** Date token expires. */
     public ?string $date_due;
 
-    /** Whether the card number passed Luhn algorithm validation. */
+    /** Flag indicating if Luhn validation is used. */
     public ?bool $luhn_validation;
 
-    /** Whether this token was created in production (true) or sandbox (false). */
+    /** Flag indicating if this is a production card token. */
     public ?bool $live_mode;
 
-    /** Whether the token requires ESC (E2E Security Code) for processing. */
+    /** Require esc. */
     public ?bool $require_esc;
 
-    /** Total number of digits in the card number. */
+    /** Security code of the card. */
     public ?int $card_number_length;
 
-    /** Number of digits in the card's security code (CVV/CVC). */
+    /** Security code of the card. */
     public ?int $security_code_length;
 
 

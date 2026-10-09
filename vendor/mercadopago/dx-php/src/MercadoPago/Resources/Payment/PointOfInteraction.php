@@ -4,27 +4,22 @@ namespace MercadoPago\Resources\Payment;
 
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Represents the point of interaction where the payment was initiated in the MercadoPago API.
- *
- * Describes the channel or device through which the payer interacted to make the payment,
- * such as a QR code, deep link, or IVR system. Nested within {@see \MercadoPago\Resources\Payment}.
- */
+/** PointOfInteraction class. */
 class PointOfInteraction
 {
-    /** Maps nested objects to their corresponding DTO classes. */
+    /** Class mapper. */
     use Mapper;
 
-    /** Interaction type (e.g. "OPENPLATFORM", "ATML", "QR"). */
+    /** Type. */
     public ?string $type;
 
-    /** Interaction subtype providing additional classification. */
+    /** Sub type. */
     public ?string $sub_type;
 
-    /** @var ApplicationData|array|null Application that generated the interaction. */
+    /** Application data. */
     public array|object|null $application_data;
 
-    /** @var TransactionData|array|null Transaction data generated at the point of interaction (e.g. QR content, ticket URL). */
+    /** Transaction data. */
     public array|object|null $transaction_data;
 
     private $map = [

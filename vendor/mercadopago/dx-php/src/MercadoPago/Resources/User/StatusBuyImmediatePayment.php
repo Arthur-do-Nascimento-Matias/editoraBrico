@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Status Immediate Payment resource.
- *
- * Represents the immediate payment requirement for a user's buy/sell actions,
- * indicating whether immediate payment is required and the reasons for it.
- */
+/** StatusBuyImmediatePayment class. */
 class StatusBuyImmediatePayment
 {
     /** Reasons for immediate payment. */

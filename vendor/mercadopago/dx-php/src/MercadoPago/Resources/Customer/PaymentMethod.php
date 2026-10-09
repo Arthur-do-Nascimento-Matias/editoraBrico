@@ -2,27 +2,21 @@
 
 namespace MercadoPago\Resources\Customer;
 
-/**
- * Represents the payment method (card brand/network) associated with a saved card.
- *
- * Provides the brand name, type classification, and logo URLs for display in
- * checkout UIs. Used as a nested object within {@see \MercadoPago\Resources\CustomerCard}
- * and {@see \MercadoPago\Resources\Customer\CustomerCardListResult}.
- */
+/** Payment Method class. */
 class PaymentMethod
 {
-    /** Payment method identifier (e.g., "visa", "master", "amex"). */
+    /** Id of the payment method. */
     public ?string $id;
 
-    /** Human-readable name of the payment method (e.g., "Visa", "Mastercard"). */
+    /** Name of payment method. */
     public ?string $name;
 
-    /** Payment type classification (e.g., "credit_card", "debit_card", "prepaid_card"). */
+    /** Type of payment method. */
     public ?string $payment_type_id;
 
-    /** URL to the payment method logo image (HTTP). */
+    /** Thumbnail of payment method. */
     public ?string $thumbnail;
 
-    /** URL to the payment method logo image over HTTPS. */
+    /** Thumbnail of payment method from a secure source. */
     public ?string $secure_thumbnail;
 }

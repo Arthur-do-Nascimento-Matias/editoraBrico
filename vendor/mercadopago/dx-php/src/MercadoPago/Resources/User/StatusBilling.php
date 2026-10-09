@@ -2,12 +2,7 @@
 
 namespace MercadoPago\Resources\User;
 
-/**
- * User Status Billing resource.
- *
- * Represents the billing permission status for a user account,
- * indicating whether billing is allowed and any associated status codes.
- */
+/** StatusBilling class. */
 class StatusBilling
 {
     /** Indicates whether billing is allowed (true/false). */

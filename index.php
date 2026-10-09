@@ -108,7 +108,10 @@ $destaques = $stmtDestaques->get_result();
         <a href="#contato">
             contato
         </a>
-
+        
+        <a href="Frontend/pedidos/meusPedidos.php">
+            Meus pedidos
+        </a>
     </nav>
 
 

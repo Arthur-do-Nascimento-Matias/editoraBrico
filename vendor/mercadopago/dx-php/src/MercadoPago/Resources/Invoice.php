@@ -5,17 +5,7 @@ namespace MercadoPago\Resources;
 use MercadoPago\Net\MPResource;
 use MercadoPago\Serialization\Mapper;
 
-/**
- * Invoice resource.
- *
- * Represents an invoice generated for a subscription (pre-approval) billing cycle in MercadoPago.
- * Each invoice corresponds to a scheduled charge attempt against the subscriber's payment method,
- * tracking its amount, status, retry attempts, and the resulting payment.
- *
- * @property array|object|null $payment Payment details for this invoice, mapped to {@see \MercadoPago\Resources\Invoice\Payment}.
- *
- * @see \MercadoPago\Client\Invoice\InvoiceClient
- */
+/** Invoice class. */
 class Invoice extends MPResource
 {
     /** Class mapper. */
@@ -40,7 +30,7 @@ class Invoice extends MPResource
     public ?string $reason;
 
     /** The external reference for the invoice. */
-    public ?string $external_reference;
+    public ?int $external_reference;
 
     /** The currency ID. */
     public ?string $currency_id;
@@ -48,14 +38,8 @@ class Invoice extends MPResource
     /** The transaction amount. */
     public ?float $transaction_amount;
 
-    /** The date for the next retry attempt. */
-    public ?string $next_retry_date;
-
     /** The debit date and time for the invoice. */
     public ?string $debit_date;
-
-    /** The payment method ID. */
-    public ?string $payment_method_id;
 
     /** The retry attempt count. */
     public ?int $retry_attempt;
