@@ -11,9 +11,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 require_once __DIR__ . '/../../Backend/conexao.php';
+require_once __DIR__ . '/../../Backend/freteMelhorEnvio.php';
 
 $idUsuario = (int) $_SESSION['id'];
 $idLivro = filter_input(INPUT_POST, 'id_livro', FILTER_VALIDATE_INT);
+$servicoEscolhido = filter_input(INPUT_POST, 'servico_frete_id', FILTER_VALIDATE_INT);
+$csrf = (string) ($_POST['csrf_token'] ?? '');
+if ($csrf === '' || !hash_equals((string) ($_SESSION['csrf_checkout'] ?? ''), $csrf)) {
+    http_response_code(403);
+    exit('Sessão expirada. Volte à página do endereço e tente novamente.');
+}
 
 $cpf = preg_replace('/\D/', '', (string) ($_POST['cpf'] ?? ''));
 $nome = trim((string) ($_POST['nome'] ?? ''));
@@ -93,17 +100,66 @@ if (strlen($complemento) > 150) {
     exit('Complemento muito longo.');
 }
 
-// O valor do pedido sempre vem do banco, nunca do campo enviado pelo cliente.
-$stmtLivro = $mysqli->prepare('SELECT id, titulo, preco FROM livro WHERE id = ? LIMIT 1');
-$stmtLivro->bind_param('i', $idLivro);
-$stmtLivro->execute();
-$livro = $stmtLivro->get_result()->fetch_assoc();
-$stmtLivro->close();
-if (!$livro) {
-    http_response_code(404);
-    exit('Livro não encontrado.');
+// Proteção: preço, peso, medidas e CEP vêm do banco/formulário validado.
+try {
+    $livro = bricoLivroParaFrete($mysqli, (int) $idLivro);
+} catch (Throwable $e) {
+    http_response_code(422);
+    exit(htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 }
-$total = (float) $livro['preco'];
+
+// Exige uma cotação recente desta sessão, deste usuário e para o mesmo livro/CEP.
+$cotacao = $_SESSION['cotacao_frete'] ?? null;
+if (!$servicoEscolhido || !is_array($cotacao)
+    || ($cotacao['usuario'] ?? 0) !== $idUsuario
+    || ($cotacao['livro'] ?? 0) !== (int) $idLivro
+    || ($cotacao['cep'] ?? '') !== $cep
+    || time() - (int) ($cotacao['criado_em'] ?? 0) > 600) {
+    http_response_code(409);
+    exit('O cálculo de frete expirou ou o CEP foi alterado. Volte e consulte novamente.');
+}
+
+$opcaoOferecida = null;
+foreach ($cotacao['opcoes'] as $opcao) {
+    if ((int) $opcao['id'] === (int) $servicoEscolhido) {
+        $opcaoOferecida = $opcao;
+        break;
+    }
+}
+if (!$opcaoOferecida) {
+    http_response_code(422);
+    exit('Escolha um serviço de entrega válido.');
+}
+try {
+    // A cotação é refeita NO SERVIDOR antes de criar a compra.
+    $opcoesAtuais = bricoCotarFrete($livro, $cep);
+} catch (Throwable $e) {
+    error_log('Erro na validação final do frete: ' . $e->getMessage());
+    http_response_code(503);
+    exit('Não foi possível confirmar o frete. Tente novamente.');
+}
+$opcaoAtual = null;
+foreach ($opcoesAtuais as $opcao) {
+    if ((int) $opcao['id'] === (int) $servicoEscolhido) {
+        $opcaoAtual = $opcao;
+        break;
+    }
+}
+if (!$opcaoAtual || $opcaoAtual['valor_centavos'] !== $opcaoOferecida['valor_centavos']) {
+    unset($_SESSION['cotacao_frete']);
+    http_response_code(409);
+    exit('O preço do frete mudou ou o serviço ficou indisponível. Volte e refaça a cotação.');
+}
+
+$subtotalCentavos = (int) round((float) $livro['preco'] * 100);
+$freteCentavos = (int) $opcaoAtual['valor_centavos'];
+$subtotalLivro = $subtotalCentavos / 100;
+$freteValor = $freteCentavos / 100;
+$total = ($subtotalCentavos + $freteCentavos) / 100;
+$nomeServico = $opcaoAtual['nome'];
+$transportadora = $opcaoAtual['transportadora'];
+$prazoDias = $opcaoAtual['prazo_dias'];
+$idServico = (int) $opcaoAtual['id'];
 $status = 'PENDENTE';
 $statusPagamento = 'PENDENTE';
 
@@ -114,10 +170,17 @@ try {
 
     $stmtCompra = $mysqli->prepare(
         'INSERT INTO compras
-         (id_user, id_livro, data_compra, total, status, status_pagamento)
-         VALUES (?, ?, CURDATE(), ?, ?, ?)'
+         (id_user, id_livro, data_compra, subtotal_livro, frete_valor,
+          frete_servico_id, frete_servico, frete_transportadora, frete_prazo_dias,
+          total, status, status_pagamento)
+         VALUES (?, ?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    $stmtCompra->bind_param('iidss', $idUsuario, $idLivro, $total, $status, $statusPagamento);
+    $stmtCompra->bind_param(
+        'iiddissidss',
+        $idUsuario, $idLivro, $subtotalLivro, $freteValor, $idServico,
+        $nomeServico, $transportadora, $prazoDias,
+        $total, $status, $statusPagamento
+    );
     if (!$stmtCompra->execute()) {
         throw new RuntimeException('Não foi possível registrar a compra.');
     }
@@ -153,6 +216,7 @@ try {
 }
 
 // CPF apenas temporário; não o gravamos na nova tabela de endereços.
+unset($_SESSION['cotacao_frete']);
 $_SESSION['cpf_pagamento'] = $cpf;
 header('Location: ../../Backend/criarPagamento.php?id=' . urlencode((string) $idCompra), true, 303);
 exit;

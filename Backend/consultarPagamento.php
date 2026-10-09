@@ -29,10 +29,12 @@ if ($idCompra === false || $idCompra === null || $idCompra < 1) {
 
 $idUsuario = (int) $_SESSION['id'];
 require_once __DIR__ . '/conexao.php';
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/expiracaoPix.php';
 
 // Só consulta registros que pertencem ao usuário autenticado.
 $stmt = $mysqli->prepare(
-    'SELECT status_pagamento, status FROM compras WHERE id = ? AND id_user = ? LIMIT 1'
+    'SELECT id, status_pagamento, status, pix_expira_em, id_order_mp FROM compras WHERE id = ? AND id_user = ? LIMIT 1'
 );
 
 if (!$stmt) {
@@ -55,11 +57,29 @@ if (!$compra) {
     responder(404, ['ok' => false, 'erro' => 'Compra não encontrada.']);
 }
 
+// Se o prazo terminou, verifica a Order REAL antes de encerrar a compra.
+bricoConciliarPixVencido($mysqli, $compra);
+
+$stmt = $mysqli->prepare(
+    'SELECT status_pagamento, status, pix_expira_em FROM compras WHERE id = ? AND id_user = ? LIMIT 1'
+);
+$stmt->bind_param('ii', $idCompra, $idUsuario);
+$stmt->execute();
+$compra = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+if (!$compra) responder(404, ['ok' => false, 'erro' => 'Compra não encontrada.']);
+
 $statusPagamento = strtoupper(trim((string) $compra['status_pagamento']));
+$expiraEm = $compra['pix_expira_em'] ?? null;
+$expiraEmUnix = $expiraEm
+    ? (new DateTimeImmutable($expiraEm, new DateTimeZone('UTC')))->getTimestamp()
+    : null;
 
 responder(200, [
     'ok' => true,
     'status_pagamento' => $statusPagamento,
     'status' => (string) $compra['status'],
-    'aprovado' => $statusPagamento === 'APROVADO'
+    'aprovado' => $statusPagamento === 'APROVADO',
+    'expira_em_unix' => $expiraEmUnix,
+    'prazo_encerrado' => $statusPagamento === 'PENDENTE' && $expiraEmUnix !== null && $expiraEmUnix <= time()
 ]);

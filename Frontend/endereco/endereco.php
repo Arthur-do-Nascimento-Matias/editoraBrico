@@ -1,427 +1,253 @@
 <?php
-
 session_start();
-
-if (!isset($_SESSION["id"])) {
-
-    header("Location: ../login/login.php");
-
+if (!isset($_SESSION['id'])) {
+    header('Location: ../login/login.php');
     exit;
 }
-
-
-/* Recebe o ID do livro pela URL */
-
-$idLivro = filter_input(
-    INPUT_GET,
-    "id",
-    FILTER_VALIDATE_INT
-);
-
+$idLivro = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$idLivro) {
-    exit("Livro inválido.");
+    http_response_code(400);
+    exit('Livro inválido.');
 }
-
+require_once __DIR__ . '/../../Backend/conexao.php';
+$stmt = $mysqli->prepare('SELECT titulo, preco FROM livro WHERE id = ? LIMIT 1');
+$stmt->bind_param('i', $idLivro);
+$stmt->execute();
+$livro = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+if (!$livro) {
+    http_response_code(404);
+    exit('Livro não encontrado.');
+}
+$_SESSION['csrf_checkout'] ??= bin2hex(random_bytes(32));
+// Quando o checkout é aberto novamente, exige nova cotação para o CEP escolhido.
+unset($_SESSION['cotacao_frete']);
 ?>
-
 <!DOCTYPE html>
-
-<html lang="pt-br">
-
+<html lang="pt-BR">
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Comprar</title>
-
-    <link
-        rel="stylesheet"
-        href="endereco.css"
-    >
-
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com"
-    >
-
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&display=swap"
-        rel="stylesheet"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dados para entrega — Editora Brico</title>
+    <link rel="stylesheet" href="endereco.css">
+    <style>
+      /* Este bloco precisa se sobrepor aos estilos genéricos de endereco.css,
+         principalmente às regras dos inputs normais do formulário. */
+      .resumo-frete, .resumo-frete * { box-sizing: border-box; }
+      .resumo-frete {
+        width: 100%; max-width: 100%; min-width: 0;
+        background: #fffdf8; border: 1px solid #decfc6;
+        border-top: 4px solid #68002f; border-radius: 12px;
+        padding: clamp(16px, 3vw, 22px); margin: 26px 0;
+        color: #171820; font-family: Arial, sans-serif;
+      }
+      .resumo-frete h2 { margin: 0 0 12px; font-size: 20px; }
+      #servicosFrete.servicos-frete {
+        display: grid; width: 100%; min-width: 0;
+        grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 16px 0;
+      }
+      #servicosFrete label.servico-frete {
+        display: grid; grid-template-columns: 20px minmax(0, 1fr) max-content;
+        align-items: center; column-gap: 13px; row-gap: 5px;
+        width: 100%; max-width: 100%; min-width: 0; min-height: 78px;
+        margin: 0; padding: 16px;
+        border: 1px solid #d4c6bd; border-radius: 9px;
+        background: #fff; cursor: pointer; text-align: left;
+        font-family: Arial, sans-serif; color: #171820;
+      }
+      #servicosFrete label.servico-frete:has(input:checked) {
+        border-color: #68002f; outline: 2px solid #68002f;
+        outline-offset: -2px; background: #fffafc;
+      }
+      #servicosFrete label.servico-frete input[type="radio"] {
+        /* Override da regra global usada nos inputs do cadastro/endereço. */
+        appearance: auto; -webkit-appearance: radio;
+        display: block; width: 19px !important; height: 19px !important;
+        min-width: 19px; max-width: 19px; min-height: 19px;
+        margin: 0 !important; padding: 0 !important;
+        border: 0; border-radius: 50%;
+        flex: none; box-shadow: none; accent-color: #68002f;
+      }
+      #servicosFrete .frete-opcao-info {
+        display: block; width: auto; min-width: 0;
+        white-space: normal; overflow-wrap: anywhere;
+      }
+      #servicosFrete .frete-opcao-info strong {
+        display: block; font-size: 15px; line-height: 1.3;
+      }
+      #servicosFrete .frete-opcao-info small {
+        display: block; margin-top: 5px; font-size: 12px;
+        font-weight: 400; line-height: 1.35; color: #655e5e;
+      }
+      #servicosFrete .frete-opcao-preco {
+        display: block; min-width: 0; text-align: right;
+        font-size: 15px; white-space: nowrap;
+      }
+      .resumo-linha {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 12px; padding: 9px 0;
+      }
+      .resumo-linha strong { white-space: nowrap; }
+      .resumo-total {
+        border-top: 1px solid #decfc6; margin-top: 6px;
+        padding-top: 13px; font-size: 18px; font-weight: bold;
+      }
+      .frete-msg { font-size: 13px; line-height: 1.5; }
+      #avancarCheckout:disabled { opacity: .5; cursor: not-allowed; }
+      @media (max-width: 430px) {
+        #servicosFrete label.servico-frete {
+          grid-template-columns: 20px minmax(0, 1fr); padding: 13px;
+        }
+        #servicosFrete .frete-opcao-preco {
+          grid-column: 2; text-align: left; margin-top: 2px;
+        }
+      }
+    </style>
 </head>
-
 <body>
-
-    <div class="content">
-
-        <div class="conteudo">
-
-            <div class="dadosParaEntrega">
-
-                <a
-                    href="javascript:history.back()"
-                    class="botaoVoltar"
-                >
-                    ← Voltar
-                </a>
-
-                <h1>
-                    Dados para entrega
-                </h1>
-
-
-                <form
-                    id="formEndereco"
-                    method="POST"
-                    action="validarEndereco.php"
-                >
-
-                    <!-- ID DO LIVRO -->
-
-                    <input
-                        type="hidden"
-                        name="id_livro"
-                        value="<?= htmlspecialchars($idLivro) ?>"
-                    >
-
-
-                    <!-- CPF -->
-
-                    <p>
-                        CPF:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="cpf"
-                        name="cpf"
-                        placeholder="000.000.000-00"
-                        maxlength="14"
-                        required
-                    >
-
-
-                    <p>
-                        CEP:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="cep"
-                        name="cep"
-                        placeholder="00000-000"
-                        maxlength="9"
-                        required
-                    >
-
-
-                    <button
-                        type="button"
-                        id="consultarCEP"
-                    >
-                        Consultar CEP
-                    </button>
-
-
-                    <div id="mensagemCEP"></div>
-
-
-                    <p>
-                        Rua / Avenida:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="rua"
-                        name="rua"
-                        required
-                    >
-
-
-                    <p>
-                        Bairro:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="bairro"
-                        name="bairro"
-                        required
-                    >
-
-
-                    <p>
-                        Cidade:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="cidade"
-                        name="cidade"
-                        required
-                    >
-
-
-                    <p>
-                        Estado:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="estado"
-                        name="estado"
-                        required
-                    >
-
-
-                    <p>
-                        Número da casa:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="numero"
-                        name="numero"
-                        required
-                    >
-
-
-                    <p>
-                        Complemento: (opcional)
-                    </p>
-
-                    <input
-                        type="text"
-                        id="complemento"
-                        name="complemento"
-                    >
-
-
-                    <p>
-                        Nome completo:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="nome"
-                        name="nome"
-                        required
-                    >
-
-
-                    <p>
-                        Número de telefone:
-                    </p>
-
-                    <input
-                        type="text"
-                        id="telefone"
-                        name="telefone"
-                        placeholder="(00) 00000-0000"
-                        required
-                    >
-
-
-                    <br>
-                    <br>
-
-
-                    <button type="submit">
-                        Avançar
-                    </button>
-
-                </form>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <footer>
-
-        <div class="infoFooter cinzel">
-
-            <p>
-                Contato: asdafafa@gmail.com
-            </p>
-
-        </div>
-
-    </footer>
-
-
-    <script src="../../main.js"></script>
-
-
-    <script>
-
-        const cepInput =
-            document.getElementById("cep");
-
-        const consultarCEP =
-            document.getElementById("consultarCEP");
-
-        const rua =
-            document.getElementById("rua");
-
-        const bairro =
-            document.getElementById("bairro");
-
-        const cidade =
-            document.getElementById("cidade");
-
-        const estado =
-            document.getElementById("estado");
-
-        const mensagemCEP =
-            document.getElementById("mensagemCEP");
-
-
-        consultarCEP.addEventListener(
-            "click",
-            async function () {
-
-                /* Remove tudo que não for número */
-
-                const cep =
-                    cepInput.value.replace(/\D/g, "");
-
-
-                /* Verifica se possui 8 números */
-
-                if (cep.length !== 8) {
-
-                    mensagemCEP.textContent =
-                        "Digite um CEP válido.";
-
-                    return;
-                }
-
-
-                mensagemCEP.textContent =
-                    "Consultando CEP...";
-
-
-                try {
-
-                    const resposta =
-                        await fetch(
-                            "consultarCEP.php?cep="
-                            + encodeURIComponent(cep)
-                        );
-
-
-                    const dados =
-                        await resposta.json();
-
-
-                    if (!dados.sucesso) {
-
-                        mensagemCEP.textContent =
-                            dados.mensagem;
-
-                        rua.value = "";
-                        bairro.value = "";
-                        cidade.value = "";
-                        estado.value = "";
-
-                        return;
-                    }
-
-
-                    /* CEP encontrado */
-
-                    rua.value =
-                        dados.logradouro;
-
-                    bairro.value =
-                        dados.bairro;
-
-                    cidade.value =
-                        dados.localidade;
-
-                    estado.value =
-                        dados.uf;
-
-
-                    mensagemCEP.textContent =
-                        "CEP encontrado!";
-
-
-                } catch (erro) {
-
-                    console.error(erro);
-
-                    mensagemCEP.textContent =
-                        "Não foi possível consultar o CEP.";
-                }
-
-            }
-        );
-
-
-        // Máscara do CPF
-
-        const cpfInput =
-            document.getElementById("cpf");
-
-        cpfInput.addEventListener(
-            "input",
-            function () {
-
-                let cpf =
-                    this.value.replace(/\D/g, "");
-
-                cpf = cpf.substring(0, 11);
-
-                if (cpf.length > 9) {
-
-                    cpf =
-                        cpf.replace(
-                            /(\d{3})(\d{3})(\d{3})(\d{1,2})/,
-                            "$1.$2.$3-$4"
-                        );
-
-                } else if (cpf.length > 6) {
-
-                    cpf =
-                        cpf.replace(
-                            /(\d{3})(\d{3})(\d{1,3})/,
-                            "$1.$2.$3"
-                        );
-
-                } else if (cpf.length > 3) {
-
-                    cpf =
-                        cpf.replace(
-                            /(\d{3})(\d{1,3})/,
-                            "$1.$2"
-                        );
-
-                }
-
-                this.value = cpf;
-
-            }
-        );
-
-    </script>
-
+ <div class="content"><div class="conteudo"><div class="dadosParaEntrega">
+  <a class="botaoVoltar" href="javascript:history.back()">← Voltar</a>
+  <h1>Dados para entrega</h1>
+  <form id="formEndereco" action="validarEndereco.php" method="POST">
+   <input type="hidden" name="id_livro" value="<?= (int) $idLivro ?>">
+   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_checkout'], ENT_QUOTES, 'UTF-8') ?>">
+   <p>CPF:</p>
+   <input id="cpf" name="cpf" type="text" placeholder="000.000.000-00" maxlength="14" required>
+   <p>CEP:</p>
+   <input id="cep" name="cep" type="text" placeholder="00000-000" maxlength="9" required inputmode="numeric">
+   <button id="consultarCEP" type="button">Consultar CEP e frete</button>
+   <div id="mensagemCEP" role="status"></div>
+   <p>Rua / Avenida:</p><input id="rua" name="rua" type="text" required>
+   <p>Bairro:</p><input id="bairro" name="bairro" type="text" required>
+   <p>Cidade:</p><input id="cidade" name="cidade" type="text" required>
+   <p>Estado:</p><input id="estado" name="estado" type="text" required maxlength="2">
+   <p>Número da casa:</p><input id="numero" name="numero" type="text" required>
+   <p>Complemento (opcional):</p><input id="complemento" name="complemento" type="text">
+   <p>Nome completo:</p><input id="nome" name="nome" type="text" required>
+   <p>Número de telefone:</p><input id="telefone" name="telefone" type="text" placeholder="(00) 00000-0000" required>
+
+   <section class="resumo-frete" aria-label="Cotação e resumo do pedido">
+      <h2>Entrega do pedido</h2>
+      <p><strong><?= htmlspecialchars($livro['titulo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></p>
+      <div class="resumo-linha"><span>Livro</span><strong id="valorLivro">R$ <?= number_format((float) $livro['preco'], 2, ',', '.') ?></strong></div>
+      <div id="servicosFrete" class="servicos-frete"><p class="frete-msg">Informe o CEP e clique em “Consultar CEP e frete”.</p></div>
+      <div class="resumo-linha"><span>Frete escolhido</span><strong id="valorFrete">—</strong></div>
+      <div class="resumo-linha resumo-total"><span>Total no Pix</span><strong id="valorTotal">—</strong></div>
+      <p class="frete-msg" id="mensagemFrete" role="status"></p>
+   </section>
+
+   <button id="avancarCheckout" type="submit" disabled>Avançar para pagamento</button>
+  </form>
+ </div></div></div>
+ <footer><div class="infoFooter cinzel"><p>Editora Brico</p></div></footer>
+ <script src="../../main.js"></script>
+ <script>
+ const cepInput = document.getElementById('cep');
+ const mensagemCEP = document.getElementById('mensagemCEP');
+ const mensagemFrete = document.getElementById('mensagemFrete');
+ const servicosFrete = document.getElementById('servicosFrete');
+ const valorFrete = document.getElementById('valorFrete');
+ const valorTotal = document.getElementById('valorTotal');
+ const avancar = document.getElementById('avancarCheckout');
+ const idLivro = <?= (int) $idLivro ?>;
+ const csrf = <?= json_encode($_SESSION['csrf_checkout']) ?>;
+ const moeda = valor => new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(valor);
+ let sequencia = 0;
+ let subtotal = <?= json_encode((float) $livro['preco']) ?>;
+
+ function invalidarFrete(texto = 'Calcule o frete para continuar.') {
+   sequencia++;
+   avancar.disabled = true;
+   valorFrete.textContent = '—';
+   valorTotal.textContent = '—';
+   servicosFrete.replaceChildren();
+   mensagemFrete.textContent = texto;
+ }
+ cepInput.addEventListener('input', () => invalidarFrete('O CEP mudou. Faça uma nova cotação.'));
+
+ document.getElementById('consultarCEP').addEventListener('click', async () => {
+   const cep = cepInput.value.replace(/\D/g, '');
+   invalidarFrete('Consultando opções de entrega…');
+   const atual = sequencia;
+   if (cep.length !== 8) {
+     mensagemCEP.textContent = 'Digite um CEP válido de 8 números.';
+     mensagemFrete.textContent = '';
+     return;
+   }
+   mensagemCEP.textContent = 'Consultando CEP…';
+   try {
+     const respEndereco = await fetch('consultarCEP.php?cep=' + encodeURIComponent(cep));
+     const dadosEndereco = await respEndereco.json();
+     if (atual !== sequencia) return;
+     if (dadosEndereco.sucesso) {
+       ['rua','bairro','cidade','estado'].forEach((campo, i) => {
+         const chaves = ['logradouro','bairro','localidade','uf'];
+         document.getElementById(campo).value = dadosEndereco[chaves[i]] ?? '';
+       });
+       mensagemCEP.textContent = 'CEP encontrado.';
+     } else {
+       mensagemCEP.textContent = 'Endereço não encontrado automaticamente. Preencha os campos manualmente.';
+     }
+   } catch (e) {
+     mensagemCEP.textContent = 'Não foi possível preencher o endereço automaticamente.';
+   }
+   try {
+     const resposta = await fetch('../../Backend/cotarFrete.php', {
+       method: 'POST', credentials: 'same-origin',
+       headers: {'Content-Type': 'application/json'},
+       body: JSON.stringify({cep, id_livro: idLivro, csrf})
+     });
+     const dados = await resposta.json();
+     if (atual !== sequencia) return;
+     if (!resposta.ok || !dados.sucesso) throw new Error(dados.mensagem || 'Não foi possível cotar o frete.');
+     subtotal = Number(dados.subtotal);
+     servicosFrete.replaceChildren();
+     for (const opcao of dados.opcoes) {
+       const label = document.createElement('label');
+       label.className = 'servico-frete';
+       const radio = document.createElement('input');
+       radio.type = 'radio'; radio.name = 'servico_frete_id'; radio.value = String(opcao.id); radio.required = true;
+       const info = document.createElement('span');
+       info.className = 'frete-opcao-info';
+       const titulo = document.createElement('strong');
+       titulo.textContent = opcao.transportadora + ' — ' + opcao.nome;
+       const subtitulo = document.createElement('small');
+       subtitulo.textContent = opcao.prazo_dias === null ? 'Prazo indisponível' : 'Previsão: ' + opcao.prazo_dias + ' dias';
+       info.append(titulo, subtitulo);
+       const preco = document.createElement('strong');
+       preco.className = 'frete-opcao-preco';
+       preco.textContent = moeda(Number(opcao.valor));
+       label.append(radio, info, preco);
+       radio.addEventListener('change', () => {
+         const frete = Number(opcao.valor);
+         valorFrete.textContent = moeda(frete);
+         valorTotal.textContent = moeda(subtotal + frete);
+         avancar.disabled = false;
+         mensagemFrete.textContent = 'O valor será conferido novamente no servidor antes do Pix.';
+       });
+       servicosFrete.append(label);
+     }
+     mensagemFrete.textContent = dados.opcoes.length > 0
+       ? 'Selecione uma modalidade de entrega dos Correios.'
+       : 'Os Correios não possuem opções disponíveis para este CEP.';
+   } catch (erro) {
+     if (atual !== sequencia) return;
+     mensagemFrete.textContent = erro.message || 'Não foi possível cotar o frete.';
+   }
+ });
+ document.getElementById('cpf').addEventListener('input', function () {
+   let cpf = this.value.replace(/\D/g, '').slice(0, 11);
+   if (cpf.length > 9) cpf = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+   else if (cpf.length > 6) cpf = cpf.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+   else if (cpf.length > 3) cpf = cpf.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+   this.value = cpf;
+ });
+ document.getElementById('formEndereco').addEventListener('submit', event => {
+   if (!document.querySelector('input[name="servico_frete_id"]:checked')) {
+     event.preventDefault();
+     mensagemFrete.textContent = 'Selecione o frete antes de avançar.';
+   }
+ });
+ </script>
 </body>
-
 </html>
-

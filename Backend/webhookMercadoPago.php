@@ -246,6 +246,11 @@ switch ($statusPagamentoMP) {
         $novoStatusEntrega = "PENDENTE";
         break;
 
+    case "expired":
+        $novoStatusPagamento = "EXPIRADO";
+        $novoStatusEntrega = "PENDENTE";
+        break;
+
     case "cancelled":
     case "canceled":
         $novoStatusPagamento = "CANCELADO";
@@ -274,17 +279,19 @@ switch ($statusPagamentoMP) {
 $stmt = $mysqli->prepare(
     "UPDATE compras
      SET status_pagamento = CASE
-           WHEN status_pagamento = 'APROVADO' AND ? = 'PENDENTE'
+           WHEN ? = 'PENDENTE' AND status_pagamento IN
+                ('APROVADO', 'EXPIRADO', 'CANCELADO', 'REJEITADO', 'ESTORNADO')
+                THEN status_pagamento
+           WHEN status_pagamento = 'EXPIRADO' AND ? = 'CANCELADO'
                 THEN status_pagamento
            ELSE ? END,
          status = CASE
-           WHEN status IN ('EM_PREPARACAO', 'ENVIADO', 'ENTREGUE')
-                THEN status
-           WHEN status = 'CATALOGADO' AND ? = 'PENDENTE'
-                THEN status
+           WHEN status IN ('EM_PREPARACAO', 'ENVIADO', 'ENTREGUE') THEN status
+           WHEN status = 'CATALOGADO' AND ? <> 'APROVADO' THEN status
            ELSE ? END,
-         id_pagamento_mp = ?
-     WHERE id = ?
+         id_pagamento_mp = ?,
+         id_order_mp = COALESCE(id_order_mp, ?)
+     WHERE id = ? AND (id_order_mp IS NULL OR id_order_mp = ?)
      LIMIT 1"
 );
 
@@ -296,13 +303,16 @@ if (!$stmt) {
 
 $idPagamentoString = (string) ($idPagamento ?? $idOrder);
 $stmt->bind_param(
-    "sssssi",
+    "sssssssis",
+    $novoStatusPagamento,
     $novoStatusPagamento,
     $novoStatusPagamento,
     $novoStatusPagamento,
     $novoStatusEntrega,
     $idPagamentoString,
-    $idCompra
+    $idOrder,
+    $idCompra,
+    $idOrder
 );
 
 if (!$stmt->execute()) {

@@ -261,6 +261,9 @@ $nomesFiltros = [
                             </div>
                             <div class="pedido-total"><span class="detalhe-superior">TOTAL PAGO / A PAGAR</span><strong><?= escapar(formatarMoeda($pedido['total'])) ?></strong><span class="pagamento-forma">Pagamento via Mercado Pago</span></div>
                         </div>
+                        <?php if (normalizarStatus($pedido['status_pagamento']) === 'APROVADO'): ?>
+                            <a class="botao-comprovante" href="comprovante.php?id=<?= (int) $pedido['id'] ?>" target="_blank" rel="noopener noreferrer">Ver comprovante da compra ↗</a>
+                        <?php endif; ?>
                         <details class="pedido-detalhes"><summary>Detalhes do pedido <span aria-hidden="true" class="seta-detalhes">↗</span></summary><div class="detalhes-grade"><div><span class="detalhe-superior">PAGAMENTO</span><strong><?= escapar($rotuloPg) ?></strong><p><?= escapar($detalhePg) ?></p></div><div><span class="detalhe-superior">ANDAMENTO DO PEDIDO</span><strong><?= escapar($rotuloEntrega) ?></strong><p><?= escapar($detalheEntrega) ?></p></div><?php if (!empty($pedido['codigo_rastreio'])): ?><div class="rastreio-cliente"><span class="detalhe-superior">CÓDIGO DE RASTREIO</span><strong><?= escapar($pedido['codigo_rastreio']) ?></strong><p>Use este código no site da transportadora responsável pela entrega.</p><?php if ($pedido['enviado_em']): ?><p>Enviado em: <?= escapar(formatarData($pedido['enviado_em'])) ?></p><?php endif; ?><?php if ($pedido['entregue_em']): ?><p>Entregue em: <?= escapar(formatarData($pedido['entregue_em'])) ?></p><?php endif; ?></div><?php endif; ?></div></details>
                     </article>
                     <?php endforeach; ?>

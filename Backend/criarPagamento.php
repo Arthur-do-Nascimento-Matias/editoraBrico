@@ -188,6 +188,9 @@ $dadosOrder = [
 
                 "amount" => $total,
 
+                // Prazo oficial do Pix na Orders API: 30 minutos.
+                "expiration_time" => "PT30M",
+
                 "payment_method" => [
 
                     "id" => "pix",
@@ -231,6 +234,12 @@ if ($json === false) {
     exit("Erro ao gerar JSON da order.");
 
 }
+
+// Registra a referência do prazo em UTC para a tela e para a rotina de conciliação.
+// A referência é feita ANTES da requisição, para nunca mostrar um prazo
+// maior do que o prazo real da Order criada pelo Mercado Pago.
+$pixExpiraEmUtc = gmdate('Y-m-d H:i:s', time() + 30 * 60);
+$pixExpiraEmUnix = strtotime($pixExpiraEmUtc . ' UTC');
 
 $ch = curl_init();
 
@@ -466,52 +475,31 @@ $ticketUrl =
 
     $paymentMethod["ticket_url"] ?? "";
 
+// Preserva o ID de pagamento gravado pelo webhook, caso a confirmação
+// chegue antes de esta página terminar o salvamento.
 $stmtUpdate = $mysqli->prepare(
-
     "UPDATE compras
-
-     SET id_pagamento_mp = ?
-
-     WHERE id = ?
-
-       AND id_user = ?
-
-       AND status_pagamento = 'PENDENTE'
-
-       AND (id_pagamento_mp IS NULL OR id_pagamento_mp = '')"
-
+     SET id_order_mp = COALESCE(id_order_mp, ?),
+         pix_expira_em = COALESCE(pix_expira_em, ?),
+         id_pagamento_mp = CASE
+             WHEN status_pagamento = 'PENDENTE'
+              AND (id_pagamento_mp IS NULL OR id_pagamento_mp = '') THEN ?
+             ELSE id_pagamento_mp END
+     WHERE id = ? AND id_user = ?
+       AND (id_order_mp IS NULL OR id_order_mp = ?)"
 );
-
 if (!$stmtUpdate) {
-
-    exit(
-
-        "Order criada, mas não foi possível atualizar a compra."
-
-    );
-
+    http_response_code(500);
+    exit('Order criada, mas não foi possível registrar sua validade.');
 }
-
-$stmtUpdate->bind_param(
-
-    "sii",
-
-    $idOrder,
-
-    $idCompra,
-
-    $idUsuario
-
-);
-
-if (!$stmtUpdate->execute()) {
-    error_log("Erro ao salvar a Order da compra " . $idCompra . ": " . $stmtUpdate->error);
+$stmtUpdate->bind_param('sssiis', $idOrder, $pixExpiraEmUtc, $idOrder,
+                        $idCompra, $idUsuario, $idOrder);
+if (!$stmtUpdate->execute() || $stmtUpdate->affected_rows === 0) {
+    error_log('Falha ao registrar validade da Order da compra #' . $idCompra);
     $stmtUpdate->close();
     http_response_code(500);
-    exit("Não foi possível registrar a Order da compra.");
+    exit('Não foi possível finalizar o registro da Order.');
 }
-
-// Se o webhook chegou antes, não sobrescreve o ID do pagamento nem o status.
 $stmtUpdate->close();
 
 unset(
@@ -611,6 +599,10 @@ unset(
         <p>Valor: <strong>R$ <?= htmlspecialchars(number_format((float) $compra['total'], 2, ',', '.'), ENT_QUOTES, 'UTF-8') ?></strong></p>
     </section>
 
+    <p id="prazoPix" class="muted" aria-live="off">
+        Tempo restante para pagar: <strong id="contadorPix">30:00</strong>
+    </p>
+
     <div id="estadoPagamento" class="status" role="status" aria-live="polite" aria-atomic="true">
         <strong id="tituloEstado">Aguardando confirmação do Pix</strong>
         <p id="mensagemEstado">Estamos verificando seu pagamento.</p>
@@ -644,6 +636,10 @@ unset(
 <script>
     // O identificador é da compra local; a consulta verifica a sessão e a propriedade da compra.
     const idCompra = <?= json_encode((int) $idCompra) ?>;
+    // UTC + Z evita divergência entre horário do navegador e do servidor.
+    let expiraEm = <?= json_encode((int) $pixExpiraEmUnix * 1000) ?>;
+    const prazoPix = document.getElementById('prazoPix');
+    const contadorPix = document.getElementById('contadorPix');
     const urlConsulta = '/Backend/consultarPagamento.php?id=' + encodeURIComponent(idCompra);
     const estado = document.getElementById('estadoPagamento');
     const tituloEstado = document.getElementById('tituloEstado');
@@ -670,6 +666,20 @@ unset(
 
     let ativo = true;
     let errosSeguidos = 0;
+
+    function atualizarContador() {
+        if (!ativo) return;
+        const faltam = Math.max(0, Math.ceil((expiraEm - Date.now()) / 1000));
+        contadorPix.textContent = String(Math.floor(faltam / 60)).padStart(2, '0')
+            + ':' + String(faltam % 60).padStart(2, '0');
+        if (faltam === 0) {
+            areaPix.classList.add('hidden');
+            atualizarVisual('', 'Prazo do Pix encerrado',
+                'Estamos confirmando com o Mercado Pago se houve pagamento antes do vencimento.');
+        }
+    }
+    const intervaloRelogio = setInterval(atualizarContador, 1000);
+    atualizarContador();
 
     function atualizarVisual(classe, titulo, mensagem) {
         estado.className = 'status' + (classe ? ' ' + classe : '');
@@ -701,24 +711,41 @@ unset(
             errosSeguidos = 0;
 
             const status = String(dados.status_pagamento || '').toUpperCase();
+            if (Number.isFinite(Number(dados.expira_em_unix)) && dados.expira_em_unix) {
+                expiraEm = Number(dados.expira_em_unix) * 1000;
+                atualizarContador();
+            }
 
             if (status === 'APROVADO') {
                 ativo = false;
+                clearInterval(intervaloRelogio);
+                prazoPix.classList.add('hidden');
                 areaPix.classList.add('hidden');
                 confirmacao.classList.remove('hidden');
                 atualizarVisual('aprovado', 'Pix aprovado!', 'Seu pagamento foi confirmado.');
                 return;
             }
 
-            if (['REJEITADO', 'CANCELADO', 'ESTORNADO'].includes(status)) {
+            if (['REJEITADO', 'CANCELADO', 'ESTORNADO', 'EXPIRADO'].includes(status)) {
                 ativo = false;
-                atualizarVisual('erro', 'Pagamento não concluído',
-                    'Status atual: ' + status + '. Entre em contato com a loja se precisar de ajuda.');
+                clearInterval(intervaloRelogio);
+                prazoPix.classList.add('hidden');
+                areaPix.classList.add('hidden');
+                atualizarVisual('erro', status === 'EXPIRADO' ? 'Prazo do Pix encerrado' : 'Pagamento não concluído',
+                    status === 'EXPIRADO'
+                        ? 'O prazo de 30 minutos terminou sem confirmação. Faça um novo pedido se desejar tentar novamente.'
+                        : 'Status atual: ' + status + '. Entre em contato com a loja se precisar de ajuda.');
                 return;
             }
 
-            atualizarVisual('', 'Aguardando confirmação do Pix',
-                'Estamos verificando o pagamento. Você não precisa atualizar a página.');
+            if (dados.prazo_encerrado) {
+                areaPix.classList.add('hidden');
+                atualizarVisual('', 'Prazo encerrado — confirmação pendente',
+                    'O sistema está conciliando este pagamento com o Mercado Pago. Aguarde a confirmação.');
+            } else {
+                atualizarVisual('', 'Aguardando confirmação do Pix',
+                    'Estamos verificando o pagamento. Você não precisa atualizar a página.');
+            }
         } catch (error) {
             errosSeguidos++;
             if (errosSeguidos >= 3) {
