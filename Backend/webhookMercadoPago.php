@@ -6,14 +6,14 @@ require_once __DIR__ . "/conexao.php";
 /**
  * 1. ACEITAR SOMENTE POST
  */
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
     http_response_code(405);
     exit("Método não permitido.");
 }
 
 /**
  * 2. LER O JSON UMA ÚNICA VEZ
- * Os campos registrados abaixo ainda não estão autenticados.
+ * Os dados ainda não estão autenticados neste ponto.
  */
 $corpo = file_get_contents("php://input");
 $dados = json_decode($corpo, true);
@@ -38,7 +38,7 @@ error_log("===============================================");
 $xSignature = $_SERVER["HTTP_X_SIGNATURE"] ?? "";
 $xRequestId = $_SERVER["HTTP_X_REQUEST_ID"] ?? "";
 
-// Em PHP, pontos nos nomes dos parâmetros GET podem virar underscores.
+// O PHP pode converter pontos dos parâmetros GET em underscores.
 $idOrderQuery = $_GET["data.id"] ?? $_GET["data_id"] ?? null;
 
 error_log("=== ENTRADA DO WEBHOOK ===");
@@ -48,7 +48,7 @@ error_log("X-Signature presente: " . ($xSignature !== "" ? "sim" : "nao"));
 error_log("X-Request-Id presente: " . ($xRequestId !== "" ? "sim" : "nao"));
 error_log("==========================");
 
-if ($xSignature === "" || $xRequestId === "" || $idOrderQuery === null || $idOrderQuery === "") {
+if ($xSignature === "" || $xRequestId === "" || !is_string($idOrderQuery) || $idOrderQuery === "") {
     http_response_code(400);
     exit("Dados da assinatura incompletos.");
 }
@@ -67,8 +67,7 @@ foreach (explode(",", $xSignature) as $parte) {
 $ts = $partes["ts"] ?? "";
 $v1 = $partes["v1"] ?? "";
 $secret = trim((string) MERCADOPAGO_WEBHOOK_SECRET);
-
-$dataIdOriginal = trim((string) $idOrderQuery);
+$dataIdOriginal = trim($idOrderQuery);
 $dataId = strtolower($dataIdOriginal);
 
 if ($ts === "" || $v1 === "" || $secret === "" || !preg_match('/^[a-f0-9]{64}$/i', $v1)) {
@@ -77,8 +76,10 @@ if ($ts === "" || $v1 === "" || $secret === "" || !preg_match('/^[a-f0-9]{64}$/i
 }
 
 /**
- * 5. VERIFICAR A ASSINATURA HMAC
- * A variação com ID original serve apenas para diagnóstico.
+ * 5. VALIDAR A ASSINATURA HMAC
+ * Apenas o ID em minúsculas pode autorizar o processamento.
+ * A versão original é calculada somente para diagnóstico.
+ * Não depende do SDK do Mercado Pago.
  */
 $manifestoMinusculo = "id:" . $dataId
     . ";request-id:" . $xRequestId
@@ -120,14 +121,10 @@ if ($tipo !== "order") {
 
 /**
  * 7. OBTER O ID DA ORDER
+ * Usar o mesmo ID que foi validado na assinatura.
  */
-$idOrder = $dados["data"]["id"] ?? $idOrderQuery;
-if (!is_string($idOrder) && !is_int($idOrder)) {
-    http_response_code(400);
-    exit("ID da Order inválido.");
-}
+$idOrder = $dataIdOriginal;
 
-$idOrder = trim((string) $idOrder);
 if ($idOrder === "") {
     http_response_code(400);
     exit("ID da Order não informado.");
@@ -276,7 +273,17 @@ switch ($statusPagamentoMP) {
  */
 $stmt = $mysqli->prepare(
     "UPDATE compras
-     SET status_pagamento = ?, status = ?, id_pagamento_mp = ?
+     SET status_pagamento = CASE
+           WHEN status_pagamento = 'APROVADO' AND ? = 'PENDENTE'
+                THEN status_pagamento
+           ELSE ? END,
+         status = CASE
+           WHEN status IN ('EM_PREPARACAO', 'ENVIADO', 'ENTREGUE')
+                THEN status
+           WHEN status = 'CATALOGADO' AND ? = 'PENDENTE'
+                THEN status
+           ELSE ? END,
+         id_pagamento_mp = ?
      WHERE id = ?
      LIMIT 1"
 );
@@ -289,7 +296,9 @@ if (!$stmt) {
 
 $idPagamentoString = (string) ($idPagamento ?? $idOrder);
 $stmt->bind_param(
-    "sssi",
+    "sssssi",
+    $novoStatusPagamento,
+    $novoStatusPagamento,
     $novoStatusPagamento,
     $novoStatusEntrega,
     $idPagamentoString,
@@ -316,7 +325,7 @@ error_log(
     . " | Pagamento: " . $idPagamentoString
     . " | Status MP: " . $statusPagamentoMP
     . " | Detalhe: " . $statusDetalheMP
-    . " | Status banco: " . $novoStatusPagamento
+    . " | Status pagamento recebido: " . $novoStatusPagamento
     . " | Linhas alteradas: " . $linhasAlteradas
 );
 

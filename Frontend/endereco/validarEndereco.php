@@ -1,331 +1,158 @@
 <?php
-
 session_start();
 
-if (!isset($_SESSION["id"])) {
-    header("Location: ../login/login.php");
+if (!isset($_SESSION['id'])) {
+    header('Location: ../login/login.php');
+    exit;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Location: endereco.php');
     exit;
 }
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: endereco.php");
-    exit;
+require_once __DIR__ . '/../../Backend/conexao.php';
+
+$idUsuario = (int) $_SESSION['id'];
+$idLivro = filter_input(INPUT_POST, 'id_livro', FILTER_VALIDATE_INT);
+
+$cpf = preg_replace('/\D/', '', (string) ($_POST['cpf'] ?? ''));
+$nome = trim((string) ($_POST['nome'] ?? ''));
+$telefone = trim((string) ($_POST['telefone'] ?? ''));
+$cep = preg_replace('/\D/', '', (string) ($_POST['cep'] ?? ''));
+$rua = trim((string) ($_POST['rua'] ?? ''));
+$bairro = trim((string) ($_POST['bairro'] ?? ''));
+$cidade = trim((string) ($_POST['cidade'] ?? ''));
+$estado = strtoupper(trim((string) ($_POST['estado'] ?? '')));
+$numero = trim((string) ($_POST['numero'] ?? ''));
+$complemento = trim((string) ($_POST['complemento'] ?? ''));
+
+// Validar o CPF (mantém a validação do formulário original).
+if (!preg_match('/^\d{11}$/', $cpf) || preg_match('/^(\d)\1{10}$/', $cpf)) {
+    http_response_code(422);
+    exit('CPF inválido.');
 }
-
-require_once __DIR__ . "/../../Backend/conexao.php";
-
-
-// ========================================
-// DADOS RECEBIDOS
-// ========================================
-
-$idUsuario = (int) $_SESSION["id"];
-
-$idLivro = filter_input(
-    INPUT_POST,
-    "id_livro",
-    FILTER_VALIDATE_INT
-);
-
-$cpf = $_POST["cpf"] ?? "";
-
-$nome = trim(
-    $_POST["nome"] ?? ""
-);
-
-$telefone = trim(
-    $_POST["telefone"] ?? ""
-);
-
-$cep = trim(
-    $_POST["cep"] ?? ""
-);
-
-$rua = trim(
-    $_POST["rua"] ?? ""
-);
-
-$bairro = trim(
-    $_POST["bairro"] ?? ""
-);
-
-$cidade = trim(
-    $_POST["cidade"] ?? ""
-);
-
-$estado = strtoupper(
-    trim($_POST["estado"] ?? "")
-);
-
-$numero = trim(
-    $_POST["numero"] ?? ""
-);
-
-$complemento = trim(
-    $_POST["complemento"] ?? ""
-);
-
-
-// ========================================
-// CPF
-// ========================================
-
-// Remove máscara
-
-$cpf = preg_replace(
-    "/\D/",
-    "",
-    $cpf
-);
-
-
-// CPF precisa ter 11 números
-
-if (!preg_match("/^\d{11}$/", $cpf)) {
-    exit("CPF inválido.");
-}
-
-
-// Impede CPFs como 11111111111
-
-if (preg_match('/^(\d)\1{10}$/', $cpf)) {
-    exit("CPF inválido.");
-}
-
-
-// ========================================
-// VALIDAÇÃO DO PRIMEIRO DÍGITO
-// ========================================
-
 $soma = 0;
-
 for ($i = 0; $i < 9; $i++) {
-
-    $soma +=
-        (int) $cpf[$i] *
-        (10 - $i);
+    $soma += (int) $cpf[$i] * (10 - $i);
 }
-
 $resto = $soma % 11;
-
-$digito1 =
-    ($resto < 2)
-        ? 0
-        : 11 - $resto;
-
-
-if ($digito1 != (int) $cpf[9]) {
-    exit("CPF inválido.");
+$digito1 = $resto < 2 ? 0 : 11 - $resto;
+if ($digito1 !== (int) $cpf[9]) {
+    http_response_code(422);
+    exit('CPF inválido.');
 }
-
-
-// ========================================
-// VALIDAÇÃO DO SEGUNDO DÍGITO
-// ========================================
-
 $soma = 0;
-
 for ($i = 0; $i < 10; $i++) {
-
-    $soma +=
-        (int) $cpf[$i] *
-        (11 - $i);
+    $soma += (int) $cpf[$i] * (11 - $i);
 }
-
 $resto = $soma % 11;
-
-$digito2 =
-    ($resto < 2)
-        ? 0
-        : 11 - $resto;
-
-
-if ($digito2 != (int) $cpf[10]) {
-    exit("CPF inválido.");
+$digito2 = $resto < 2 ? 0 : 11 - $resto;
+if ($digito2 !== (int) $cpf[10]) {
+    http_response_code(422);
+    exit('CPF inválido.');
 }
 
-
-// ========================================
-// OUTRAS VALIDAÇÕES
-// ========================================
-
-if (!$idLivro) {
-    exit("Livro inválido.");
+if (!$idLivro || $idLivro < 1) {
+    http_response_code(422);
+    exit('Livro inválido.');
+}
+if ($nome === '' || strlen($nome) > 150) {
+    http_response_code(422);
+    exit('Nome inválido.');
+}
+if ($telefone === '' || strlen($telefone) > 30) {
+    http_response_code(422);
+    exit('Telefone inválido.');
+}
+if (!preg_match('/^\d{8}$/', $cep)) {
+    http_response_code(422);
+    exit('CEP inválido.');
+}
+if ($rua === '' || strlen($rua) > 255) {
+    http_response_code(422);
+    exit('Rua inválida.');
+}
+if ($bairro === '' || strlen($bairro) > 120) {
+    http_response_code(422);
+    exit('Bairro inválido.');
+}
+if ($cidade === '' || strlen($cidade) > 120) {
+    http_response_code(422);
+    exit('Cidade inválida.');
+}
+if (!preg_match('/^[A-Z]{2}$/', $estado)) {
+    http_response_code(422);
+    exit('Estado inválido.');
+}
+if ($numero === '' || strlen($numero) > 30) {
+    http_response_code(422);
+    exit('Número inválido.');
+}
+if (strlen($complemento) > 150) {
+    http_response_code(422);
+    exit('Complemento muito longo.');
 }
 
-if ($nome === "") {
-    exit("Nome inválido.");
-}
-
-if ($telefone === "") {
-    exit("Telefone inválido.");
-}
-
-
-// CEP
-
-$cepNumeros =
-    preg_replace(
-        "/\D/",
-        "",
-        $cep
-    );
-
-if (!preg_match("/^\d{8}$/", $cepNumeros)) {
-    exit("CEP inválido.");
-}
-
-
-if ($rua === "") {
-    exit("Rua inválida.");
-}
-
-if ($bairro === "") {
-    exit("Bairro inválido.");
-}
-
-if ($cidade === "") {
-    exit("Cidade inválida.");
-}
-
-
-if (!preg_match(
-    "/^[A-Z]{2}$/",
-    $estado
-)) {
-    exit("Estado inválido.");
-}
-
-
-if ($numero === "") {
-    exit("Número inválido.");
-}
-
-
-// ========================================
-// BUSCA O LIVRO
-// ========================================
-
-$stmtLivro = $mysqli->prepare(
-    "SELECT
-        id,
-        titulo,
-        preco
-
-     FROM livro
-
-     WHERE id = ?
-
-     LIMIT 1"
-);
-
-$stmtLivro->bind_param(
-    "i",
-    $idLivro
-);
-
+// O valor do pedido sempre vem do banco, nunca do campo enviado pelo cliente.
+$stmtLivro = $mysqli->prepare('SELECT id, titulo, preco FROM livro WHERE id = ? LIMIT 1');
+$stmtLivro->bind_param('i', $idLivro);
 $stmtLivro->execute();
-
-$resultadoLivro =
-    $stmtLivro->get_result();
-
-$livro =
-    $resultadoLivro->fetch_assoc();
-
-
+$livro = $stmtLivro->get_result()->fetch_assoc();
+$stmtLivro->close();
 if (!$livro) {
-    exit("Livro não encontrado.");
+    http_response_code(404);
+    exit('Livro não encontrado.');
 }
+$total = (float) $livro['preco'];
+$status = 'PENDENTE';
+$statusPagamento = 'PENDENTE';
 
+try {
+    // É importante que compras e enderecos_pedidos utilizem InnoDB.
+    // Se o endereço falhar, a compra também deve ser desfeita.
+    $mysqli->begin_transaction();
 
-$total =
-    (float) $livro["preco"];
-
-
-// ========================================
-// CRIA A COMPRA
-// ========================================
-
-$status =
-    "PENDENTE";
-
-$statusPagamento =
-    "PENDENTE";
-
-
-$stmtCompra = $mysqli->prepare(
-    "INSERT INTO compras
-    (
-        id_user,
-        id_livro,
-        data_compra,
-        total,
-        status,
-        status_pagamento
-    )
-
-    VALUES
-    (
-        ?,
-        ?,
-        CURDATE(),
-        ?,
-        ?,
-        ?
-    )"
-);
-
-
-$stmtCompra->bind_param(
-    "iidss",
-    $idUsuario,
-    $idLivro,
-    $total,
-    $status,
-    $statusPagamento
-);
-
-
-if (!$stmtCompra->execute()) {
-
-    exit(
-        "Erro ao registrar a compra: "
-        . $stmtCompra->error
+    $stmtCompra = $mysqli->prepare(
+        'INSERT INTO compras
+         (id_user, id_livro, data_compra, total, status, status_pagamento)
+         VALUES (?, ?, CURDATE(), ?, ?, ?)'
     );
-}
+    $stmtCompra->bind_param('iidss', $idUsuario, $idLivro, $total, $status, $statusPagamento);
+    if (!$stmtCompra->execute()) {
+        throw new RuntimeException('Não foi possível registrar a compra.');
+    }
+    $idCompra = (int) $mysqli->insert_id;
+    $stmtCompra->close();
+    if ($idCompra < 1) {
+        throw new RuntimeException('Não foi possível identificar a compra.');
+    }
 
-
-// ========================================
-// PEGA O ID DA COMPRA
-// ========================================
-
-$idCompra =
-    $stmtCompra->insert_id;
-
-
-if (!$idCompra) {
-    exit(
-        "Não foi possível obter o ID da compra."
+    // Uma fotografia do endereço informado nesta compra. Compras futuras podem
+    // usar outro endereço sem modificar os pedidos anteriores.
+    $stmtEndereco = $mysqli->prepare(
+        'INSERT INTO enderecos_pedidos
+         (id_compra, nome, telefone, cep, rua, numero, complemento, bairro, cidade, estado)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
+    $stmtEndereco->bind_param(
+        'isssssssss',
+        $idCompra, $nome, $telefone, $cep, $rua, $numero,
+        $complemento, $bairro, $cidade, $estado
+    );
+    if (!$stmtEndereco->execute()) {
+        throw new RuntimeException('Não foi possível salvar o endereço da compra.');
+    }
+    $stmtEndereco->close();
+
+    $mysqli->commit();
+} catch (Throwable $erro) {
+    try { $mysqli->rollback(); } catch (Throwable $ignorado) {}
+    error_log('Falha ao registrar compra e endereço: ' . $erro->getMessage());
+    http_response_code(500);
+    exit('Não foi possível registrar o pedido. Confira a configuração do banco e tente novamente.');
 }
 
-
-// ========================================
-// GUARDA CPF TEMPORARIAMENTE
-// ========================================
-
-$_SESSION["cpf_pagamento"] =
-    $cpf;
-
-
-// ========================================
-// VAI PARA O PAGAMENTO
-// ========================================
-
-header(
-    "Location: ../../Backend/criarPagamento.php?id="
-    . urlencode($idCompra)
-);
-
+// CPF apenas temporário; não o gravamos na nova tabela de endereços.
+$_SESSION['cpf_pagamento'] = $cpf;
+header('Location: ../../Backend/criarPagamento.php?id=' . urlencode((string) $idCompra), true, 303);
 exit;
-

@@ -85,6 +85,7 @@ $destaques = $stmtDestaques->get_result();
             <img
                 src="isotipoPreto.png"
                 alt="Editora Brico"
+                draggable="false"
             >
 
             <div class="logo-header-text">
@@ -108,7 +109,7 @@ $destaques = $stmtDestaques->get_result();
         <a href="#contato">
             contato
         </a>
-        
+
         <a href="Frontend/pedidos/meusPedidos.php">
             Meus pedidos
         </a>
@@ -171,6 +172,7 @@ $destaques = $stmtDestaques->get_result();
             <img
                 src="./Frontend/imgs/imgIntro.png"
                 alt="Editora Brico"
+                draggable="false"
             >
 
         </div>
@@ -183,6 +185,7 @@ $destaques = $stmtDestaques->get_result();
                 <img
                     src="logoBranco.png"
                     alt=""
+                    draggable="false"
                 >
 
             </div>
@@ -282,6 +285,7 @@ $destaques = $stmtDestaques->get_result();
                     <img
                         src="./Backend/capa.php?id=<?= $livro["id"] ?>"
                         alt="<?= htmlspecialchars($livro["titulo"]) ?>"
+                        draggable="false"
                     >
 
                     <div class="tooltip-livro">
@@ -345,6 +349,7 @@ $destaques = $stmtDestaques->get_result();
                     <img
                         src="./Backend/capa.php?id=<?= $livro["id"] ?>"
                         alt="Capa de <?= htmlspecialchars($livro["titulo"]) ?>"
+                        draggable="false"
                     >
 
                 </div>
@@ -499,6 +504,7 @@ $destaques = $stmtDestaques->get_result();
             <img
                 src="logoBranco.png"
                 alt=""
+                draggable="false"
             >
 
         </div>

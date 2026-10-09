@@ -114,6 +114,7 @@ if (!$livro) {
             <img
                 src="../../isotipoPreto.png"
                 alt="Editora Brico"
+                draggable="false"
             >
 
             <div class="logo-header-text">
@@ -143,6 +144,10 @@ if (!$livro) {
 
         <a href="#contato">
             contato
+        </a>
+
+        <a href="Frontend/pedidos/meusPedidos.php">
+            Meus pedidos
         </a>
 
     </nav>
@@ -208,6 +213,7 @@ if (!$livro) {
                     id="capaLivro"
                     src="../../Backend/capa.php?id=<?= $livro["id"] ?>"
                     alt="Capa de <?= htmlspecialchars($livro["titulo"]) ?>"
+                    draggable="false"
                 >
 
             </div>
@@ -445,6 +451,7 @@ if (!$livro) {
             <img
                 src="../../isotipoBranco.png"
                 alt=""
+                draggable="false"
             >
 
             <div>

@@ -135,7 +135,7 @@ try {
     $offset = ($pagina - 1) * $porPagina;
 
     $sql = "SELECT c.id, c.id_livro, c.data_compra, c.total, c.status_pagamento,
-                   c.status AS status_entrega, c.id_pagamento_mp,
+                   c.status AS status_entrega, c.id_pagamento_mp, c.codigo_rastreio, c.enviado_em, c.entregue_em,
                    l.titulo, l.autor
             FROM compras c
             LEFT JOIN livro l ON l.id = c.id_livro
@@ -180,16 +180,33 @@ $nomesFiltros = [
     <script src="meusPedidos.js" defer></script>
 </head>
 <body>
-    <header class="cabecalho">
-        <div class="cabecalho-interno">
-            <a class="marca" href="../../index.php" aria-label="Editora Brico — ir para a loja">
-                <span class="marca-simbolo" aria-hidden="true">B<span>.</span></span>
-                <span class="marca-nome">EDITORA<br>BRICO</span>
+    <header class="header">
+        <div class="logo-header">
+            <a href="../../index.php">
+                <img src="../../isotipoPreto.png" alt="Editora Brico" draggable="false">
+                <div class="logo-header-text">
+                    <strong>bricô.</strong>
+                    <span>editora</span>
+                </div>
             </a>
-            <nav class="navegacao" aria-label="Navegação principal">
-                <a href="../../index.php" class="nav-loja">Loja</a>
-                <a href="meusPedidos.php" class="nav-atual" aria-current="page">Meus pedidos</a>
-            </nav>
+        </div>
+
+        <nav class="menu-principal" aria-label="Navegação principal">
+            <a href="../../index.php#livros">livros</a>
+            <a href="../sobrenos/sobreNos.php">sobre</a>
+            <a href="../../index.php#contato">contato</a>
+            <a href="meusPedidos.php" aria-current="page">Meus pedidos</a>
+        </nav>
+
+        <div class="header-direita">
+            <?php if (!isset($_SESSION["id"])): ?>
+                <a href="../login/login.php" class="login-header">entrar</a>
+            <?php else: ?>
+                <span class="login-header">olá, <?= escapar($_SESSION["email"] ?? "leitor") ?></span>
+                <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+                    <a href="../admin/admin.php" class="login-header">painel</a>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </header>
 
@@ -236,12 +253,6 @@ $nomesFiltros = [
                             <time class="pedido-data" datetime="<?= escapar($pedido['data_compra']) ?>"><?= escapar(formatarData($pedido['data_compra'])) ?></time>
                         </div>
                         <div class="pedido-corpo">
-                            <div class="capa-moldura" aria-hidden="true">
-                                <?php if (!empty($pedido['titulo'])): ?>
-                                    <img src="../../capa.php?id=<?= rawurlencode((string) $pedido['id_livro']) ?>" alt="" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('sem-capa')">
-                                <?php endif; ?>
-                                <span class="capa-placeholder">B<span>.</span></span>
-                            </div>
                             <div class="pedido-descricao">
                                 <span class="detalhe-superior">LIVRO ADQUIRIDO</span>
                                 <h3><?= escapar($pedido['titulo'] ?: 'Livro indisponível no catálogo') ?></h3>
@@ -250,7 +261,7 @@ $nomesFiltros = [
                             </div>
                             <div class="pedido-total"><span class="detalhe-superior">TOTAL PAGO / A PAGAR</span><strong><?= escapar(formatarMoeda($pedido['total'])) ?></strong><span class="pagamento-forma">Pagamento via Mercado Pago</span></div>
                         </div>
-                        <details class="pedido-detalhes"><summary>Detalhes do pedido <span aria-hidden="true" class="seta-detalhes">↗</span></summary><div class="detalhes-grade"><div><span class="detalhe-superior">PAGAMENTO</span><strong><?= escapar($rotuloPg) ?></strong><p><?= escapar($detalhePg) ?></p></div><div><span class="detalhe-superior">ANDAMENTO DO PEDIDO</span><strong><?= escapar($rotuloEntrega) ?></strong><p><?= escapar($detalheEntrega) ?></p></div></div></details>
+                        <details class="pedido-detalhes"><summary>Detalhes do pedido <span aria-hidden="true" class="seta-detalhes">↗</span></summary><div class="detalhes-grade"><div><span class="detalhe-superior">PAGAMENTO</span><strong><?= escapar($rotuloPg) ?></strong><p><?= escapar($detalhePg) ?></p></div><div><span class="detalhe-superior">ANDAMENTO DO PEDIDO</span><strong><?= escapar($rotuloEntrega) ?></strong><p><?= escapar($detalheEntrega) ?></p></div><?php if (!empty($pedido['codigo_rastreio'])): ?><div class="rastreio-cliente"><span class="detalhe-superior">CÓDIGO DE RASTREIO</span><strong><?= escapar($pedido['codigo_rastreio']) ?></strong><p>Use este código no site da transportadora responsável pela entrega.</p><?php if ($pedido['enviado_em']): ?><p>Enviado em: <?= escapar(formatarData($pedido['enviado_em'])) ?></p><?php endif; ?><?php if ($pedido['entregue_em']): ?><p>Entregue em: <?= escapar(formatarData($pedido['entregue_em'])) ?></p><?php endif; ?></div><?php endif; ?></div></details>
                     </article>
                     <?php endforeach; ?>
                 </div>

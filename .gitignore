@@ -1,5 +1,6 @@
 # Credenciais e configurações locais
 Backend/config.php
+Backend/configEmail.php
 
 # Dependências do Composer
 /vendor/

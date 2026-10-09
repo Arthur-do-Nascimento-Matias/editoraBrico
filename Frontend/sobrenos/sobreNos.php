@@ -50,6 +50,7 @@ session_start();
             <img
                 src="../../isotipoPreto.png"
                 alt="Editora Brico"
+                draggable="false"
             >
 
             <div class="logo-header-text">
@@ -76,6 +77,9 @@ session_start();
             contato
         </a>
 
+        <a href="Frontend/pedidos/meusPedidos.php">
+            Meus pedidos
+        </a>
     </nav>
 
 
@@ -214,6 +218,7 @@ session_start();
         <img
             src="../../logoBranco.png"
             alt="bricô. editora"
+            draggable="false"
         >
 
     </div>
