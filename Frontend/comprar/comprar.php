@@ -161,7 +161,7 @@ if (!$livro) {
             contato
         </a>
 
-        <a href="Frontend/pedidos/meusPedidos.php">
+        <a href="../pedidos/meusPedidos.php">
             Meus pedidos
         </a>
 
