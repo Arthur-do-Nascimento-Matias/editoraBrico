@@ -94,6 +94,21 @@ if (!$livro) {
         href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
         rel="stylesheet"
     >
+    
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconPreto.png"
+        media="(prefers-color-scheme: light)"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconBranco.png"
+        media="(prefers-color-scheme: dark)"
+    >
+
 
 </head>
 
@@ -339,7 +354,7 @@ if (!$livro) {
                     </span>
 
                     <strong>
-                        seguro
+                        Pix
                     </strong>
 
                 </div>
@@ -353,6 +368,13 @@ if (!$livro) {
 
                     <strong>
                         para todo o Brasil
+                    </strong>
+
+                </div>
+                <div>
+
+                    <strong class="arrependimento">
+                        Em caso de arrependimento a compra poderá ser cancelada pelo site se o pedido ainda estiver em preparação. Caso contrário entre em contato com a editora.
                     </strong>
 
                 </div>

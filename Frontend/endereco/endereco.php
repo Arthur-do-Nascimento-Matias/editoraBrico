@@ -30,6 +30,21 @@ unset($_SESSION['cotacao_frete']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dados para entrega — Editora Brico</title>
     <link rel="stylesheet" href="endereco.css">
+    
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconPreto.png"
+        media="(prefers-color-scheme: light)"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconBranco.png"
+        media="(prefers-color-scheme: dark)"
+    >
+
     <style>
       /* Este bloco precisa se sobrepor aos estilos genéricos de endereco.css,
          principalmente às regras dos inputs normais do formulário. */
@@ -135,6 +150,14 @@ unset($_SESSION['cotacao_frete']);
       <div class="resumo-linha resumo-total"><span>Total no Pix</span><strong id="valorTotal">—</strong></div>
       <p class="frete-msg" id="mensagemFrete" role="status"></p>
    </section>
+
+  <strong>
+    Em caso de arrependimento a compra poderá ser cancelada pelo site se o pedido ainda estiver em preparação. Caso contrário entre em contato com a editora.
+  </strong>
+  <br><br>
+  <strong>
+    Pagamento exclusivamente por Pix.
+  </strong>
 
    <button id="avancarCheckout" type="submit" disabled>Avançar para pagamento</button>
   </form>

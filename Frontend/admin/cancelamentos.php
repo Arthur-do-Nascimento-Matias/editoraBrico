@@ -38,6 +38,21 @@ try {
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cancelamentos — Editora Brico</title>
 <link rel="stylesheet" href="compras.css"><link rel="stylesheet" href="cancelamentos.css">
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconPreto.png"
+        media="(prefers-color-scheme: light)"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconBranco.png"
+        media="(prefers-color-scheme: dark)"
+    >
+
 </head><body>
 <main class="pagina">
     <p class="voltar"><a href="compras.php">← Voltar para gerenciar compras</a></p>

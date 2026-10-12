@@ -1208,6 +1208,20 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
     >
 
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconPreto.png"
+        media="(prefers-color-scheme: light)"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconBranco.png"
+        media="(prefers-color-scheme: dark)"
+    >
+
     <title>Login</title>
 
 </head>
