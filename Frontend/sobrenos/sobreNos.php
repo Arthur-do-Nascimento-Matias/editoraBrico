@@ -1,5 +1,20 @@
 <?php
 session_start();
+
+function mascararEmail(string $email): string
+{
+    $partes = explode('@', trim($email), 2);
+    if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
+        return '***';
+    }
+    [$nome, $dominio] = $partes;
+    $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
+    if (!$caracteres) return '***';
+    // Mostra até quatro letras, preservando ao menos metade do nome oculta.
+    $visiveis = min(4, (int) floor(count($caracteres) / 2));
+    return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -91,32 +106,24 @@ session_start();
             contato
         </a>
 
-        <a href="Frontend/pedidos/meusPedidos.php">
+        <a href="../pedidos/meusPedidos.php">
             Meus pedidos
         </a>
     </nav>
 
 
-    <div class="header-direita">
-
-        <?php if (!isset($_SESSION["id"])): ?>
-
-            <a
-                href="../login/login.php"
-                class="login-header"
-            >
-                entrar
-            </a>
-
-        <?php else: ?>
-
+   <div class="header-direita">
+            <?php if (!isset($_SESSION["id"])): ?>
+                <a href="../login/login.php" class="login-header">entrar</a>
+            <?php else: ?>
             <span class="login-header">
-                olá, <?= htmlspecialchars($_SESSION["email"]) ?>
+                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
             </span>
-
-        <?php endif; ?>
-
-    </div>
+                <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+                    <a href="../admin/admin.php" class="login-header">painel</a>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
 
 </header>
 

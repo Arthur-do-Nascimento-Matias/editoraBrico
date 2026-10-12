@@ -1,6 +1,20 @@
 <?php
 session_start();
 
+function mascararEmail(string $email): string
+{
+    $partes = explode('@', trim($email), 2);
+    if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
+        return '***';
+    }
+    [$nome, $dominio] = $partes;
+    $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
+    if (!$caracteres) return '***';
+    // Mostra até quatro letras, preservando ao menos metade do nome oculta.
+    $visiveis = min(4, (int) floor(count($caracteres) / 2));
+    return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
+}
+
 if (empty($_SESSION['id'])) {
     header('Location: ../login/login.php');
     exit;
@@ -226,7 +240,9 @@ $nomesFiltros = [
             <?php if (!isset($_SESSION["id"])): ?>
                 <a href="../login/login.php" class="login-header">entrar</a>
             <?php else: ?>
-                <span class="login-header">olá, <?= escapar($_SESSION["email"] ?? "leitor") ?></span>
+            <span class="login-header">
+                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+            </span>
                 <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
                     <a href="../admin/admin.php" class="login-header">painel</a>
                 <?php endif; ?>
