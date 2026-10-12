@@ -1,0 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+textarea {font:inherit; width:100%; min-height:100px; padding:12px; border:1px solid #cbbbae; background:#fff; border-radius:3px; resize:vertical}
+.botao.secundario {background:#504b4a}.botao.secundario:hover {background:#2c2929}
+.motivo {white-space:normal; background:#faf1e8; padding:16px; border-left:3px solid var(--laranja); margin:0 0 15px; overflow-wrap:anywhere; line-height:1.5}
+.operacoes .form-status+.form-status {margin-top:20px;border-top:1px solid var(--linha);padding-top:20px}

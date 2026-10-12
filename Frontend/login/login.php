@@ -282,9 +282,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 "Preencha sua senha.";
 
-        } elseif (strlen($senha) < 6) {
+        } elseif (strlen($senha) < 8) {
 
-        $mensagemLogin = "A senha deve ter pelo menos 6 caracteres.";
+        $mensagemLogin = "A senha deve ter pelo menos 8 caracteres.";
 
         } else {
 
@@ -444,12 +444,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 "Email inválido.";
 
-        } elseif ($senha1 !== $senha2) {
-
+        } elseif (strlen($senha1) < 8) {
             $mensagemCadastro =
+                "A senha deve ter pelo menos 8 caracteres.";
 
-                "As senhas são diferentes.";
+        } elseif (strlen($senha1) > 72) {
+            $mensagemCadastro =
+                "A senha deve ter no máximo 72 caracteres.";
 
+        } elseif ($senha1 !== $senha2) {
+            $mensagemCadastro =
+        "As senhas são diferentes.";
         } else {
 
             /*
@@ -1172,6 +1177,11 @@ if (
 
 }
 
+if (($_GET["senha"] ?? "") === "alterada") {
+    $mensagemLogin =
+        "Sua senha foi alterada! Faça login com a nova senha.";
+}
+
 ?>
 
 <!doctype html>
@@ -1680,6 +1690,12 @@ if (
 
                 </div>
 
+                <div class="esqueceu-senha">
+                    <a href="recuperarSenha.php">
+                        Esqueceu sua senha?
+                    </a>
+                </div>
+
                 <!-- BOTÃO -->
 
                 <button
@@ -1762,68 +1778,63 @@ const senhaCadastro2 =
 
 function atualizarRequired() {
 
-    const emVerificacao = document.querySelector('#codigo') !== null;
-    const loginAtivo = !emVerificacao && !login.classList.contains('none');
-    const cadastroAtivo = !emVerificacao && !loginAtivo;
+    const loginAtivo =
+        !login.classList.contains("none");
 
-    /*
+    const cadastroAtivo =
+        !cadastro.classList.contains("none");
 
-*    ================================*
+    // Habilita somente os campos da tela ativa
+    function configurarCampos(campos, ativo) {
+        campos.forEach(campo => {
+            if (!campo) return;
 
-*    LOGIN*
-
-*    ================================*
-*/
-    if (emailLogin) {
-
-        emailLogin.required =
-
-            loginAtivo;
-
+            campo.required = ativo;
+            campo.disabled = !ativo;
+        });
     }
 
-    if (senhaLogin) {
+    // LOGIN
+    configurarCampos(
+        [emailLogin, senhaLogin],
+        loginAtivo
+    );
 
-        senhaLogin.required =
+    // CADASTRO
+    configurarCampos(
+        [
+            emailCadastro,
+            senhaCadastro,
+            senhaCadastro2
+        ],
+        cadastroAtivo
+    );
 
-            loginAtivo;
+    // Desativa os botões de envio da tela oculta
+    login.querySelectorAll('button[type="submit"]')
+        .forEach(botao => {
+            botao.disabled = !loginAtivo;
+        });
 
-    }
-
-    /*
-
-*    ================================*
-
-*    CADASTRO*
-
-*    ================================*
-*/
-    if (emailCadastro) {
-
-        emailCadastro.required =
-
-            cadastroAtivo;
-
-    }
-
-    if (senhaCadastro) {
-
-        senhaCadastro.required =
-
-            cadastroAtivo;
-
-    }
-
-    if (senhaCadastro2) {
-
-        senhaCadastro2.required =
-
-            cadastroAtivo;
-
-    }
-
+    cadastro.querySelectorAll('button[type="submit"]')
+        .forEach(botao => {
+            botao.disabled = !cadastroAtivo;
+        });
 }
 
+const observador = new MutationObserver(() => {
+    atualizarRequired();
+});
+
+observador.observe(login, {
+    attributes: true,
+    attributeFilter: ["class"]
+});
+
+observador.observe(cadastro, {
+    attributes: true,
+    attributeFilter: ["class"]
+});
 /*
 
 *=================================*

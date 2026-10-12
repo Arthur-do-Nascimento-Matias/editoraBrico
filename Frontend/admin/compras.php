@@ -192,6 +192,7 @@ try {
     $sql = "SELECT c.id, c.data_compra, c.total, c.status_pagamento,
 
                    c.status AS status_entrega, c.codigo_rastreio,
+                   sc.status AS cancelamento_status,
 
                    c.enviado_em, c.entregue_em,
 
@@ -224,6 +225,7 @@ try {
             LEFT JOIN enderecos_pedidos ep ON ep.id_compra = c.id
 
             LEFT JOIN livro l ON l.id = c.id_livro
+            LEFT JOIN solicitacoes_cancelamento sc ON sc.id_compra = c.id
 
             LEFT JOIN notificacoes_pedidos ne ON ne.id_compra = c.id AND ne.tipo = 'ENVIO'
 
@@ -319,7 +321,8 @@ try {
 
     <main class="pagina">
 
-        <div class="voltar"><a href="admin.php">← voltar ao painel administrativo</a></div>
+        <div class="voltar"><a href="admin.php">← voltar ao painel administrativo</a>
+          &nbsp; · &nbsp; <a href="cancelamentos.php" style="font-weight:900">Ver solicitações de cancelamento →</a></div>
 
         <section class="intro">
 
@@ -400,6 +403,7 @@ try {
                 $entrega = strtoupper(trim((string) $pedido['status_entrega']));
 
                 $pago = $pagamento === 'APROVADO';
+                $bloqueadoCancelamento = in_array($pedido['cancelamento_status'] ?? '', ['SOLICITADO','PROCESSANDO','REEMBOLSADO'], true);
 
                 $emAberto = in_array($entrega, ['CATALOGADO','EM_PREPARACAO'], true);
 
@@ -489,7 +493,9 @@ try {
 
                             <span class="subtitulo">GERENCIAR ENTREGA</span>
 
-                            <?php if (!$pago): ?>
+                            <?php if ($bloqueadoCancelamento): ?>
+                                <p class="aviso">Pedido bloqueado: solicitação de cancelamento em análise ou reembolso. <a href="cancelamentos.php"><strong>Analisar solicitação →</strong></a></p>
+                            <?php elseif (!$pago): ?>
 
                                 <p class="aviso">Aguarde a aprovação do pagamento antes de enviar o pedido.</p>
 

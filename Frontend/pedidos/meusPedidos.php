@@ -54,6 +54,8 @@ function dadosEntrega($status): array
         case 'ENVIADO':
         case 'DESPACHADO':
             return ['Enviado', 'enviado', 'O envio foi registrado.'];
+        case 'CANCELADO':
+            return ['Cancelado após reembolso', 'neutro', 'Pedido cancelado e pagamento estornado.'];
         case 'ENTREGUE':
             return ['Entregue', 'entregue', 'O pedido foi marcado como entregue.'];
         default:
@@ -83,6 +85,10 @@ function urlFiltro(string $filtro, int $pagina = 1): string
     return '?filtro=' . rawurlencode($filtro) . '&pagina=' . $pagina;
 }
 
+if (empty($_SESSION['csrf_cancelamento'])) $_SESSION['csrf_cancelamento'] = bin2hex(random_bytes(32));
+$csrfCancelamento = $_SESSION['csrf_cancelamento'];
+$flashCancelamento = $_SESSION['flash_cancelamento'] ?? null;
+unset($_SESSION['flash_cancelamento']);
 $idUsuario = (int) $_SESSION['id'];
 $filtro = $_GET['filtro'] ?? 'todos';
 if (!is_string($filtro) || !in_array($filtro, ['todos', 'pendentes', 'aprovados', 'outros'], true)) {
@@ -136,9 +142,12 @@ try {
 
     $sql = "SELECT c.id, c.id_livro, c.data_compra, c.total, c.status_pagamento,
                    c.status AS status_entrega, c.id_pagamento_mp, c.codigo_rastreio, c.enviado_em, c.entregue_em,
-                   l.titulo, l.autor
+                   l.titulo, l.autor,
+                   sc.status AS status_cancelamento, sc.motivo AS motivo_cancelamento,
+                   sc.admin_observacao AS justificativa_recusa
             FROM compras c
             LEFT JOIN livro l ON l.id = c.id_livro
+            LEFT JOIN solicitacoes_cancelamento sc ON sc.id_compra = c.id
             WHERE c.id_user = ?{$condicao}
             ORDER BY c.data_compra DESC, c.id DESC
             LIMIT ? OFFSET ?";
@@ -228,6 +237,9 @@ $nomesFiltros = [
             <div class="resumo-item"><span class="resumo-label">AGUARDANDO</span><strong><?= escapar($contadores['pendentes']) ?></strong><span class="resumo-legenda">confirmação de pagamento</span></div>
         </section>
 
+        <?php if ($flashCancelamento): ?>
+            <div class="flash-cancelamento" role="status"><?= escapar($flashCancelamento['mensagem']) ?></div>
+        <?php endif; ?>
         <section class="historico" aria-labelledby="titulo-historico">
             <div class="historico-cabecalho"><div><span class="sobretitulo">SEU ACERVO</span><h2 id="titulo-historico">Histórico de compras</h2></div><span class="atualizacao" id="mensagem-atualizacao" role="status" aria-live="polite">Status atualizado automaticamente</span></div>
 
@@ -261,6 +273,35 @@ $nomesFiltros = [
                             </div>
                             <div class="pedido-total"><span class="detalhe-superior">TOTAL PAGO / A PAGAR</span><strong><?= escapar(formatarMoeda($pedido['total'])) ?></strong><span class="pagamento-forma">Pagamento via Mercado Pago</span></div>
                         </div>
+                        <?php
+                            $statusCancelamento = (string)($pedido['status_cancelamento'] ?? '');
+                            $podeSolicitar = normalizarStatus($pedido['status_pagamento']) === 'APROVADO'
+                                && in_array(normalizarStatus($pedido['status_entrega']), ['CATALOGADO','EM_PREPARACAO'], true)
+                                && $statusCancelamento === '';
+                        ?>
+                        <?php if ($podeSolicitar): ?>
+                            <details class="pedido-cancelamento">
+                                <summary>Solicitar cancelamento e reembolso</summary>
+                                <p>Você pode solicitar antes do envio. A equipe analisará o pedido e, se aprovado, reembolsará pelo Mercado Pago.</p>
+                                <form method="post" action="solicitarCancelamento.php" onsubmit="return confirm('Enviar pedido de cancelamento para análise?');">
+                                    <input type="hidden" name="csrf_cancelamento" value="<?= escapar($csrfCancelamento) ?>">
+                                    <input type="hidden" name="id_compra" value="<?= (int)$pedido['id'] ?>">
+                                    <label for="motivo-cancelamento-<?= (int)$pedido['id'] ?>">Motivo do cancelamento</label>
+                                    <textarea id="motivo-cancelamento-<?= (int)$pedido['id'] ?>" name="motivo" minlength="10" maxlength="600" rows="3" required placeholder="Conte por que deseja cancelar..."></textarea>
+                                    <button type="submit">Enviar solicitação</button>
+                                </form>
+                            </details>
+                        <?php elseif ($statusCancelamento !== ''): ?>
+                            <div class="pedido-cancelamento-estado" role="status">
+                                <strong>Cancelamento: <?= escapar([
+                                    'SOLICITADO' => 'Aguardando aprovação', 'PROCESSANDO' => 'Reembolso em processamento',
+                                    'REEMBOLSADO' => 'Reembolso confirmado', 'RECUSADO' => 'Solicitação recusada'
+                                ][$statusCancelamento] ?? $statusCancelamento) ?></strong>
+                                <?php if ($statusCancelamento === 'RECUSADO' && $pedido['justificativa_recusa']): ?>
+                                    <p>Justificativa: <?= escapar($pedido['justificativa_recusa']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
                         <?php if (normalizarStatus($pedido['status_pagamento']) === 'APROVADO'): ?>
                             <a class="botao-comprovante" href="comprovante.php?id=<?= (int) $pedido['id'] ?>" target="_blank" rel="noopener noreferrer">Ver comprovante da compra ↗</a>
                         <?php endif; ?>

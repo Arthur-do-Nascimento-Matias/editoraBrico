@@ -135,6 +135,17 @@ body {
    LOGIN / CADASTRO
 ========================================================= */
 
+.esqueceu-senha {
+    text-align: right;
+    margin: 8px 0 16px;
+}
+
+.esqueceu-senha a {
+    font-size: 0.9rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .container .formularios .cadastrar,
 .container .formularios .login {
     width: 100%;

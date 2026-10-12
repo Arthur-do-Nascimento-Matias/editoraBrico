@@ -94,6 +94,17 @@ try {
     if (!$compra) {
         throw new DomainException('Compra não encontrada.');
     }
+    $stmtCancelamento = $mysqli->prepare(
+        "SELECT status FROM solicitacoes_cancelamento
+         WHERE id_compra = ? LIMIT 1 FOR UPDATE"
+    );
+    $stmtCancelamento->bind_param('i', $idCompra);
+    $stmtCancelamento->execute();
+    $pedidoCancelamento = $stmtCancelamento->get_result()->fetch_assoc();
+    $stmtCancelamento->close();
+    if ($pedidoCancelamento && in_array($pedidoCancelamento['status'], ['SOLICITADO', 'PROCESSANDO', 'REEMBOLSADO'], true)) {
+        throw new DomainException('Pedido bloqueado por solicitação de cancelamento ou reembolso.');
+    }
     if (strtoupper(trim((string) $compra['status_pagamento'])) !== 'APROVADO') {
         throw new DomainException('A entrega só pode ser gerenciada após a aprovação do pagamento.');
     }

@@ -219,6 +219,26 @@ if (!is_array($pagamento)) {
 }
 
 $statusPagamentoMP = strtolower((string) ($pagamento["status"] ?? ""));
+// A Order pode estar refunded antes do campo da transação refletir essa mudança.
+// Confirmação de processamento: evita declarar estorno quando ainda está pendente.
+$refundsOrder = $order['transactions']['refunds'] ?? [];
+$refundsProcessados = is_array($refundsOrder) && count($refundsOrder) > 0;
+$totalReembolsado = 0;
+foreach ($refundsOrder as $r) {
+    if (!is_array($r) || strtolower((string)($r['status'] ?? '')) !== 'processed') {
+        $refundsProcessados = false;
+        break;
+    }
+    $totalReembolsado += (int)round((float)($r['amount'] ?? 0) * 100);
+}
+$valorPago = (int)round((float)($order['total_paid_amount'] ?? $order['total_amount'] ?? 0) * 100);
+if ($refundsProcessados && $valorPago > 0 && $totalReembolsado >= $valorPago && strtolower((string)($order['status'] ?? '')) === 'refunded') {
+    $statusPagamentoMP = 'refunded';
+} elseif (strtolower((string)($order['status'] ?? '')) === 'refunded') {
+    // Evita que um webhook de reembolso ainda em processamento seja tratado como aprovação.
+    http_response_code(200);
+    exit('Reembolso aguardando processamento.');
+}
 $statusDetalheMP = strtolower((string) ($pagamento["status_detail"] ?? ""));
 $idPagamento = $pagamento["id"] ?? null;
 
@@ -243,11 +263,6 @@ switch ($statusPagamentoMP) {
 
     case "rejected":
         $novoStatusPagamento = "REJEITADO";
-        $novoStatusEntrega = "PENDENTE";
-        break;
-
-    case "expired":
-        $novoStatusPagamento = "EXPIRADO";
         $novoStatusEntrega = "PENDENTE";
         break;
 
@@ -276,54 +291,54 @@ switch ($statusPagamentoMP) {
 /**
  * 16. ATUALIZAR A COMPRA NO BANCO
  */
-$stmt = $mysqli->prepare(
-    "UPDATE compras
-     SET status_pagamento = CASE
-           WHEN ? = 'PENDENTE' AND status_pagamento IN
-                ('APROVADO', 'EXPIRADO', 'CANCELADO', 'REJEITADO', 'ESTORNADO')
-                THEN status_pagamento
-           WHEN status_pagamento = 'EXPIRADO' AND ? = 'CANCELADO'
-                THEN status_pagamento
-           ELSE ? END,
-         status = CASE
-           WHEN status IN ('EM_PREPARACAO', 'ENVIADO', 'ENTREGUE') THEN status
-           WHEN status = 'CATALOGADO' AND ? <> 'APROVADO' THEN status
-           ELSE ? END,
-         id_pagamento_mp = ?,
-         id_order_mp = COALESCE(id_order_mp, ?)
-     WHERE id = ? AND (id_order_mp IS NULL OR id_order_mp = ?)
-     LIMIT 1"
-);
-
-if (!$stmt) {
-    error_log("Erro ao preparar UPDATE da compra " . $idCompra . ": " . $mysqli->error);
-    http_response_code(500);
-    exit("Erro ao preparar atualização da compra.");
-}
-
-$idPagamentoString = (string) ($idPagamento ?? $idOrder);
-$stmt->bind_param(
-    "sssssssis",
-    $novoStatusPagamento,
-    $novoStatusPagamento,
-    $novoStatusPagamento,
-    $novoStatusPagamento,
-    $novoStatusEntrega,
-    $idPagamentoString,
-    $idOrder,
-    $idCompra,
-    $idOrder
-);
-
-if (!$stmt->execute()) {
-    error_log("Erro ao atualizar compra " . $idCompra . ": " . $stmt->error);
+// Nunca substituir um ID de Order pelo ID da transação do pagamento.
+// Também não aceitar eventos de outra Order na mesma compra.
+try {
+    $mysqli->begin_transaction();
+    $stmt = $mysqli->prepare(
+        "UPDATE compras
+         SET status_pagamento = CASE
+               WHEN UPPER(TRIM(status_pagamento)) = 'ESTORNADO' THEN status_pagamento
+               WHEN UPPER(TRIM(status_pagamento)) = 'APROVADO' AND ? = 'PENDENTE' THEN status_pagamento
+               ELSE ? END,
+             status = CASE
+               WHEN ? = 'ESTORNADO' AND status IN ('CATALOGADO','EM_PREPARACAO','PENDENTE','CANCELADO') THEN 'CANCELADO'
+               WHEN status IN ('EM_PREPARACAO','ENVIADO','ENTREGUE','CANCELADO') THEN status
+               WHEN status = 'CATALOGADO' AND ? = 'PENDENTE' THEN status
+               ELSE ? END,
+             id_order_mp = ?,
+             id_pagamento_mp = ?
+         WHERE id = ?
+           AND (id_order_mp IS NULL OR id_order_mp = '' OR id_order_mp = ?)
+         LIMIT 1"
+    );
+    $stmt->bind_param('sssssssis',
+        $novoStatusPagamento, $novoStatusPagamento,
+        $novoStatusPagamento, $novoStatusPagamento, $novoStatusEntrega,
+        $idOrder, $idOrder, $idCompra, $idOrder
+    );
+    $stmt->execute();
+    $linhasAlteradas = $stmt->affected_rows;
     $stmt->close();
+    if ($novoStatusPagamento === 'ESTORNADO') {
+        $stmt = $mysqli->prepare(
+            "UPDATE solicitacoes_cancelamento
+             SET status='REEMBOLSADO', reembolsado_em=COALESCE(reembolsado_em,NOW()), ultimo_erro=NULL
+             WHERE id_compra=? AND status='PROCESSANDO'
+               AND EXISTS (SELECT 1 FROM compras c WHERE c.id=? AND c.id_order_mp=?)"
+        );
+        $stmt->bind_param('iis', $idCompra, $idCompra, $idOrder);
+        $stmt->execute();
+        $stmt->close();
+    }
+    $mysqli->commit();
+} catch (Throwable $ex) {
+    try { $mysqli->rollback(); } catch (Throwable $ignored) {}
+    error_log('Webhook Mercado Pago UPDATE: ' . $ex->getMessage());
     http_response_code(500);
-    exit("Erro ao atualizar compra.");
+    exit('Erro ao atualizar compra.');
 }
-
-$linhasAlteradas = $stmt->affected_rows;
-$stmt->close();
+$idPagamentoString = $idOrder;
 
 /**
  * 17. REGISTRAR LOG

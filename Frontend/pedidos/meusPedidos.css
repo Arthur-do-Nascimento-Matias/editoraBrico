@@ -48,3 +48,15 @@ a.login-header:hover { text-decoration: underline; }
 /* Acesso ao comprovante de compra (somente pagamentos aprovados) */
 .botao-comprovante { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px 0; padding: 10px 15px; border: 1px solid #68002f; color: #68002f; border-radius: 7px; text-decoration: none; font-size: 13px; font-weight: 800; transition: background .2s, color .2s; }
 .botao-comprovante:hover, .botao-comprovante:focus-visible { background: #68002f; color: #fffdf8; }
+
+/* Cancelamento: integração com aprovação de administrador */
+.flash-cancelamento{margin:25px 0 0;padding:16px 20px;border-left:4px solid #68002f;background:#fff1ce;font-weight:700;font-size:13px}
+.pedido-cancelamento{margin:0 0 20px;border:1px solid #e0bac9;border-radius:5px;padding:16px 18px;background:#fff8fa}
+.pedido-cancelamento summary{font-size:13px;font-weight:800;color:#68002f;cursor:pointer}
+.pedido-cancelamento p{font-size:12px;color:#5e5550;line-height:1.6}
+.pedido-cancelamento form{display:grid;gap:10px;margin-top:13px}
+.pedido-cancelamento label{font-size:12px;font-weight:800}
+.pedido-cancelamento textarea{width:100%;padding:12px;font:inherit;resize:vertical;border:1px solid #c7b4b3;border-radius:4px}
+.pedido-cancelamento button{cursor:pointer;background:#68002f;color:#fffdf8;border:0;padding:13px 15px;border-radius:4px;font-weight:800;justify-self:start}
+.pedido-cancelamento-estado{margin:0 0 20px;padding:14px 17px;background:#f3eae0;border-left:4px solid #c79754;font-size:12px;line-height:1.6}
+.pedido-cancelamento-estado p{margin:7px 0 0}
