@@ -859,11 +859,6 @@ footer {
         font-size: 40px;
     }
 
-    .marca-grande img {
-        width: 55px;
-        height: 55px;
-    }
-
     .livro-item {
 
         grid-template-columns: 190px 1fr;
@@ -1065,11 +1060,6 @@ footer {
 
     .marca-grande strong {
         font-size: 43px;
-    }
-
-    .marca-grande img {
-        width: 45px;
-        height: 45px;
     }
 
     .destaques {
