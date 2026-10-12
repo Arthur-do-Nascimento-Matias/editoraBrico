@@ -1,334 +1,221 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --papel: #faf6ec;
+  --branco: #fffdf8;
+  --tinta: #171820;
+  --vinho: #68002f;
+  --laranja: #f39a00;
+  --linha: rgba(23, 24, 32, .25);
+  --cinza: #625e5e;
+  --verde: #286144;
+  --erro: #a72c36;
+  --fonte: 'Archivo', Arial, sans-serif;
+  --mono: 'Space Mono', monospace;
 }
-
-body {
-    min-height: 100vh;
-
-    font-family: Arial, Helvetica, sans-serif;
-
-    background: #f5eee4;
-    color: #2f2118;
-
-    padding: 40px 20px;
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { min-height: 100vh; background: var(--papel); color: var(--tinta); font-family: var(--fonte); line-height: 1.5; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+button, select { cursor: pointer; }
+img { max-width: 100%; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 3px solid var(--laranja); outline-offset: 4px;
 }
+[hidden] { display: none !important; }
 
-.container {
+.header {
+
     width: 100%;
-    max-width: 1000px;
+    height: 70px;
 
-    margin: 0 auto;
-}
+    background: #faf6ec;
 
-
-/* =========================
-   CABEÇALHO
-========================= */
-
-.topo {
     display: flex;
-    justify-content: space-between;
     align-items: center;
 
-    gap: 30px;
+    padding: 0 28px;
 
-    margin-bottom: 35px;
-}
+    border-bottom: 1px solid #171820;
 
-.subtitulo {
-    display: block;
+    position: relative;
 
-    margin-bottom: 8px;
-
-    font-size: 13px;
-    font-weight: bold;
-    letter-spacing: 2px;
-
-    color: #a4673d;
-}
-
-h1 {
-    font-family: Georgia, serif;
-
-    font-size: 42px;
-
-    color: #2f2118;
-
-    margin-bottom: 8px;
-}
-
-.topo p {
-    color: #735d4e;
-    font-size: 16px;
+    z-index: 100;
 }
 
 
-/* =========================
-   BOTÃO VOLTAR
-========================= */
+/* LOGO */
 
-.voltar {
-    display: inline-block;
-
-    padding: 7px 10px;
-
-    border: 1px solid #171820;
-
-    color: #171820;
-
-    font-family: "Space Mono", monospace;
-    font-size: 10px;
-    text-transform: lowercase;
-
-    transition: all 0.2s ease;
+.logo-header {
+    width: 180px;
 }
 
-.topo a{
-    text-decoration: none;
+.logo-header a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.voltar:hover {
-    background: #171820;
-    color: #faf6ec;
+.logo-header img {
+    width: 32px;
+    height: 32px;
+
+    object-fit: contain;
 }
 
-/* =========================
-   LISTA
-========================= */
-
-.lista {
+.logo-header-text {
     display: flex;
     flex-direction: column;
 
-    gap: 15px;
+    line-height: .75;
 }
 
-
-/* =========================
-   LIVRO
-========================= */
-
-.livro {
-    display: flex;
-
-    align-items: center;
-    justify-content: space-between;
-
-    gap: 20px;
-
-    padding: 22px 25px;
-
-    background: #fffaf4;
-
-    border: 1px solid #e1d3c4;
-
-    border-radius: 12px;
-
-    box-shadow: 0 3px 10px rgba(70, 45, 25, 0.06);
-
-    transition: 0.2s;
+.logo-header-text strong {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: -2px;
 }
 
-.livro:hover {
-    transform: translateY(-2px);
-
-    box-shadow: 0 6px 18px rgba(70, 45, 25, 0.10);
-}
-
-
-/* =========================
-   INFORMAÇÕES
-========================= */
-
-.informacoes {
-    min-width: 0;
-}
-
-.id {
-    display: block;
-
-    margin-bottom: 5px;
+.logo-header-text span {
+    font-family: "Space Mono", monospace;
 
     font-size: 12px;
 
-    color: #a98e78;
-}
-
-.informacoes h2 {
-    margin-bottom: 5px;
-
-    font-family: Georgia, serif;
-
-    font-size: 23px;
-
-    color: #332218;
-}
-
-.autor {
-    margin-bottom: 10px;
-
-    color: #765e4d;
-
-    font-size: 15px;
-}
-
-.preco {
-    font-weight: bold;
-
-    color: #a45d32;
-
-    font-size: 17px;
+    margin-top: 5px;
 }
 
 
-/* =========================
-   BOTÃO EXCLUIR
-========================= */
+/* MENU */
 
-.botaoExcluir {
-    flex-shrink: 0;
+.menu-principal {
 
-    padding: 11px 18px;
-
-    border: none;
-    border-radius: 8px;
-
-    background: #c94b4b;
-
-    color: white;
-
-    font-size: 14px;
-    font-weight: bold;
-
-    cursor: pointer;
-
-    transition: 0.2s;
-}
-
-.botaoExcluir:hover {
-    background: #a83232;
-
-    transform: translateY(-1px);
-}
-
-
-/* =========================
-   BOTÕES
-========================= */
-
-.botao {
-    display: inline-block;
-
-    padding: 13px 22px;
-
-    border-radius: 8px;
-
-    background: #4a3020;
-
-    color: white;
-
-    text-decoration: none;
-
-    font-weight: bold;
-
-    transition: 0.2s;
-}
-
-.botao:hover {
-    background: #2f1e14;
-
-    transform: translateY(-1px);
-}
-
-
-/* =========================
-   RODAPÉ
-========================= */
-
-footer {
     display: flex;
 
+    gap: 28px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
+
+    text-transform: lowercase;
+}
+
+.menu-principal a {
+    transition: opacity 200ms ease;
+}
+
+.menu-principal a:hover {
+    opacity: .5;
+}
+
+
+/* DIREITA */
+
+.header-direita {
+
+    margin-left: auto;
+
+    display: flex;
     align-items: center;
 
-    gap: 25px;
+    gap: 18px;
 
-    margin-top: 30px;
+    font-family: "Space Mono", monospace;
+
+    font-size: 11px;
 }
 
-.linkInicio {
-    color: #6e5645;
-
-    text-decoration: none;
-
-    font-size: 14px;
+.login-header {
+    white-space: nowrap;
 }
 
-.linkInicio:hover {
-    text-decoration: underline;
+.login-header { overflow-wrap: anywhere; }
+.voltar-header, .botao-voltar {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 42px;
+  padding: 11px 17px; background: transparent; border: 1px solid var(--tinta);
+  border-radius: 0; color: var(--tinta); font: 11px/1.5 var(--mono);
+  cursor: pointer; transition: background .2s, color .2s;
+}
+.voltar-header:hover, .botao-voltar:hover { background: var(--tinta); color: var(--papel); }
+@media (max-width: 930px) {
+  .header { flex-wrap: wrap; gap: 16px; }
+  .logo-header { flex-basis: auto; }
+  .menu-principal { order: 3; width: 100%; border-top: 1px solid var(--linha); padding-top: 14px; }
+}
+@media (max-width: 600px) {
+  .header { padding: 16px 18px; }
+  .menu-principal { gap: 12px 18px; }
+  .header-direita { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
-
-/* =========================
-   NENHUM LIVRO
-========================= */
-
-.vazio {
-    padding: 60px 30px;
-
-    text-align: center;
-
-    background: #fffaf4;
-
-    border: 1px solid #e1d3c4;
-
-    border-radius: 12px;
-}
-
-.vazio h2 {
-    font-family: Georgia, serif;
-
-    margin-bottom: 10px;
-}
-
-.vazio p {
-    margin-bottom: 25px;
-
-    color: #765e4d;
-}
-
-
-/* =========================
-   RESPONSIVO
-========================= */
-
+/* Listagem / exclusão de livros — visual editorial do index. */
+body { padding: 56px 28px; }
+.container { width: 100%; max-width: 1100px; margin: auto; }
+.topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; padding-bottom: 30px; margin-bottom: 30px; border-bottom: 1px solid var(--tinta); }
+.topo > div { min-width: 0; }
+.subtitulo { display: block; margin-bottom: 16px; font: 11px/1.6 var(--mono); letter-spacing: .08em; color: var(--vinho); text-transform: uppercase; }
+h1 { font: 900 clamp(40px, 6.8vw, 72px)/.98 var(--fonte); color: var(--tinta); letter-spacing: -.055em; margin-bottom: 20px; text-transform: lowercase; overflow-wrap: anywhere; }
+.topo p { color: var(--cinza); font-size: 15px; line-height: 1.7; }
+.voltar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 42px; padding: 11px 17px; border: 1px solid var(--tinta); color: var(--tinta); font: 11px/1.5 var(--mono); transition: background .2s, color .2s; }
+.voltar:hover { background: var(--tinta); color: var(--papel); }
+.lista { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--linha); }
+.livro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 0; background: transparent; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; box-shadow: none; }
+.informacoes { min-width: 0; }
+.id { display: block; margin-bottom: 10px; font: 11px/1.6 var(--mono); color: var(--cinza); }
+.informacoes h2 { margin-bottom: 8px; font: 800 clamp(22px, 3vw, 30px)/1.2 var(--fonte); letter-spacing: -.035em; color: var(--tinta); overflow-wrap: anywhere; }
+.autor { margin-bottom: 16px; color: var(--cinza); font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
+.preco { font-size: 21px; font-weight: 800; letter-spacing: -.03em; color: var(--vinho); }
+.botaoExcluir { flex-shrink: 0; min-height: 44px; padding: 12px 18px; border: 1px solid var(--erro); border-radius: 0; background: transparent; color: var(--erro); font: 700 11px/1.5 var(--mono); cursor: pointer; transition: background .2s, color .2s; }
+.botaoExcluir:hover { background: var(--erro); color: var(--papel); }
+.botao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 13px 20px; border: 1px solid var(--vinho); border-radius: 0; background: var(--vinho); color: var(--papel); font: 700 11px/1.5 var(--mono); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.botao:hover { background: var(--laranja); border-color: var(--laranja); color: var(--tinta); }
+footer { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--tinta); }
+.linkInicio { color: var(--tinta); font: 11px/1.6 var(--mono); text-decoration: underline; text-underline-offset: 5px; }
+.linkInicio:hover { color: var(--vinho); }
+.vazio { padding: 56px 24px; text-align: center; background: transparent; border: 1px solid var(--linha); border-radius: 0; }
+.vazio h2 { font: 800 28px/1.2 var(--fonte); letter-spacing: -.035em; margin-bottom: 12px; }
+.vazio p { margin-bottom: 24px; color: var(--cinza); font-size: 14px; }
 @media (max-width: 650px) {
+  body { padding: 36px 18px; }
+  .topo { flex-direction: column; align-items: flex-start; gap: 24px; }
+  .livro { flex-direction: column; align-items: stretch; gap: 20px; padding: 24px 0; }
+  .livro form, .botaoExcluir { width: 100%; }
+  footer { flex-direction: column; align-items: stretch; gap: 18px; }
+  footer .linkInicio { text-align: center; padding: 10px; }
+}
 
-    body {
-        padding: 25px 15px;
-    }
-
-    .topo {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    h1 {
-        font-size: 34px;
-    }
-
-    .livro {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .botaoExcluir {
-        width: 100%;
-    }
-
-    footer {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+/* Estrutura compartilhada pelas três páginas administrativas. */
+body.pagina-admin { padding: 0; display: flex; flex-direction: column; min-height: 100vh; }
+.pagina-admin > .admin-conteudo { width: min(1144px, calc(100% - 56px)); max-width: 1144px; margin: 0 auto; padding: 28px 0 64px; flex: 1; }
+.pagina-admin .admin-retorno { margin-bottom: 36px; }
+.pagina-admin .cadastro-intro, .pagina-admin .topo { padding-bottom: 32px; margin-bottom: 28px; border-bottom: 1px solid var(--tinta); }
+.pagina-admin .cadastro-intro h1, .pagina-admin .topo h1, .pagina-admin .intro h1 { font-size: clamp(40px, 6.5vw, 76px); line-height: .98; letter-spacing: -.055em; }
+.pagina-admin .cadastro-intro p, .pagina-admin .topo p { font: 15px/1.7 var(--fonte); max-width: 650px; }
+.pagina-admin .formulario { max-width: 850px; }
+.pagina-admin .pagina > .voltar { padding-top: 0; }
+.pagina-admin .acoes-lista { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--tinta); }
+.pagina-admin .rodape-site { width: 100%; margin: 0; padding: 48px 28px 24px; display: block; background: #202128; color: var(--papel); border-top: 0; }
+.rodape-superior { max-width: 1144px; margin: auto; display: grid; grid-template-columns: 1fr 1fr auto; gap: 40px; }
+.rodape-coluna { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.rodape-titulo { margin-bottom: 10px; font: 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--laranja); }
+.rodape-coluna a, .rodape-voltar { font: 11px/1.7 var(--mono); }
+.rodape-voltar { align-self: start; border-bottom: 1px solid currentColor; padding-bottom: 5px; }
+.rodape-site a:hover { color: var(--laranja); }
+.rodape-marca { max-width: 1144px; margin: 48px auto 30px; }
+.rodape-marca img { display: block; width: min(100%, 460px); height: auto; }
+.rodape-final { max-width: 1144px; margin: auto; padding-top: 20px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid #faf6ec4d; font: 10px/1.6 var(--mono); }
+@media (max-width: 650px) {
+  .pagina-admin > .admin-conteudo { width: calc(100% - 36px); padding: 24px 0 44px; }
+  .pagina-admin .admin-retorno { margin-bottom: 28px; }
+  .pagina-admin .acoes-lista { flex-direction: column; align-items: stretch; }
+  .pagina-admin .acoes-lista .linkInicio { text-align: center; padding: 10px; }
+  .pagina-admin .rodape-site { padding: 36px 18px 24px; }
+  .rodape-superior { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .rodape-voltar { grid-column: 1 / -1; justify-self: start; }
+  .rodape-marca { margin-top: 36px; }
+  .rodape-final { flex-direction: column; }
 }

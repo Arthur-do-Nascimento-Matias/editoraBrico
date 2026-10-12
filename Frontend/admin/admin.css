@@ -1,386 +1,272 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+/* ==========================================================
+   PAINEL ADMINISTRATIVO — IDENTIDADE VISUAL EDITORA BRICÔ
+   Padronizado com cadastrarLivro, compras e cancelamentos.
+   ========================================================== */
 
-
-/* =========================
-   RESET
-========================= */
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+:root {
+    --papel: #faf6ec;
+    --branco: #fffdf8;
+    --tinta: #171820;
+    --vinho: #68002f;
+    --laranja: #f39a00;
+    --cinza: #625e5e;
+    --linha: rgba(23, 24, 32, .25);
+    --fonte: 'Archivo', Arial, sans-serif;
+    --mono: 'Space Mono', monospace;
 }
 
-body {
+/* RESET */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--papel); color: var(--tinta); font: 16px/1.5 var(--fonte); }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; }
+a:focus-visible { outline: 3px solid var(--laranja); outline-offset: 4px; }
+body.pagina-admin { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* HEADER — compatível com cadastrarLivro.php / compras.php */
+
+.header {
+
+    width: 100%;
+    height: 70px;
+
     background: #faf6ec;
-    color: #171820;
-    font-family: "Archivo", sans-serif;
+
+    display: flex;
+    align-items: center;
+
+    padding: 0 28px;
+
+    border-bottom: 1px solid #171820;
+
+    position: relative;
+
+    z-index: 100;
 }
 
-a {
-    color: inherit;
-    text-decoration: none;
+
+/* LOGO */
+
+.logo-header {
+    width: 180px;
 }
 
-.voltar-header {
-    display: inline-block;
+.logo-header a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 
-    padding: 7px 10px;
+.logo-header img {
+    width: 32px;
+    height: 32px;
 
-    border: 1px solid #171820;
+    object-fit: contain;
+}
 
+.logo-header-text {
+    display: flex;
+    flex-direction: column;
+
+    line-height: .75;
+}
+
+.logo-header-text strong {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: -2px;
+}
+
+.logo-header-text span {
     font-family: "Space Mono", monospace;
-    font-size: 10px;
-    text-transform: lowercase;
 
-    transition: all 0.2s ease;
+    font-size: 12px;
 
-    position: absolute;
-
-    right: 10px;
-    top: 10px;
+    margin-top: 5px;
 }
 
-.voltar-header:hover {
-    background: #171820;
-    color: #faf6ec;
-}
 
-/* Menu */
+/* MENU */
 
 .menu-principal {
+
     display: flex;
-    gap: 30px;
+
+    gap: 28px;
 
     font-family: "Space Mono", monospace;
+
     font-size: 11px;
+
     text-transform: lowercase;
 }
 
 .menu-principal a {
-    transition: color 0.2s ease;
+    transition: opacity 200ms ease;
 }
 
 .menu-principal a:hover {
-    color: #68002f;
+    opacity: .5;
 }
 
 
-/* Direita */
+/* DIREITA */
 
 .header-direita {
-    width: 180px;
+
+    margin-left: auto;
 
     display: flex;
-    justify-content: flex-end;
     align-items: center;
+
     gap: 18px;
 
     font-family: "Space Mono", monospace;
-    font-size: 10px;
-    text-transform: lowercase;
+
+    font-size: 11px;
 }
 
-/* =========================
-   CONTEÚDO
-========================= */
-
-.admin-container {
-    width: min(1100px, calc(100% - 56px));
-    margin: 0 auto;
-
-    padding: 80px 0 100px;
+.login-header {
+    white-space: nowrap;
 }
 
+.painel-ativo { font-weight: 700; color: var(--vinho); }
 
-/* Introdução */
-
-.admin-intro {
-    border-bottom: 1px solid #171820;
-    padding-bottom: 35px;
-    margin-bottom: 45px;
+/* ÁREA PRINCIPAL */
+.admin-container.admin-conteudo {
+    flex: 1; width: min(1144px, calc(100% - 56px));
+    margin: 0 auto; padding: 28px 0 76px;
 }
+.admin-retorno { margin-bottom: 36px; }
+.voltar-header {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 42px; padding: 11px 17px;
+    border: 1px solid var(--tinta); border-radius: 0;
+    font: 11px/1.5 var(--mono);
+    transition: background .2s, color .2s;
+}
+.voltar-header:hover { background: var(--tinta); color: var(--papel); }
 
+/* INTRODUÇÃO */
+.admin-intro { padding: 10px 0 36px; border-bottom: 1px solid var(--tinta); }
 .admin-label {
-    display: block;
-
-    margin-bottom: 15px;
-
-    color: #68002f;
-
-    font-family: "Space Mono", monospace;
-    font-size: 11px;
-    text-transform: uppercase;
+    display: block; margin-bottom: 16px; color: var(--vinho);
+    font: 11px/1.5 var(--mono); text-transform: uppercase;
+    letter-spacing: .08em;
 }
-
+.intro-flex { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; }
 .admin-intro h1 {
-    max-width: 800px;
-
-    font-size: clamp(42px, 7vw, 82px);
-    line-height: 0.95;
-    letter-spacing: -4px;
-    font-weight: 900;
-    text-transform: lowercase;
+    max-width: 870px; font: 900 clamp(42px, 6.5vw, 76px)/.98 var(--fonte);
+    letter-spacing: -.055em; text-transform: lowercase; overflow-wrap: anywhere;
+}
+.admin-intro h1 em { color: var(--vinho); font-style: normal; }
+.admin-intro p { max-width: 665px; margin-top: 22px; color: var(--cinza); font: 15px/1.7 var(--fonte); }
+.edicao {
+    flex: none; align-self: flex-end; margin-bottom: 4px;
+    color: var(--vinho); font: 10px/1.7 var(--mono);
+    letter-spacing: .09em; white-space: nowrap;
 }
 
-.admin-intro p {
-    max-width: 600px;
-
-    margin-top: 22px;
-
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    line-height: 1.7;
+/* CABEÇALHO DA LISTA */
+.menu-cabecalho {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px; padding: 32px 0 22px;
 }
-
-
-/* =========================
-   CARDS
-========================= */
-
-.admin-menu {
-    display: flex;
-    flex-direction: column;
+.menu-cabecalho h2 {
+    font: 800 clamp(20px, 2.6vw, 27px)/1.1 var(--fonte);
+    letter-spacing: -.035em; text-transform: lowercase;
 }
+.menu-cabecalho > span { color: var(--vinho); font: 10px/1.5 var(--mono); letter-spacing: .05em; }
 
+/* CARDS DE GERENCIAMENTO */
+.admin-menu { display: flex; flex-direction: column; border-top: 1px solid var(--tinta); }
 .admin-card {
-    min-height: 150px;
+    display: grid; grid-template-columns: 54px minmax(0, 1fr) 36px;
+    align-items: center; gap: 32px; min-height: 132px;
+    padding: 27px 22px; border-bottom: 1px solid var(--tinta);
+    transition: background .2s, color .2s, padding .2s;
+}
+.admin-card:hover, .admin-card:focus-visible {
+    background: var(--vinho); color: var(--papel);
+    padding-left: 32px; padding-right: 32px;
+}
+.admin-number { align-self: center; font: 12px var(--mono); }
+.admin-card-content { min-width: 0; }
+.admin-card-content h3 {
+    margin-bottom: 8px; font: 800 clamp(22px, 3vw, 29px)/1.15 var(--fonte);
+    letter-spacing: -.04em; text-transform: lowercase;
+}
+.admin-card-content p { max-width: 740px; color: var(--cinza); font: 12px/1.65 var(--mono); }
+.admin-card:hover .admin-card-content p,
+.admin-card:focus-visible .admin-card-content p { color: var(--papel); }
+.admin-arrow { color: var(--vinho); font: 28px/1 var(--fonte); text-align: right; transition: transform .2s; }
+.admin-card:hover .admin-arrow, .admin-card:focus-visible .admin-arrow { color: var(--laranja); transform: translate(3px, -3px); }
 
-    display: grid;
-    grid-template-columns: 70px 1fr 40px;
-    align-items: center;
-    gap: 25px;
+.admin-rodape-conteudo {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px; padding-top: 28px;
+    color: var(--cinza); font: 10px/1.7 var(--mono); letter-spacing: .02em;
+}
+.admin-rodape-conteudo a { color: var(--vinho); font-weight: 700; }
+.admin-rodape-conteudo a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-    padding: 25px 20px;
-
-    border-top: 1px solid #171820;
-
-    transition:
-        background-color 0.2s ease,
-        padding 0.2s ease;
+/* RODAPÉ — MESMAS CLASSES DAS OUTRAS TELAS ADMINISTRATIVAS */
+.rodape-site { width: 100%; padding: 48px 28px 24px; background: #202128; color: var(--papel); }
+.rodape-superior {
+    max-width: 1144px; margin: auto;
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 40px;
+}
+.rodape-coluna { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.rodape-titulo {
+    margin-bottom: 10px; color: var(--laranja); font: 11px/1.5 var(--mono);
+    text-transform: uppercase; letter-spacing: .06em;
+}
+.rodape-coluna a, .rodape-voltar { font: 11px/1.7 var(--mono); }
+.rodape-voltar { align-self: start; padding-bottom: 5px; border-bottom: 1px solid currentColor; }
+.rodape-site a:hover { color: var(--laranja); }
+.rodape-marca { max-width: 1144px; margin: 48px auto 30px; }
+.rodape-marca img { display: block; width: min(100%, 460px); height: auto; }
+.rodape-final {
+    max-width: 1144px; margin: auto; padding-top: 20px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    border-top: 1px solid #faf6ec4d; font: 10px/1.6 var(--mono);
 }
 
-.admin-card:last-child {
-    border-bottom: 1px solid #171820;
+/* RESPONSIVIDADE */
+@media (max-width: 930px) {
+    .header { flex-wrap: wrap; gap: 16px; }
+    .logo-header { flex-basis: auto; }
+    .menu-principal { order: 3; width: 100%; border-top: 1px solid var(--linha); padding-top: 14px; }
+    .intro-flex { align-items: flex-start; flex-direction: column; gap: 16px; }
+    .edicao { align-self: flex-start; }
 }
-
-.admin-card:hover {
-    background: #68002f;
-    color: #faf6ec;
-
-    padding-left: 30px;
-    padding-right: 30px;
+@media (max-width: 650px) {
+    .admin-container.admin-conteudo { width: calc(100% - 36px); padding: 24px 0 50px; }
+    .admin-retorno { margin-bottom: 30px; }
+    .admin-intro { padding: 6px 0 28px; }
+    .admin-intro h1 { font-size: clamp(40px, 11vw, 58px); letter-spacing: -.05em; }
+    .admin-intro p { font-size: 14px; }
+    .menu-cabecalho { padding-top: 28px; }
+    .admin-card { grid-template-columns: 30px minmax(0, 1fr) 24px; min-height: 118px; gap: 13px; padding: 22px 8px; }
+    .admin-card:hover, .admin-card:focus-visible { padding-left: 14px; padding-right: 14px; }
+    .admin-card-content h3 { font-size: 21px; }
+    .admin-card-content p { font-size: 11px; }
+    .admin-arrow { font-size: 23px; }
+    .rodape-site { padding: 36px 18px 24px; }
+    .rodape-superior { grid-template-columns: 1fr 1fr; gap: 28px; }
+    .rodape-voltar { grid-column: 1 / -1; justify-self: start; }
+    .rodape-marca { margin-top: 36px; }
+    .rodape-final { flex-direction: column; }
 }
-
-
-/* Número */
-
-.admin-number {
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
+@media (max-width: 380px) {
+    .header { padding: 16px 14px; }
+    .header-direita { margin-left: 0; width: 100%; justify-content: flex-start; }
+    .menu-principal { gap: 10px 14px; }
+    .admin-card-content h3 { font-size: 19px; }
+    .rodape-superior { grid-template-columns: 1fr; }
+    .rodape-voltar { grid-column: auto; }
 }
-
-
-/* Conteúdo */
-
-.admin-card-content h2 {
-    margin-bottom: 8px;
-
-    font-size: 25px;
-    font-weight: 800;
-    letter-spacing: -1px;
-    text-transform: lowercase;
-}
-
-.admin-card-content p {
-    font-family: "Space Mono", monospace;
-    font-size: 11px;
-    line-height: 1.6;
-}
-
-
-/* Seta */
-
-.admin-arrow {
-    font-size: 25px;
-    text-align: right;
-}
-
-
-/* =========================
-   VOLTAR
-========================= */
-.voltar {
-    display: inline-block;
-
-    margin-top: 35px;
-    padding: 7px 10px;
-
-    border: 1px solid #171820;
-
-    font-family: "Space Mono", monospace;
-    font-size: 10px;
-    text-transform: lowercase;
-
-    transition: all 0.2s ease;
-}
-
-.voltar:hover {
-    background: #171820;
-    color: #faf6ec;
-}
-
-/* =========================
-   FOOTER
-========================= */
-
-.footer {
-    background: #202128;
-    color: #faf6ec;
-
-    padding: 55px 28px 25px;
-}
-
-.footer-conteudo {
-    max-width: 1100px;
-    margin: 0 auto;
-
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 80px;
-}
-
-.footer-conteudo strong {
-    font-size: 55px;
-    font-weight: 900;
-    letter-spacing: -4px;
-}
-
-.footer-conteudo p {
-    margin-top: 8px;
-
-    font-family: "Space Mono", monospace;
-    font-size: 10px;
-}
-
-.footer-conteudo > div:last-child {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.footer-titulo {
-    margin-bottom: 5px;
-
-    color: #f39a00;
-
-    font-family: "Space Mono", monospace;
-    font-size: 10px;
-    text-transform: uppercase;
-}
-
-.footer-conteudo a {
-    width: fit-content;
-
-    font-family: "Space Mono", monospace;
-    font-size: 10px;
-}
-
-.footer-conteudo a:hover {
-    color: #f39a00;
-}
-
-.footer-bottom {
-    max-width: 1100px;
-    margin: 55px auto 0;
-    padding-top: 18px;
-
-    border-top: 1px solid rgba(250, 246, 236, 0.3);
-
-    display: flex;
-    justify-content: space-between;
-
-    font-family: "Space Mono", monospace;
-    font-size: 9px;
-    text-transform: uppercase;
-}
-
-
-/* =========================
-   RESPONSIVO
-========================= */
-
-@media (max-width: 900px) {
-
-    .menu-principal {
-        display: none;
-    }
-
-    .header-direita {
-        width: auto;
-    }
-
-    .admin-container {
-        padding-top: 60px;
-    }
-
-    .footer-conteudo {
-        grid-template-columns: 1fr;
-        gap: 40px;
-    }
-
-}
-
-
-@media (max-width: 600px) {
-
-    .header {
-        padding: 0 18px;
-    }
-
-    .header-direita span {
-        display: none;
-    }
-
-    .admin-container {
-        width: calc(100% - 36px);
-        padding-top: 50px;
-    }
-
-    .admin-intro h1 {
-        font-size: 48px;
-        letter-spacing: -2.5px;
-    }
-
-    .admin-card {
-        min-height: 130px;
-
-        grid-template-columns: 40px 1fr 25px;
-        gap: 15px;
-        padding: 20px 10px;
-    }
-
-    .admin-card:hover {
-        padding-left: 15px;
-        padding-right: 15px;
-    }
-
-    .admin-card-content h2 {
-        font-size: 20px;
-    }
-
-    .admin-card-content p {
-        font-size: 10px;
-    }
-
-    .footer {
-        padding-left: 18px;
-        padding-right: 18px;
-    }
-
-    .footer-bottom {
-        flex-direction: column;
-        gap: 10px;
-    }
-
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
