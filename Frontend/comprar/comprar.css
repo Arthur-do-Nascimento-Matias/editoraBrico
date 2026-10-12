@@ -747,9 +747,7 @@ footer {
 
 .footer-logo-marca img {
 
-    width: 240px;
-
-    height: 240px;
+    width: 90vw;
 
     object-fit: contain;
 }
@@ -1066,3 +1064,79 @@ footer {
     }
 
 }
+/* Ajuste pontual para o comprar.css original.
+   A sinopse pertence SOMENTE à coluna da capa. */
+
+/* Mantém capa e informações comerciais em colunas independentes. */
+.produto {
+    align-items: start;
+}
+
+.produto > .area-capa {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    min-width: 0;
+}
+
+.produto > .area-capa .zoomLivro {
+    flex: 0 0 auto;
+    max-width: 100%;
+}
+
+.produto > .descricao {
+    align-self: start;
+    min-width: 0;
+}
+
+/* A descrição fica imediatamente abaixo da capa,
+   sem alterar a posição do botão Comprar agora. */
+.produto > .area-capa .sinopse-livro {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 28px 0 0;
+    padding: 24px 0 0;
+    border-top: 1px solid #cfc4b7;
+    text-align: left;
+}
+
+.produto > .area-capa .sinopse-rotulo {
+    display: block;
+    margin-bottom: 10px;
+    color: #68002f;
+    font: 700 10px/1.5 "Space Mono", monospace;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.produto > .area-capa .sinopse-livro h2 {
+    margin: 0 0 14px;
+    color: #171820;
+    font: 900 clamp(23px, 2.4vw, 34px)/1.08 "Archivo", sans-serif;
+    letter-spacing: -0.045em;
+    text-transform: lowercase;
+}
+
+.produto > .area-capa .sinopse-ponto {
+    color: #f39a00;
+}
+
+.produto > .area-capa .sinopse-texto {
+    margin: 0;
+    color: #3a3940;
+    font: 400 14px/1.75 "Archivo", sans-serif;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+    .produto > .area-capa .sinopse-livro {
+        margin-top: 22px;
+        padding-top: 20px;
+    }
+}
+

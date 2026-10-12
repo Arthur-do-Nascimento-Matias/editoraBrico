@@ -256,9 +256,6 @@ $destaques = $stmtDestaques->get_result();
                     <h2>
                         <?= htmlspecialchars($livro["titulo"]) ?>
                     </h2>
-                    <h3>
-                        <?= htmlspecialchars($livro["descricao"]) ?>
-                    </h3>
                     <p class="texto-livro">
                         uma publicação da editora bricô.
                     </p>
