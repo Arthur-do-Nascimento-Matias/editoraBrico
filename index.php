@@ -170,7 +170,7 @@ $destaques = $stmtDestaques->get_result();
         <div class="hero-imagem">
 
             <img
-                src="./Frontend/imgs/imgIntro.png"
+                src="./Frontend/imgs/foto-inicio-pedestres.jpg"
                 alt="Editora Brico"
                 draggable="false"
             >
