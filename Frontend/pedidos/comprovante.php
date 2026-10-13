@@ -32,7 +32,7 @@ function reais($valor): string
     return 'R$ ' . number_format((float) $valor, 2, ',', '.');
 }
 
-// Não aceite apenas o ID da compra: exija que pertença ao usuário da sessão.
+// Confere a identidade do comprador: nunca libera um comprovante só pelo ID da URL.
 $stmt = $mysqli->prepare(
     'SELECT c.id, c.data_compra, c.total, c.status_pagamento,
             c.id_pagamento_mp, u.email AS comprador_email,
@@ -65,7 +65,7 @@ if (!$pedido) {
     exit('Pedido não encontrado.');
 }
 
-// O recibo só fica disponível depois da confirmação do webhook.
+// O comprovante só é emitido depois da confirmação do webhook.
 if (strtoupper(trim((string) $pedido['status_pagamento'])) !== 'APROVADO') {
     http_response_code(403);
     exit('O comprovante só pode ser emitido para pagamentos aprovados.');
@@ -77,9 +77,40 @@ try {
     $dataCompra = 'Não informada';
 }
 
-// Esta é a data em que o documento foi emitido, NÃO a hora do pagamento.
+// Data de emissão deste documento (não representa a hora do pagamento).
 $dataEmissao = (new DateTimeImmutable('now'))->format('d/m/Y \à\s H:i');
 $referencia = trim((string) ($pedido['id_pagamento_mp'] ?? ''));
+
+// Define o destino do botão "Voltar".
+// Prioridade 1: parâmetro explícito inserido no link da página de origem.
+// Prioridade 2: Referer do próprio site, quando o navegador o disponibiliza.
+// Sem origem reconhecida, retorna com segurança para "Meus pedidos".
+$origemParam = $_GET['origem'] ?? null;
+$origem = is_string($origemParam) ? strtolower(trim($origemParam)) : '';
+
+if (!in_array($origem, ['confirmacao', 'pedidos'], true)) {
+    $origem = 'pedidos';
+    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    $refererHost = parse_url($referer, PHP_URL_HOST);
+    $refererPath = parse_url($referer, PHP_URL_PATH);
+
+    $hostAtual = parse_url('http://' . (string) ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST);
+    $mesmoSite = is_string($refererHost) && is_string($hostAtual)
+        && $hostAtual !== '' && strcasecmp($refererHost, $hostAtual) === 0;
+
+    if ($mesmoSite && is_string($refererPath)
+        && preg_match('~(?:^|/)Frontend/pedidoConfirmado/pedido-confirmado\.php$~i', $refererPath)) {
+        $origem = 'confirmacao';
+    }
+}
+
+if ($origem === 'confirmacao') {
+    $urlVoltar = '../pedidoConfirmado/pedido-confirmado.php?id=' . $idCompra;
+    $textoVoltar = '← Voltar para Pedido Confirmado';
+} else {
+    $urlVoltar = 'meusPedidos.php';
+    $textoVoltar = '← Voltar para Meus Pedidos';
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -159,7 +190,7 @@ $referencia = trim((string) ($pedido['id_pagamento_mp'] ?? ''));
         <p class="rodape">Este comprovante é uma confirmação de compra emitida pela Editora Brico com base no status de pagamento registrado no sistema. Não é um comprovante bancário oficial do Pix, não substitui a nota fiscal e não informa a hora exata da liquidação. Para obter o comprovante bancário, consulte o aplicativo da instituição que realizou o pagamento.</p>
     </main>
     <div class="acoes">
-        <a href="meusPedidos.php">← Voltar para Meus Pedidos</a>
+        <a href="<?= h($urlVoltar) ?>"><?= h($textoVoltar) ?></a>
         <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
     </div>
 </body>

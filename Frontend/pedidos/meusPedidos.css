@@ -142,7 +142,7 @@
 @media(max-width:900px){.detalhes-grade:has(.rastreio-cliente){grid-template-columns:1fr}}
 
 /* Acesso ao comprovante de compra (somente pagamentos aprovados) */
-.botao-comprovante { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px 0; padding: 10px 15px; border: 1px solid #68002f; color: #68002f; border-radius: 7px; text-decoration: none; font-size: 13px; font-weight: 800; transition: background .2s, color .2s; }
+.botao-comprovante { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px 10px; padding: 10px 15px; border: 1px solid #68002f; color: #68002f; border-radius: 7px; text-decoration: none; font-size: 13px; font-weight: 800; transition: background .2s, color .2s; }
 .botao-comprovante:hover, .botao-comprovante:focus-visible { background: #68002f; color: #fffdf8; }
 
 /* Cancelamento: integração com aprovação de administrador */
