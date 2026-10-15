@@ -2,6 +2,7 @@
 Backend/config.php
 Backend/configEmail.php
 Backend/configFrete.php
+Backend/conexao.php
 
 # Dependências do Composer
 /vendor/

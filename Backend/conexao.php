@@ -1,6 +1,6 @@
 <?php
 $host = "localhost";
-$db = "editorabrico";
+$db = "bricoeditorabackup";
 $user = "root";
 $pass = "";
 

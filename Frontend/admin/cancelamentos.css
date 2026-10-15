@@ -292,3 +292,202 @@
 .login-header {
     white-space: nowrap;
 }
+
+/* =========================================
+   HEADER RESPONSIVO — EDITORA BRICÔ
+========================================= */
+
+@media (max-width: 900px) {
+
+    .header {
+        height: auto;
+        min-height: 70px;
+        padding: 12px 18px 0;
+
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "logo direita"
+            "menu menu";
+
+        align-items: center;
+        column-gap: 12px;
+        row-gap: 12px;
+    }
+
+    /* LOGO */
+
+    .logo-header {
+        grid-area: logo;
+        width: auto;
+        min-width: 0;
+    }
+
+    .logo-header a {
+        width: fit-content;
+    }
+
+    /* ÁREA DO USUÁRIO */
+
+    .header-direita {
+        grid-area: direita;
+
+        margin-left: 0;
+        min-width: 0;
+
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+
+        gap: 8px 14px;
+        font-size: 10px;
+    }
+
+    .login-header {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    /* NAVEGAÇÃO */
+
+    .menu-principal {
+        grid-area: menu;
+
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+
+        width: calc(100% + 36px);
+        margin: 0 -18px;
+
+        gap: 0;
+        border-top: 1px solid #171820;
+    }
+
+    .menu-principal a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        min-width: 0;
+        min-height: 46px;
+        padding: 12px 8px;
+
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        white-space: normal;
+
+        transition:
+            background 200ms ease,
+            color 200ms ease;
+    }
+
+    .menu-principal a:hover {
+        opacity: 1;
+        background: #171820;
+        color: #faf6ec;
+    }
+
+}
+
+/* =========================================
+   CELULAR
+========================================= */
+
+@media (max-width: 650px) {
+
+    .header {
+        min-height: 0;
+        padding: 12px 15px 0;
+        column-gap: 8px;
+        row-gap: 12px;
+    }
+
+    .logo-header img {
+        width: 28px;
+        height: 28px;
+    }
+
+    .logo-header-text strong {
+        font-size: 21px;
+        letter-spacing: -1.5px;
+    }
+
+    .logo-header-text span {
+        font-size: 10px;
+        margin-top: 4px;
+    }
+
+    .header-direita {
+        gap: 5px 10px;
+        font-size: 10px;
+    }
+
+    /* Todas as opções em duas colunas */
+
+    .menu-principal {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        width: calc(100% + 30px);
+        margin: 0 -15px;
+    }
+
+    .menu-principal a {
+        min-height: 45px;
+        padding: 12px 8px;
+
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .menu-principal a:nth-child(odd) {
+        border-right: 1px solid #171820;
+    }
+
+    .menu-principal a:nth-child(n + 3) {
+        border-top: 1px solid #171820;
+    }
+
+}
+
+/* =========================================
+   CELULARES PEQUENOS
+========================================= */
+
+@media (max-width: 380px) {
+
+    .header {
+        padding-top: 10px;
+    }
+
+    .logo-header a {
+        gap: 5px;
+    }
+
+    .logo-header img {
+        width: 25px;
+        height: 25px;
+    }
+
+    .logo-header-text strong {
+        font-size: 19px;
+    }
+
+    .logo-header-text span {
+        font-size: 9px;
+    }
+
+    .header-direita {
+        gap: 4px 8px;
+        font-size: 9px;
+    }
+
+    .menu-principal a {
+        min-height: 44px;
+        font-size: 10px;
+        padding: 10px 6px;
+    }
+
+}
