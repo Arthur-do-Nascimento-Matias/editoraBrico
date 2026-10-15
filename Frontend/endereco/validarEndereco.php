@@ -215,8 +215,13 @@ try {
     exit('Não foi possível registrar o pedido. Confira a configuração do banco e tente novamente.');
 }
 
-// CPF apenas temporário; não o gravamos na nova tabela de endereços.
+// O CPF é guardado temporariamente para criar o Pix.
+// O ID da compra fica APENAS na sessão e não é incluído na URL de criação.
 unset($_SESSION['cotacao_frete']);
 $_SESSION['cpf_pagamento'] = $cpf;
-header('Location: ../../Backend/criarPagamento.php?id=' . urlencode((string) $idCompra), true, 303);
+$_SESSION['brico_compra_pagamento_id'] = $idCompra;
+
+// Grava a sessão antes do redirecionamento HTTP 303.
+session_write_close();
+header('Location: ../../Backend/criarPagamento.php', true, 303);
 exit;

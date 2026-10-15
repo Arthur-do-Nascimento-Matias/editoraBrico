@@ -475,6 +475,19 @@ $etapas = ['pedido recebido', 'em preparação', 'enviado', 'entregue'];
 
   </style>
 
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconPreto.png"
+        media="(prefers-color-scheme: light)"
+    >
+    <link
+        rel="icon"
+        type="image/png"
+        href="../../faviconBranco.png"
+        media="(prefers-color-scheme: dark)"
+    >
+
 </head>
 
 <body>

@@ -2,35 +2,39 @@
 
 session_start();
 
-if (!isset($_SESSION["id"])) {
+header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: same-origin');
+header('X-Content-Type-Options: nosniff');
 
-    header("Location: ../Frontend/login/login.php");
+// Não aceita um ID enviado por GET ou POST. A compra foi selecionada
+// pelo servidor ao iniciar o pagamento e está vinculada à sessão.
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    header('Allow: GET');
+    http_response_code(405);
+    exit('Método não permitido.');
+}
 
+$idUsuario = filter_var($_SESSION['id'] ?? null, FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1],
+]);
+if (!is_int($idUsuario)) {
+    header('Location: ../Frontend/login/login.php', true, 303);
     exit;
-
 }
 
-require_once __DIR__ . "/config.php";
-
-require_once __DIR__ . "/conexao.php";
-
-$idCompra = filter_input(
-
-    INPUT_GET,
-
-    "id",
-
-    FILTER_VALIDATE_INT
-
+$idCompra = filter_var(
+    $_SESSION['brico_compra_pagamento_id'] ?? null,
+    FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 1]]
 );
-
-if (!$idCompra || $idCompra < 1) {
-
-    exit("Compra inválida.");
-
+if (!is_int($idCompra)) {
+    http_response_code(403);
+    exit('Nenhuma compra selecionada para pagamento nesta sessão. Retorne ao pedido e clique em pagar.');
 }
 
-$idUsuario = (int) $_SESSION["id"];
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/conexao.php';
 
 $stmt = $mysqli->prepare(
 
@@ -117,7 +121,9 @@ if ($compra["status_pagamento"] !== "PENDENTE") {
 }
 
 if (!empty($compra["id_pagamento_mp"]) || !empty($compra["id_order_mp"])) {
+
     exit("Esta compra já possui uma cobrança do Mercado Pago. Consulte o pedido antes de tentar novamente.");
+
 }
 
 $cpf = $_SESSION["cpf_pagamento"] ?? "";
@@ -155,6 +161,7 @@ $titulo = $compra["titulo"];
 $email = $compra["email"];
 
 // A chamada à API pode demorar. Não mantenha uma conexão MySQL aberta nesse período.
+
 $mysqli->close();
 
 $accessToken = MERCADOPAGO_ACCESS_TOKEN;
@@ -172,20 +179,35 @@ if (
 }
 
 // Uma mesma compra reutiliza a mesma chave ao repetir a mesma operação.
+
 // O HMAC evita expor dados da credencial e fornece uma chave estável para esta compra.
+
 // Não altere o corpo da Order em uma repetição, ou o MP poderá responder HTTP 409.
+
 $hexChave = substr(
+
     hash_hmac('sha256', 'editora-brico:pix:compra:' . $idCompra . ':usuario:' . $idUsuario, $accessToken),
+
     0,
+
     32
+
 );
+
 $idempotencyKey = sprintf(
+
     '%s-%s-4%s-8%s-%s',
+
     substr($hexChave, 0, 8),
+
     substr($hexChave, 8, 4),
+
     substr($hexChave, 13, 3),
+
     substr($hexChave, 17, 3),
+
     substr($hexChave, 20, 12)
+
 );
 
 $dadosOrder = [
@@ -485,85 +507,149 @@ $ticketUrl =
     $paymentMethod["ticket_url"] ?? "";
 
 // A conexão anterior foi fechada antes do cURL. Agora abrimos outra conexão.
+
 // O arquivo conexao.php precisa atribuir uma NOVA instância mysqli à variável $mysqli.
+
 // "require" (sem _once) é intencional, pois o arquivo já foi carregado no início.
+
 try {
+
     $mysqli = null;
+
     require __DIR__ . "/conexao.php";
 
     if (!($mysqli instanceof mysqli)) {
+
         throw new RuntimeException("conexao.php não forneceu uma conexão mysqli.");
+
     }
 
     // Só preenche IDs ainda vazios. Nunca altera o status nem substitui o pagamento
+
     // já registrado pelo webhook, que pode ter chegado antes desta resposta.
+
     $stmtUpdate = $mysqli->prepare(
+
         "UPDATE compras
+
          SET id_pagamento_mp = CASE
+
                  WHEN id_pagamento_mp IS NULL OR id_pagamento_mp = '' THEN ?
+
                  ELSE id_pagamento_mp
+
              END,
+
              id_order_mp = CASE
+
                  WHEN id_order_mp IS NULL OR id_order_mp = '' THEN ?
+
                  ELSE id_order_mp
+
              END
+
          WHERE id = ?
+
            AND id_user = ?
+
            AND UPPER(TRIM(status_pagamento)) IN ('PENDENTE', 'APROVADO')
+
            AND (id_order_mp IS NULL OR id_order_mp = '' OR id_order_mp = ?)"
+
     );
+
     $stmtUpdate->bind_param("ssiis", $idOrder, $idOrder, $idCompra, $idUsuario, $idOrder);
+
     $stmtUpdate->execute();
+
     $stmtUpdate->close();
 
     // Confirma o estado mais atual do pedido; uma notificação pode ter chegado
+
     // enquanto o Pix estava sendo criado.
+
     $stmtEstado = $mysqli->prepare(
+
         "SELECT status_pagamento, id_order_mp
+
          FROM compras
+
          WHERE id = ? AND id_user = ?
+
          LIMIT 1"
+
     );
+
     $stmtEstado->bind_param("ii", $idCompra, $idUsuario);
+
     $stmtEstado->execute();
+
     $estadoCompra = $stmtEstado->get_result()->fetch_assoc();
+
     $stmtEstado->close();
+
     $mysqli->close();
+
 } catch (Throwable $erroBanco) {
+
     error_log('Falha ao registrar/reconsultar Order da compra ' . $idCompra .
+
         ' (Order ' . $idOrder . '): ' . $erroBanco->getMessage());
+
     http_response_code(503);
+
     exit('O Mercado Pago recebeu a solicitação, mas não foi possível confirmar os dados no banco de dados. '
+
         . 'Não crie outra compra nem tente pagar duas vezes. Consulte seu pedido novamente em instantes.');
+
 }
 
 if (!$estadoCompra) {
+
     http_response_code(404);
+
     exit("Compra não encontrada após a criação da cobrança.");
+
 }
 
 $estadoAtual = strtoupper(trim((string) $estadoCompra['status_pagamento']));
+
 $orderRegistrada = trim((string) ($estadoCompra['id_order_mp'] ?? ''));
 
 if ($orderRegistrada !== '' && $orderRegistrada !== (string) $idOrder) {
+
     error_log('Divergência de Order na compra ' . $idCompra .
+
         ': recebida ' . $idOrder . ', registrada ' . $orderRegistrada);
+
     if ($estadoAtual === 'APROVADO') {
+
         header('Location: ../Frontend/pedidoConfirmado/pedido-confirmado.php?id=' . $idCompra, true, 303);
+
         exit;
+
     }
+
     http_response_code(409);
+
     exit('Esta compra já está vinculada a outra cobrança. Não realize pagamentos duplicados.');
+
 }
 
 if ($estadoAtual === 'APROVADO') {
+
     header('Location: ../Frontend/pedidoConfirmado/pedido-confirmado.php?id=' . $idCompra, true, 303);
+
     exit;
+
 }
 
 if ($estadoAtual !== 'PENDENTE' || $orderRegistrada !== (string) $idOrder) {
+
     http_response_code(409);
+
     exit('A cobrança não está mais pendente ou não pôde ser vinculada à compra.');
+
 }
 
 unset(
