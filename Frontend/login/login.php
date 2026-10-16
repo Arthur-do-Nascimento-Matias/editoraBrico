@@ -13,6 +13,19 @@ $mensagemCadastro = "";
 $mensagemVerificacao = "";
 // DEPOIS pega a ação
 $acao = $_POST["acao"] ?? "";
+
+// Somente o cadastro via JavaScript recebe JSON; login e verificacao seguem normalmente.
+$cadastroAjax = (
+    ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && $acao === 'cadastro'
+    && strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest'
+);
+
+if ($cadastroAjax) {
+    // Impede que notices de desenvolvimento quebrem a resposta JSON.
+    ini_set('display_errors', '0');
+}
+
 // =====================================================
 // TROCAR EMAIL
 // =====================================================
@@ -393,6 +406,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 *                        EVITA REENVIO AO ATUALIZAR*
 *                        =================================*
 */
+                        if ($cadastroAjax) {
+                            header('Content-Type: application/json; charset=utf-8');
+                            echo json_encode([
+                                'sucesso' => true,
+                                'redirecionar' => 'login.php'
+                            ], JSON_UNESCAPED_UNICODE);
+                            exit();
+                        }
+
                         header(
                             "Location: login.php"
                         );
@@ -432,6 +454,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 *    VERIFICAÇÃO DO EMAIL*
 *    =================================*
 */
+    // Em caso de erro no cadastro, devolve a mensagem sem recarregar a pagina.
+    if ($cadastroAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(422);
+        echo json_encode([
+            'sucesso' => false,
+            'mensagem' => $mensagemCadastro ?: 'Não foi possível concluir o cadastro.'
+        ], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
     if ($acao === "verificar_email") {
         $codigo =
             trim($_POST["codigo"] ?? "");
@@ -684,14 +717,12 @@ if (($_GET["senha"] ?? "") === "alterada") {
                 </div>
             </a>
         </div>
-
         <nav class="menu-principal" aria-label="Navegação principal">
             <a href="../../index.php#livros">livros</a>
             <a href="../sobrenos/sobreNos.php">sobre</a>
             <a href="../../index.php#contato">contato</a>
             <a href="../pedidos/meusPedidos.php" aria-current="page">Meus pedidos</a>
         </nav>
-
         <div class="header-direita">
             <?php if (!isset($_SESSION["id"])): ?>
                 <a href="../login/login.php" class="login-header">entrar</a>
@@ -742,6 +773,9 @@ if (($_GET["senha"] ?? "") === "alterada") {
                             ?>
                         </p>
                     <?php } ?>
+                    <!-- Exibido pelo JavaScript sem recarregar a pagina -->
+                    <p id="erro-cadastro-ajax" class="erro" role="alert" aria-live="polite" style="display:none"></p>
+
                     <!-- EMAIL -->
                     <div class="inputbox">
                         <label for="cadastro-email">
@@ -771,7 +805,8 @@ if (($_GET["senha"] ?? "") === "alterada") {
                             type="password"
                             id="cadastro-senha"
                             name="senha1"
-                            minlength="6"
+                            minlength="8"
+                            maxlength="72"
                         >
                     </div>
                     <!-- CONFIRMAR SENHA -->
@@ -783,7 +818,8 @@ if (($_GET["senha"] ?? "") === "alterada") {
                             type="password"
                             id="cadastro-senha2"
                             name="senha2"
-                            minlength="6"
+                            minlength="8"
+                            maxlength="72"
                         >
                     </div>
                     <!-- BOTÃO -->
@@ -791,7 +827,8 @@ if (($_GET["senha"] ?? "") === "alterada") {
                         type="submit"
                         name="acao"
                         value="cadastro"
-                    >criar conta <span aria-hidden="true">→</span></button>
+                            formnovalidate
+                        >criar conta <span aria-hidden="true">→</span></button>
                     <!-- TROCA -->
                     <div class="troca"><h2>já tem<br>conta?</h2><p>entre com seu e-mail e senha.</p><a class="troca-login" role="button" tabindex="0">entrar</a></div>
                 <?php } else { ?>
@@ -850,6 +887,9 @@ if (($_GET["senha"] ?? "") === "alterada") {
                     >
                         Verificar email
                     </button>
+
+                    <p>Não recebeu o email?</p>
+
                     <button
                         type="submit"
                         name="acao"
@@ -1052,6 +1092,120 @@ if (trocaLogin) {
         }
     );
 }
+
+// CADASTRO SEM RECARREGAMENTO EM CASO DE ERRO
+const erroCadastroAjax = document.getElementById('erro-cadastro-ajax');
+
+function mostrarErroCadastro(mensagem, campo = null) {
+    erroCadastroAjax.textContent = mensagem;
+    erroCadastroAjax.style.display = 'block';
+
+    if (campo) {
+        campo.setAttribute('aria-invalid', 'true');
+        campo.focus();
+    }
+}
+
+function limparErroCadastro() {
+    erroCadastroAjax.textContent = '';
+    erroCadastroAjax.style.display = 'none';
+
+    [emailCadastro, senhaCadastro, senhaCadastro2].forEach(campo => {
+        campo.removeAttribute('aria-invalid');
+    });
+}
+
+[emailCadastro, senhaCadastro, senhaCadastro2].forEach(campo => {
+    campo.addEventListener('input', limparErroCadastro);
+});
+
+formulario.addEventListener('submit', async (evento) => {
+    const botao = evento.submitter;
+
+    // O login, a verificacao, o reenvio e a troca de email nao sao alterados.
+    if (!botao || botao.name !== 'acao' || botao.value !== 'cadastro') {
+        return;
+    }
+
+    evento.preventDefault();
+    limparErroCadastro();
+
+    const email = emailCadastro.value.trim();
+    const senha = senhaCadastro.value;
+    const confirmacao = senhaCadastro2.value;
+    const tamanhoSenha = new TextEncoder().encode(senha).length;
+
+    if (!email) {
+        mostrarErroCadastro('Preencha seu email.', emailCadastro);
+        return;
+    }
+
+    if (!senha) {
+        mostrarErroCadastro('Preencha sua senha.', senhaCadastro);
+        return;
+    }
+
+    if (!confirmacao) {
+        mostrarErroCadastro('Confirme sua senha.', senhaCadastro2);
+        return;
+    }
+
+    if (!emailCadastro.checkValidity()) {
+        mostrarErroCadastro('Email inválido.', emailCadastro);
+        return;
+    }
+
+    if (tamanhoSenha < 8) {
+        mostrarErroCadastro('A senha deve ter pelo menos 8 caracteres.', senhaCadastro);
+        return;
+    }
+
+    if (tamanhoSenha > 72) {
+        mostrarErroCadastro('A senha deve ter no máximo 72 caracteres.', senhaCadastro);
+        return;
+    }
+
+    if (senha !== confirmacao) {
+        mostrarErroCadastro('As senhas são diferentes.', senhaCadastro2);
+        return;
+    }
+
+    botao.disabled = true;
+    const textoOriginal = botao.innerHTML;
+    botao.textContent = 'enviando...';
+
+    try {
+        // O proprio PHP valida o email no banco e tenta enviar a verificacao.
+        const dados = new FormData(formulario);
+        dados.set('acao', 'cadastro');
+
+        const resposta = await fetch(window.location.pathname, {
+            method: 'POST',
+            body: dados,
+            credentials: 'same-origin',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok || !resultado.sucesso) {
+            mostrarErroCadastro(resultado.mensagem || 'Não foi possível criar a conta.');
+            return;
+        }
+
+        // Apenas no sucesso avanca para a verificacao do email.
+        window.location.assign(resultado.redirecionar || 'login.php');
+    } catch (erro) {
+        mostrarErroCadastro('Não foi possível concluir o cadastro. Tente novamente.');
+    } finally {
+        botao.innerHTML = textoOriginal;
+        atualizarRequired();
+    }
+});
+
 </script>
 </body>
 </html>
