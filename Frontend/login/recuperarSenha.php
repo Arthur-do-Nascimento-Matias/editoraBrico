@@ -55,8 +55,18 @@ function enviarLinkRecuperacao(string $destinatario, string $token): bool
             $mail->SMTPSecure = '';
             $mail->SMTPAutoTLS = false;
         }
-        $mail->setFrom((string) $config['remetente_email'], (string) $config['remetente_nome']);
-        $mail->addAddress($destinatario);
+
+        $mail->setFrom(
+            (string) $config['remetente_email'],
+            (string) $config['remetente_nome']
+        );
+
+        $mail->addReplyTo(
+            'contato@bricoeditora.com.br',
+            'Editora Brico'
+        );
+
+        $mail->addAddress($email);
         $mail->isHTML(false);
         $mail->Subject = 'Recuperação de senha - Editora Brico';
         $mail->Body = "Olá!\n\nRecebemos uma solicitação para redefinir sua senha na Editora Brico.\n\n"

@@ -137,6 +137,12 @@ function enviarCodigoEmail($email, $codigo): bool
             (string) $config['remetente_email'],
             (string) $config['remetente_nome']
         );
+
+        $mail->addReplyTo(
+            'contato@bricoeditora.com.br',
+            'Editora Brico'
+        );
+
         $mail->addAddress($email);
         $mail->isHTML(false);
         $mail->Subject = 'Código de verificação - Editora Brico';

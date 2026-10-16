@@ -150,7 +150,7 @@ function mascararEmail(string $email): string
         <div class="texto">
 
             <p>
-                A bricô. é uma editora que acredita no poder
+                A Bricô. é uma editora que acredita no poder
                 das histórias para aproximar pessoas,
                 ideias e diferentes formas de enxergar o mundo.
             </p>
@@ -164,6 +164,13 @@ function mascararEmail(string $email): string
             <p>
                 Valorizamos autores, leitores e histórias
                 que tenham algo a dizer sobre o presente.
+            </p>
+            
+            <p>
+                "Sentimos que, mesmo depois de serem respondidas 
+                todas as questões científicas possíveis, os 
+                problemas da vida permanecem completamente 
+                intactos" - Ludwig Wittgenstein
             </p>
 
         </div>

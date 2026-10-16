@@ -118,8 +118,17 @@ function bricoEnviarNotificacao(mysqli $mysqli, int $idNotificacao): array
             $email->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
         }
         $email->CharSet = 'UTF-8';
-        $email->setFrom((string) $config['remetente_email'], (string) $config['remetente_nome']);
-        $email->addAddress((string) $dados['email_destino']);
+        $mail->setFrom(
+            (string) $config['remetente_email'],
+            (string) $config['remetente_nome']
+        );
+
+        $mail->addReplyTo(
+            'contato@bricoeditora.com.br',
+            'Editora Brico'
+        );
+
+        $mail->addAddress($email);
         $email->isHTML(true);
         $email->Subject = $assunto;
         $email->Body = $html;
