@@ -1,0 +1,409 @@
+/* =============================================================
+   EDITORA BRICÔ — AUTORES
+   Header e footer usam ../../index.css (a mesma fonte da home).
+   Os estilos abaixo são exclusivos desta página.
+   ============================================================= */
+
+:root {
+    --autores-vinho: #68002f;
+    --autores-papel: #faf6ec;
+    --autores-tinta: #171820;
+    --autores-creme: #fff4c3;
+    --autores-laranja: #f39a00;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--autores-papel);
+}
+
+.pagina-autores {
+    flex: 1 0 auto;
+    min-width: 0;
+}
+
+/* ABERTURA: título bordô + duas fotografias em preto e branco */
+.autores-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+    min-height: 450px;
+}
+
+.autores-chamada {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 450px;
+    padding: 40px clamp(28px, 3.35vw, 56px) 42px;
+    color: var(--autores-papel);
+    background: var(--autores-vinho);
+}
+
+.autores-contador {
+    display: inline-flex;
+    width: fit-content;
+    padding: 8px 11px;
+    border: 1px solid rgba(250, 246, 236, .7);
+    font: 400 11px/1.25 "Space Mono", monospace;
+    letter-spacing: .035em;
+    color: var(--autores-papel);
+}
+
+.autores-chamada-base {
+    width: 100%;
+    min-width: 0;
+}
+
+.autores-chamada-legenda {
+    display: block;
+    margin-bottom: 14px;
+    color: rgba(250, 246, 236, .73);
+    font: 400 11px "Space Mono", monospace;
+}
+
+.autores-chamada h1 {
+    margin: 0;
+    font-family: "Archivo", Arial, sans-serif;
+    font-size: clamp(66px, 9vw, 150px);
+    font-weight: 900;
+    line-height: .88;
+    letter-spacing: -.085em;
+    white-space: nowrap;
+}
+
+.autores-chamada .ponto {
+    color: var(--autores-laranja);
+}
+
+.autores-galeria {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    min-height: 450px;
+    overflow: hidden;
+    background: #27262a;
+}
+
+.autor-retrato {
+    position: relative;
+    display: block;
+    min-width: 0;
+    min-height: 450px;
+    overflow: hidden;
+    isolation: isolate;
+    border-left: 1px solid rgba(23, 24, 32, .4);
+    background: #6a6869;
+}
+
+.autor-retrato > img,
+.autor-retrato-sem-foto {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+}
+
+.autor-retrato > img {
+    object-fit: cover;
+    object-position: center 28%;
+    filter: grayscale(100%);
+    transition: transform .5s ease, filter .5s ease;
+}
+
+.autor-retrato:is(:hover, :focus-visible) > img {
+    transform: scale(1.055);
+    filter: grayscale(100%) contrast(1.12);
+}
+
+.autor-retrato-sem-foto {
+    display: grid;
+    place-items: center;
+    color: rgba(255,255,255,.88);
+    background:
+        radial-gradient(circle at 72% 27%, #b0acaa 0%, transparent 39%),
+        repeating-linear-gradient(127deg, transparent 0 7px, rgba(255,255,255,.03) 8px 9px),
+        linear-gradient(140deg, #696569, #242328);
+}
+
+.autor-retrato-sem-foto span {
+    font: 900 clamp(58px, 8vw, 150px)/1 "Archivo", Arial, sans-serif;
+    letter-spacing: -.09em;
+    opacity: .8;
+}
+
+.autor-retrato .autor-nome {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: calc(100% - 12px);
+    min-height: 50px;
+    padding: 12px 14px 12px 17px;
+    background: var(--autores-papel);
+    color: var(--autores-tinta);
+    font: 700 13px/1.25 "Archivo", Arial, sans-serif;
+}
+
+.autor-nome strong {
+    font: inherit;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.autor-nome > span:last-child {
+    flex: 0 0 auto;
+    font: 400 22px/1 "Space Mono", monospace;
+    transition: transform .2s ease;
+}
+
+.autor-retrato:hover .autor-nome > span:last-child {
+    transform: translateX(4px);
+}
+
+.autor-retrato-ativo .autor-nome {
+    box-shadow: inset 0 4px 0 var(--autores-laranja);
+}
+
+.autor-retrato-breve > img {
+    opacity: 1; /* Luciano permanece visível mesmo sem livro cadastrado. */
+}
+
+/* SEGUNDA FAIXA: trecho à esquerda, textura editorial à direita */
+.autores-editorial {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+    scroll-margin-top: 14px;
+}
+
+.autores-trecho {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 400px;
+    min-width: 0;
+    padding: 39px clamp(28px, 3.35vw, 56px) 45px;
+    color: var(--autores-tinta);
+    background: var(--autores-creme);
+}
+
+.autores-trecho-rotulo {
+    display: block;
+    margin-bottom: 31px;
+    font: 400 12px "Space Mono", monospace;
+}
+
+.autores-trecho blockquote,
+.autores-sem-conteudo {
+    max-width: 630px;
+    margin: 0 0 23px;
+    font: 400 clamp(26px, 2.5vw, 40px)/1.32 "Space Mono", monospace;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
+}
+
+.autores-trecho blockquote {
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.autores-credito {
+    max-width: 100%;
+    margin: 0 0 26px;
+    color: #4d453e;
+    font: 400 12px/1.7 "Space Mono", monospace;
+    overflow-wrap: anywhere;
+}
+
+.autores-credito strong {
+    font: 800 13px "Archivo", Arial, sans-serif;
+    color: var(--autores-tinta);
+}
+
+.autores-conhecer {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    margin-top: auto;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--autores-tinta);
+    color: var(--autores-tinta);
+    font: 700 14px/1.4 "Archivo", Arial, sans-serif;
+    transition: opacity .2s ease;
+}
+
+.autores-conhecer span {
+    font-size: 20px;
+    transition: transform .2s ease;
+}
+
+.autores-conhecer:hover {
+    opacity: .7;
+}
+
+.autores-conhecer:hover span {
+    transform: translateX(5px);
+}
+
+.autores-visual {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    overflow: hidden;
+    isolation: isolate;
+    background: #202128;
+}
+
+.autores-visual-foto,
+.autores-visual-filtro {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.autores-visual-foto {
+    object-fit: cover;
+    object-position: 50% 45%;
+    filter: grayscale(100%) contrast(1.4);
+    opacity: .64;
+}
+
+.autores-visual-filtro {
+    background:
+        linear-gradient(90deg, rgba(23,24,32,.64), rgba(23,24,32,.22)),
+        radial-gradient(circle at 50% 35%, transparent, rgba(0,0,0,.28) 70%);
+}
+
+.autores-visual-logo {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: min(52%, 345px);
+    max-height: 180px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 10px rgba(0,0,0,.3));
+}
+
+/* Catálogo adicional só aparece quando há mais de dois autores. */
+.autores-diretorio {
+    padding: clamp(45px, 5vw, 80px) clamp(22px, 4vw, 60px);
+    background: var(--autores-papel);
+}
+
+.autores-diretorio-cabecalho {
+    margin-bottom: 28px;
+}
+
+.autores-diretorio-cabecalho > span {
+    color: var(--autores-vinho);
+    font: 700 11px "Space Mono", monospace;
+}
+
+.autores-diretorio h2 {
+    margin: 15px 0 0;
+    font: 900 clamp(32px, 4vw, 60px)/1 "Archivo", Arial, sans-serif;
+    letter-spacing: -.065em;
+}
+
+.autores-diretorio h2 span { color: var(--autores-laranja); }
+
+.autores-diretorio-grade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 0 28px;
+}
+
+.autores-diretorio-item {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 0;
+    border-top: 1px solid #b9b0a6;
+    font: 700 16px "Archivo", Arial, sans-serif;
+}
+
+.autores-diretorio-item > span:first-child { overflow-wrap: anywhere; }
+.autores-diretorio-item > small { color: #6e6661; font: 400 10px "Space Mono", monospace; }
+.autores-diretorio-item > span:last-child { font-size: 20px; }
+.autores-diretorio-item:hover { color: var(--autores-vinho); }
+
+.pagina-autores .faixa { width: 100%; }
+.pagina-autores .faixa-conteudo { flex: 0 0 auto; }
+
+/* A responsividade do header e footer continua vindo de index.css. */
+@media (max-width: 1100px) {
+    .autores-chamada,
+    .autor-retrato,
+    .autores-galeria { min-height: 390px; }
+
+    .autores-chamada h1 { font-size: clamp(61px, 8.7vw, 112px); }
+    .autores-trecho,
+    .autores-visual { min-height: 365px; }
+    .autores-trecho blockquote { font-size: clamp(23px, 2.8vw, 33px); }
+}
+
+@media (max-width: 700px) {
+    .autores-hero,
+    .autores-editorial { grid-template-columns: minmax(0, 1fr); }
+
+    .autores-chamada {
+        min-height: 285px;
+        padding: 25px 24px 30px;
+    }
+    .autores-chamada h1 { font-size: clamp(66px, 14vw, 106px); }
+    .autores-chamada-legenda { font-size: 10px; }
+    .autores-galeria,
+    .autor-retrato { min-height: 310px; }
+    .autor-retrato .autor-nome {
+        min-height: 47px;
+        padding: 11px 12px;
+        font-size: 12px;
+    }
+    .autores-trecho {
+        min-height: 370px;
+        padding: 29px 24px 33px;
+    }
+    .autores-trecho-rotulo { margin-bottom: 23px; }
+    .autores-trecho blockquote,
+    .autores-sem-conteudo { font-size: clamp(25px, 5vw, 34px); }
+    .autores-visual { min-height: 270px; }
+    .autores-visual-logo { width: min(45%, 245px); }
+    .autores-diretorio-grade { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 420px) {
+    .autores-chamada { min-height: 250px; padding: 22px 19px 26px; }
+    .autores-chamada h1 { font-size: clamp(59px, 15vw, 72px); }
+    .autores-galeria,
+    .autor-retrato { min-height: 260px; }
+    .autor-retrato .autor-nome { gap: 7px; font-size: 11px; }
+    .autor-nome > span:last-child { font-size: 17px; }
+    .autores-trecho { min-height: 345px; padding: 25px 19px 30px; }
+    .autores-trecho blockquote,
+    .autores-sem-conteudo { font-size: 24px; }
+    .autores-credito { font-size: 11px; }
+    .autores-visual { min-height: 230px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .autor-retrato > img,
+    .autor-nome > span:last-child,
+    .autores-conhecer span { transition: none; }
+}

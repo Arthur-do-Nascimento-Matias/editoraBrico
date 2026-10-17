@@ -174,6 +174,12 @@ $destaques = $stmtDestaques->get_result();
 
         </a>
 
+        <a href="./Frontend/autores/autores.php">
+            
+            autores
+        
+        </a>
+
     </nav>
 
     <div class="header-direita">
