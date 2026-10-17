@@ -2,7 +2,12 @@
 
 session_start();
 
-include __DIR__ . "/../../Backend/conexao.php";
+// O endpoint de frete existente espera um token CSRF associado à sessão.
+if (empty($_SESSION['csrf_checkout'])) {
+    $_SESSION['csrf_checkout'] = bin2hex(random_bytes(32));
+}
+
+require_once __DIR__ . "/../../Backend/conexao.php";
 
 function mascararEmail(string $email): string
 
@@ -22,19 +27,11 @@ function mascararEmail(string $email): string
 
     if (!$caracteres) return '***';
 
-    // Mostra até quatro letras, preservando ao menos metade do nome oculta.
-
     $visiveis = min(4, (int) floor(count($caracteres) / 2));
 
     return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
 
 }
-
-/* =====================================================*
-
-*   PEGA O ID DO LIVRO*
-
-*===================================================== */
 
 $idLivro = $_GET["id"] ?? null;
 
@@ -43,12 +40,6 @@ if (!$idLivro || !is_numeric($idLivro)) {
     die("Livro inválido.");
 
 }
-
-/* =====================================================*
-
-*   BUSCA O LIVRO*
-
-*===================================================== */
 
 $stmt = $mysqli->prepare("
 
@@ -112,11 +103,10 @@ if (!$livro) {
 
         rel="stylesheet"
 
-        href="comprar.css"
+        href="comprar.css?v=6"
 
     >
 
-    <link rel="stylesheet" href="comprar-descricao.css">
 
     <link
 
@@ -172,106 +162,33 @@ if (!$livro) {
 
 <body>
 
-<!-- =====================================================*
-
-*     HEADER*
-
-*====================================================== -->
-
 <header class="header">
-
     <div class="logo-header">
-
-        <a href="../../index.php">
-
-            <img
-
-                src="../../isotipoPreto.png"
-
-                alt="Editora Brico"
-
-                draggable="false"
-
-            >
-
-            <div class="logo-header-text">
-
-                <strong>bricô.</strong>
-
-                <span>
-
-                    editora
-
-                </span>
-
-            </div>
-
+        <a href="../../index.php" aria-label="Bricô Editora — página inicial">
+            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
-
     </div>
 
-    <nav class="menu-principal">
-
-        <a href="../../index.php">
-
-            livros
-
-        </a>
-
-        <a href="../sobrenos/sobreNos.php">
-
-            sobre
-
-        </a>
-
-        <a href="#contato">
-
-            contato
-
-        </a>
-
-        <a href="../pedidos/meusPedidos.php">
-
-            Meus pedidos
-
-        </a>
-
+    <nav class="menu-principal" aria-label="Navegação principal">
+        <a href="../../index.php#livros">livros</a>
+        <a href="../sobrenos/sobreNos.php">sobre</a>
+        <a href="#contato">contato</a>
+        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
     </nav>
 
-   <div class="header-direita">
-
-    <?php if (!isset($_SESSION["id"])): ?>
-
-        <a
-
-            href="../login/login.php"
-
-            class="login-header"
-
-        >
-
-            entrar
-
-        </a>
-
-    <?php else: ?>
-
-        <span class="login-header">
-
-            olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
-
-        </span>
-
+    <div class="header-direita">
+        <?php if (!isset($_SESSION['id'])): ?>
+            <a href="../login/login.php" class="login-header">entrar</a>
+        <?php else: ?>
+            <span class="login-header">
+                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION['email'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+            </span>
+            <?php if (isset($_SESSION['adm']) && (int) $_SESSION['adm'] === 1): ?>
+                <a href="../admin/admin.php" class="login-header">painel</a>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
-
 </header>
-
-<!-- =====================================================*
-
-*     CONTEÚDO*
-
-*====================================================== -->
 
 <main class="conteudo">
 
@@ -295,12 +212,6 @@ if (!$livro) {
 
     <section class="produto">
 
-        <!-- =================================================*
-
-*             CAPA*
-
-*        ================================================== -->
-
         <div class="area-capa">
 
             <div class="zoomLivro">
@@ -319,22 +230,21 @@ if (!$livro) {
 
             </div>
 
-            <!-- Sinopse da obra: abaixo da capa, na coluna esquerda. -->
             <?php if (trim((string) ($livro["descricao"] ?? "")) !== ""): ?>
+
                 <section class="sinopse-livro" aria-labelledby="titulo-sinopse">
+
                     <span class="sinopse-rotulo">EDITORA BRICÔ. / PUBLICAÇÃO</span>
+
                     <h2 id="titulo-sinopse">sobre o livro<span class="sinopse-ponto">.</span></h2>
+
                     <p class="sinopse-texto"><?= nl2br(htmlspecialchars((string) $livro["descricao"], ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8")) ?></p>
+
                 </section>
+
             <?php endif; ?>
 
         </div>
-
-        <!-- =================================================*
-
-*             INFORMAÇÕES*
-
-*        ================================================== -->
 
         <div class="descricao">
 
@@ -406,11 +316,41 @@ if (!$livro) {
 
             </div>
 
-<!-- =================================================*
+            <!-- Simulador de frete: apenas consulta; escolha definitiva no checkout. -->
+            <section
+                id="simuladorFrete"
+                class="simulador-frete"
+                aria-labelledby="tituloFrete"
+                data-id-livro="<?= (int) $livro['id'] ?>"
+                data-csrf="<?= htmlspecialchars($_SESSION['csrf_checkout'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+            >
+                <div class="simulador-frete-cabecalho">
+                    <span class="simulador-frete-rotulo">entrega</span>
+                    <h3 id="tituloFrete">calcule seu frete.</h3>
+                    <p>Informe o CEP para consultar preços e prazos dos Correios.</p>
+                </div>
 
-*                 COMPRAR*
+                <form id="formSimuladorFrete" class="simulador-frete-form" novalidate>
+                    <label class="visualmente-oculto" for="cepFrete">CEP para entrega</label>
+                    <input
+                        id="cepFrete"
+                        name="cepFrete"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="postal-code"
+                        placeholder="00000-000"
+                        maxlength="9"
+                        aria-describedby="mensagemCalculoFrete"
+                        required
+                    >
+                    <button type="submit" id="btnCalcularFrete">calcular →</button>
+                </form>
 
-*            ================================================== -->
+                <p id="mensagemCalculoFrete" class="simulador-frete-mensagem" role="status" aria-live="polite"></p>
+                <div id="opcoesSimuladorFrete" class="simulador-frete-opcoes" hidden></div>
+                <p class="simulador-frete-aviso">Cotação estimada. O valor e o prazo serão conferidos novamente no checkout.</p>
+            </section>
+
 
             <form
 
@@ -500,145 +440,46 @@ if (!$livro) {
 
     </section>
 
-
 </main>
 
-<!-- =====================================================*
-
-*     FOOTER*
-
-*====================================================== -->
-
 <footer id="contato">
-
     <div class="footer-superior">
-
-        <div class="footer-coluna">
-
-            <span class="footer-titulo">
-
-                navegue
-
-            </span>
-
-            <a href="../../index.php">
-
-                livros
-
-            </a>
-
-            <a href="#">
-
-                autores
-
-            </a>
-
-            <a href="#">
-
-                sobre
-
-            </a>
-
-            <a href="#contato">
-
-                contato
-
-            </a>
-
+        <div class="footer-coluna footer-navegacao">
+            <span class="footer-titulo">navegue</span>
+            <a href="../../index.php#livros">livros</a>
+            <a href="../sobrenos/sobreNos.php">sobre</a>
+            <a href="#">autores</a>
+            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
         </div>
 
-        <div class="footer-coluna">
-
-            <span class="footer-titulo">
-
-                atendimento
-
-            </span>
-
-            <a href="mailto:contato@editorabrico.com">
-
-                [e-mail de contato]
-
-            </a>
-
-            <a href="#">
-
-                [telefone]
-
-            </a>
-
+        <div class="footer-coluna footer-atendimento">
+            <span class="footer-titulo">atendimento</span>
+            <a href="mailto:contato@bricoeditora.com.br">contato@bricoeditora.com.br</a>
+            <a href="#">[telefone]</a>
         </div>
 
-        <div class="footer-coluna">
-
-            <span class="footer-titulo">
-
-                redes
-
-            </span>
-
-            <a href="#">
-
-                instagram
-
-            </a>
-
+        <div class="footer-coluna footer-redes">
+            <span class="footer-titulo">redes</span>
+            <a href="#">instagram</a>
         </div>
 
-        <a
+        <a href="#" class="voltar-topo">voltar ao topo ↑</a>
 
-            href="#"
-
-            class="voltar-topo"
-
-        >
-
-            voltar ao topo ↑
-
-        </a>
-
-    </div>
-
-    <div class="footer-logo">
-
-        <div class="footer-logo-marca">
-
-            <img
-
-                src="../../logoBranco.png"
-
-                alt=""
-
-                draggable="false"
-
-            >
-
-            <div>
+        <div class="footer-logo">
+            <div class="footer-logo-marca">
+                <img src="../../logoBranco.png" alt="Bricô Editora" draggable="false">
             </div>
-
         </div>
-
     </div>
 
     <div class="footer-final">
-
-        <span>
-
-            © 2026 bricô. editora
-
-        </span>
-
-        <span>
-
-            todos os direitos reservados
-
-        </span>
-
+        <span>© 2026 bricô. editora</span>
+        <span>todos os direitos reservados</span>
     </div>
-
 </footer>
 
-<script src="comprar.js"></script>
+    <script src="comprar.js"></script>
+    <script src="comprar-frete.js" defer></script>
 
 </body>
 

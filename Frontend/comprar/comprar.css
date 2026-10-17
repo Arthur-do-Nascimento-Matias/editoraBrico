@@ -1,1173 +1,776 @@
-/* =========================================================
-   RESET
-========================================================= */
+/* EDITORA BRICÔ — PÁGINA DO LIVRO
+   Componentes de header/footer alinhados ao index.css.
+   Demais estilos da página e do calculador de frete preservados.
+   Não importe comprar-descricao.css ou comprar-frete.css novamente.
+*/
 
-* {
-    box-sizing: border-box;
-
-    margin: 0;
-    padding: 0;
+/* Estilos próprios da página do livro */
+:root {
+    --papel: #faf6ec;
+    --tinta: #171820;
+    --laranja: #f39a00;
+    --vinho: #68002f;
+    --cinza: #777;
+    --borda: #cbc5bc;
 }
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
 html {
     scroll-behavior: smooth;
 }
 
-
 body {
-
-    background: #faf6ec;
-
-    color: #171820;
-
+    margin: 0;
+    background: var(--papel);
+    color: var(--tinta);
     font-family: "Archivo", Arial, sans-serif;
-
-    overflow-x: hidden;
 }
 
+h1, h2, h3, p {
+    margin-top: 0;
+}
 
 a {
-
     color: inherit;
-
     text-decoration: none;
 }
 
-
-button {
-
-    font-family: inherit;
-
+button, input {
+    font: inherit;
 }
 
-.arrependimento{
-    margin-right: 30px;
+img {
+    max-width: 100%;
 }
-
-/* =========================================================
-   HEADER
-========================================================= */
-
-.header {
-
-    width: 100%;
-
-    height: 70px;
-
-    background: #faf6ec;
-
-    display: flex;
-
-    align-items: center;
-
-    padding: 0 28px;
-
-    border-bottom: 1px solid #171820;
-
-    position: relative;
-
-    z-index: 100;
-}
-
-
-
-/* LOGO */
-
-.logo-header {
-
-    width: 180px;
-}
-
-
-.logo-header a {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 8px;
-}
-
-
-.logo-header img {
-
-    width: 32px;
-
-    height: 32px;
-
-    object-fit: contain;
-}
-
-
-.logo-header-text {
-
-    display: flex;
-
-    flex-direction: column;
-
-    line-height: .75;
-}
-
-
-.logo-header-text strong {
-
-    font-size: 24px;
-
-    font-weight: 900;
-
-    letter-spacing: -2px;
-}
-
-
-.logo-header-text span {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 12px;
-
-    margin-top: 5px;
-}
-
-
-
-/* MENU */
-
-.menu-principal {
-
-    display: flex;
-
-    gap: 28px;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 11px;
-
-    text-transform: lowercase;
-}
-
-
-.menu-principal a {
-
-    transition: opacity 200ms ease;
-}
-
-
-.menu-principal a:hover {
-
-    opacity: .5;
-}
-
-
-
-/* DIREITA */
-
-.header-direita {
-
-    margin-left: auto;
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 18px;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 11px;
-}
-
-.login-header {
-
-    white-space: nowrap;
-}
-
-
-
-/* =========================================================
-   FAIXA LARANJA
-========================================================= */
 
 .faixa {
-
-    width: 100%;
-
-    height: 32px;
-
-    background: #f39a00;
-
-    overflow: hidden;
-
     display: flex;
-
     align-items: center;
+    width: 100%;
+    height: 32px;
+    overflow: hidden;
+    background: var(--laranja);
 }
 
-
 .faixa-conteudo {
-
     display: flex;
-
     align-items: center;
-
     gap: 18px;
-
-    white-space: nowrap;
-
     width: max-content;
-
+    white-space: nowrap;
     animation: faixa 20s linear infinite;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 11px;
-
-    font-weight: 700;
-
+    font: 700 11px "Space Mono", monospace;
     text-transform: lowercase;
 }
 
-
 .faixa-conteudo b {
-
     font-size: 14px;
 }
 
-
-@keyframes faixa {
-
-    from {
-        transform: translateX(0);
-    }
-
-    to {
-        transform: translateX(-30%);
-    }
-
-}
-
-
-
-/* =========================================================
-   CONTEÚDO
-========================================================= */
-
 .conteudo {
-
+    min-width: 0;
     min-height: calc(100vh - 102px);
-
-    background: #faf6ec;
-
     padding: 35px 25px 100px;
+    background: var(--papel);
 }
-
-
-
-/* =========================================================
-   CAMINHO
-========================================================= */
 
 .caminho {
-
     display: flex;
-
+    flex-wrap: wrap;
     align-items: center;
-
     gap: 8px;
-
+    min-width: 0;
     margin-bottom: 45px;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 10px;
-
+    color: var(--cinza);
+    font: 400 10px "Space Mono", monospace;
     text-transform: lowercase;
-
-    color: #777;
+    overflow-wrap: anywhere;
 }
-
 
 .caminho a {
-
-    color: #171820;
-
-    border-bottom: 1px solid #171820;
+    border-bottom: 1px solid var(--tinta);
+    color: var(--tinta);
 }
-
-
-
-/* =========================================================
-   PRODUTO
-========================================================= */
 
 .produto {
-
-    width: 100%;
-
-    max-width: 1250px;
-
-    margin: 0 auto;
-
     display: grid;
-
-    grid-template-columns: 48% 52%;
-
-    gap: 70px;
-
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
     align-items: start;
+    gap: clamp(24px, 4.8vw, 70px);
+    width: 100%;
+    max-width: 1250px;
+    min-width: 0;
+    margin: 0 auto;
 }
 
-
-
-/* =========================================================
-   ÁREA DA CAPA
-========================================================= */
+.produto > .area-capa,
+.produto > .descricao {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
 
 .area-capa {
-
-    position: relative;
-
     display: flex;
-
-    justify-content: center;
-
+    flex-direction: column;
     align-items: flex-start;
-
+    gap: 0;
     padding-top: 10px;
 }
 
 .zoomLivro {
-    width: 400px;
-    height: 550px;
-    overflow: hidden;
     position: relative;
+    flex: 0 0 auto;
+    width: min(400px, 100%);
+    aspect-ratio: 8 / 11;
+    overflow: hidden;
     cursor: zoom-in;
 }
 
 .zoomLivro img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
+    transform-origin: center;
     transition: transform 150ms ease;
-    transform-origin: center center;
 }
 
-/* =========================================================
-   DESCRIÇÃO
-========================================================= */
-
-.descricao {
-
-    padding-top: 5px;
-
-    max-width: 650px;
-}
-
-
-
-/* TIPO */
-
-.tipo-livro {
-
-    display: flex;
-
-    gap: 8px;
-
-    margin-bottom: 25px;
-}
-
-
-.tipo-livro span {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 9px;
-
-    border: 1px solid #171820;
-
-    padding: 5px 7px;
-
-    text-transform: lowercase;
-}
-
-
-.tipo-livro span:last-child {
-
-    background: #f39a00;
-
-    border-color: #f39a00;
-}
-
-
-
-/* TÍTULO */
-
-.descricao h1 {
-
-    font-family: "Space Mono", monospace;
-
-    font-weight: 400;
-
-    font-size: clamp(38px, 5vw, 75px);
-
-    line-height: .95;
-
-    letter-spacing: -5px;
-
-    max-width: 700px;
-
-    margin-bottom: 35px;
-}
-
-
-
-/* LINHA */
-
-.linha {
-
-    width: 100%;
-
-    height: 1px;
-
-    background: #8e8b83;
-
-    margin-bottom: 25px;
-}
-
-
-
-/* AUTOR */
-
-.autor {
-
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 5px;
-
-    margin-bottom: 35px;
-
-    font-family: "Space Mono", monospace;
-}
-
-
-.autor span {
-
-    color: #777;
-
-    font-size: 9px;
-
-    text-transform: lowercase;
-}
-
-
-.autor strong {
-
-    font-size: 14px;
-
-    font-weight: 400;
-}
-
-
-
-/* =========================================================
-   PREÇO
-========================================================= */
-
-.preco-area {
-
-    display: flex;
-
-    align-items: baseline;
-
-    gap: 20px;
-
-    margin-bottom: 30px;
-}
-
-
-.preco-area span {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 9px;
-
-    color: #777;
-}
-
-
-.preco-area h2 {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 32px;
-
-    font-weight: 400;
-
-    color: #68002f;
-}
-
-
-
-/* =========================================================
-   TEXTO
-========================================================= */
-
-.descricao-texto {
-
-    max-width: 500px;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 11px;
-
-    line-height: 1.7;
-
-    color: #444;
-
-    margin-bottom: 35px;
-}
-
-
-
-/* =========================================================
-   BOTÃO
-========================================================= */
-
-#botaoComprar {
-
-    border: none;
-
-    background: #171820;
-
-    color: #faf6ec;
-
-    padding: 17px 25px;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 11px;
-
-    font-weight: 700;
-
-    cursor: pointer;
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 25px;
-
-    transition:
-        background 200ms ease,
-        color 200ms ease,
-        transform 200ms ease;
-}
-
-
-#botaoComprar span {
-
-    font-size: 18px;
-
-    transition: transform 200ms ease;
-}
-
-
-#botaoComprar:hover {
-
-    background: #f39a00;
-
-    color: #171820;
-
-    transform: translateY(-3px);
-}
-
-
-#botaoComprar:hover span {
-
-    transform: translateX(5px);
-}
-
-
-#botaoComprar:active {
-
-    transform: translateY(0);
-}
-
-
-
-/* =========================================================
-   INFORMAÇÕES DE COMPRA
-========================================================= */
-
-.informacoes-compra {
-
-    margin-top: 45px;
-
-    padding-top: 20px;
-
-    border-top: 1px solid #8e8b83;
-
-    display: flex;
-
-    gap: 50px;
-}
-
-
-.informacoes-compra div {
-
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 5px;
-}
-
-
-.informacoes-compra span {
-
-    font-family: "Space Mono", monospace;
-
-    color: #777;
-
-    font-size: 8px;
-
-    text-transform: lowercase;
-}
-
-
-.informacoes-compra strong {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 9px;
-
-    font-weight: 400;
-}
-
-
-
-/* =========================================================
-   FOOTER
-========================================================= */
-
-footer {
-
-    background: #202128;
-
-    color: #faf6ec;
-
-    padding: 45px 25px 15px;
-}
-
-
-
-/* PARTE SUPERIOR */
-
-.footer-superior {
-
-    display: grid;
-
-    grid-template-columns: 1fr 1fr 1fr auto;
-
-    gap: 50px;
-
-    min-height: 130px;
-}
-
-
-.footer-coluna {
-
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 10px;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 10px;
-}
-
-
-.footer-titulo {
-
-    color: #8c8d91;
-
-    font-size: 9px;
-
-    margin-bottom: 5px;
-}
-
-
-.footer-coluna a:hover {
-
-    text-decoration: underline;
-}
-
-
-.voltar-topo {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 9px;
-
-    align-self: start;
-
-    white-space: nowrap;
-}
-
-
-
-/* =========================================================
-   LOGO FOOTER
-========================================================= */
-
-.footer-logo {
-
-    padding-top: 30px;
-
-    overflow: hidden;
-}
-
-
-.footer-logo-marca {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 25px;
-
-    color: #faf6ec;
-}
-
-
-.footer-logo-marca img {
-
-    width: 90vw;
-
-    object-fit: contain;
-}
-
-
-.footer-logo-marca > div {
-
-    display: flex;
-
-    flex-direction: column;
-
-    line-height: .75;
-}
-
-
-.footer-logo-marca strong {
-
-    font-size: clamp(100px, 18vw, 260px);
-
-    font-weight: 900;
-
-    letter-spacing: -15px;
-}
-
-
-.footer-logo-marca span {
-
-    font-family: "Space Mono", monospace;
-
-    font-size: clamp(35px, 5vw, 70px);
-
-    margin-top: 25px;
-}
-
-
-
-/* =========================================================
-   FINAL
-========================================================= */
-
-.footer-final {
-
-    border-top: 1px solid #55565c;
-
-    padding-top: 10px;
-
-    display: flex;
-
-    justify-content: space-between;
-
-    font-family: "Space Mono", monospace;
-
-    font-size: 8px;
-}
-
-
-
-/* =========================================================
-   TABLET
-========================================================= */
-
-@media (max-width: 900px) {
-
-    .header {
-
-        padding: 0 18px;
-    }
-
-
-    .logo-header {
-
-        width: auto;
-    }
-
-
-    .menu-principal {
-
-        display: none;
-    }
-
-
-    .produto {
-
-        grid-template-columns: 42% 58%;
-
-        gap: 40px;
-    }
-
-
-    .zoomLivro {
-
-        width: 35vw;
-
-        height: 48vw;
-    }
-
-
-    .descricao h1 {
-
-        font-size: 48px;
-    }
-
-
-    .footer-logo-marca img {
-
-        width: 140px;
-
-        height: 140px;
-    }
-
-}
-
-
-
-/* =========================================================
-   CELULAR
-========================================================= */
-
-@media (max-width: 650px) {
-
-    .header {
-
-        height: 60px;
-
-        padding: 0 15px;
-    }
-
-
-    .logo-header-text strong {
-
-        font-size: 20px;
-    }
-
-
-    .header-direita {
-
-        gap: 10px;
-    }
-
-
-    .botao-pesquisa {
-
-        display: none;
-    }
-
-
-    .conteudo {
-
-        padding: 25px 18px 70px;
-    }
-
-
-    .caminho {
-
-        margin-bottom: 30px;
-    }
-
-
-    .produto {
-
-        display: flex;
-
-        flex-direction: column;
-
-        gap: 40px;
-
-        align-items: stretch;
-    }
-
-
-    .area-capa {
-
-        justify-content: center;
-
-        padding-top: 20px;
-    }
-
-
-    .numero-livro {
-
-        left: 5px;
-    }
-
-
-    .zoomLivro {
-
-        width: 75vw;
-
-        height: 105vw;
-
-        max-height: none;
-    }
-
-
-    .descricao {
-
-        max-width: none;
-    }
-
-
-    .descricao h1 {
-
-        font-size: 48px;
-
-        letter-spacing: -3px;
-    }
-
-
-    .descricao-texto {
-
-        font-size: 10px;
-    }
-
-
-    #botaoComprar {
-
-        width: 100%;
-
-        justify-content: space-between;
-
-        padding: 18px 20px;
-    }
-
-
-    .informacoes-compra {
-
-        gap: 30px;
-
-        flex-wrap: wrap;
-    }
-
-
-    .footer-superior {
-
-        grid-template-columns: 1fr 1fr;
-
-        gap: 35px;
-    }
-
-
-    .voltar-topo {
-
-        display: none;
-    }
-
-
-    .footer-logo-marca {
-
-        gap: 10px;
-    }
-
-
-    .footer-logo-marca img {
-
-        width: 70px;
-
-        height: 70px;
-    }
-
-
-    .footer-logo-marca strong {
-
-        font-size: 80px;
-
-        letter-spacing: -6px;
-    }
-
-
-    .footer-logo-marca span {
-
-        font-size: 25px;
-
-        margin-top: 12px;
-    }
-
-}
-
-
-
-/* =========================================================
-   CELULAR PEQUENO
-========================================================= */
-
-@media (max-width: 420px) {
-
-    .logo-header-text span {
-
-        font-size: 9px;
-    }
-
-
-    .login-header {
-
-        font-size: 9px;
-    }
-
-    .descricao h1 {
-
-        font-size: 40px;
-    }
-
-
-    .preco-area h2 {
-
-        font-size: 27px;
-    }
-
-
-    .footer-final {
-
-        flex-direction: column;
-
-        gap: 8px;
-    }
-
-}
-/* Ajuste pontual para o comprar.css original.
-   A sinopse pertence SOMENTE à coluna da capa. */
-
-/* Mantém capa e informações comerciais em colunas independentes. */
-.produto {
-    align-items: start;
-}
-
-.produto > .area-capa {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-    min-width: 0;
-}
-
-.produto > .area-capa .zoomLivro {
-    flex: 0 0 auto;
-    max-width: 100%;
-}
-
-.produto > .descricao {
-    align-self: start;
-    min-width: 0;
-}
-
-/* A descrição fica imediatamente abaixo da capa,
-   sem alterar a posição do botão Comprar agora. */
-.produto > .area-capa .sinopse-livro {
+.sinopse-livro {
     width: 100%;
     min-width: 0;
-    box-sizing: border-box;
     margin: 28px 0 0;
     padding: 24px 0 0;
     border-top: 1px solid #cfc4b7;
     text-align: left;
 }
 
-.produto > .area-capa .sinopse-rotulo {
+.sinopse-rotulo {
     display: block;
     margin-bottom: 10px;
-    color: #68002f;
+    color: var(--vinho);
     font: 700 10px/1.5 "Space Mono", monospace;
-    letter-spacing: 0.04em;
+    letter-spacing: .04em;
     text-transform: uppercase;
 }
 
-.produto > .area-capa .sinopse-livro h2 {
+.sinopse-livro h2 {
     margin: 0 0 14px;
-    color: #171820;
     font: 900 clamp(23px, 2.4vw, 34px)/1.08 "Archivo", sans-serif;
-    letter-spacing: -0.045em;
+    letter-spacing: -.045em;
     text-transform: lowercase;
 }
 
-.produto > .area-capa .sinopse-ponto {
-    color: #f39a00;
+.sinopse-ponto {
+    color: var(--laranja);
 }
 
-.produto > .area-capa .sinopse-texto {
+.sinopse-texto {
     margin: 0;
     color: #3a3940;
     font: 400 14px/1.75 "Archivo", sans-serif;
     overflow-wrap: anywhere;
 }
 
-@media (max-width: 700px) {
-    .produto > .area-capa .sinopse-livro {
-        margin-top: 22px;
-        padding-top: 20px;
+.descricao {
+    padding-top: 5px;
+}
+
+.tipo-livro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 25px;
+}
+
+.tipo-livro span {
+    padding: 5px 7px;
+    border: 1px solid var(--tinta);
+    font: 400 9px "Space Mono", monospace;
+    text-transform: lowercase;
+}
+
+.tipo-livro span:last-child {
+    border-color: var(--laranja);
+    background: var(--laranja);
+}
+
+.descricao h1 {
+    max-width: 100%;
+    margin: 0 0 35px;
+    font: 400 clamp(38px, 5vw, 75px)/.95 "Space Mono", monospace;
+    letter-spacing: -.065em;
+    overflow-wrap: anywhere;
+}
+
+.linha {
+    width: 100%;
+    height: 1px;
+    margin-bottom: 25px;
+    background: #8e8b83;
+}
+
+.autor {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 35px;
+    font-family: "Space Mono", monospace;
+}
+
+.autor span {
+    color: var(--cinza);
+    font-size: 9px;
+    text-transform: lowercase;
+}
+
+.autor strong {
+    font-size: 14px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.preco-area {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-bottom: 30px;
+}
+
+.preco-area span {
+    color: var(--cinza);
+    font: 400 9px "Space Mono", monospace;
+}
+
+.preco-area h2 {
+    margin: 0;
+    color: var(--vinho);
+    font: 400 32px "Space Mono", monospace;
+}
+
+.descricao-texto {
+    max-width: 500px;
+    margin-bottom: 35px;
+    color: #444;
+    font: 400 11px/1.7 "Space Mono", monospace;
+}
+
+.simulador-frete,
+.simulador-frete * {
+    box-sizing: border-box;
+}
+
+.simulador-frete {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 24px 0 26px;
+    padding: 23px 0 0;
+    border-top: 1px solid var(--borda);
+    overflow-wrap: anywhere;
+}
+
+.simulador-frete-rotulo {
+    display: block;
+    margin-bottom: 8px;
+    color: #676971;
+    font: 600 11px/1.5 "Space Mono", monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.simulador-frete-cabecalho h3 {
+    margin: 0 0 9px;
+    font: 800 clamp(20px, 2.4vw, 27px)/1.15 "Archivo", sans-serif;
+    letter-spacing: -.04em;
+}
+
+.simulador-frete-cabecalho p,
+.simulador-frete-aviso {
+    margin: 0;
+    color: #666873;
+    font: 400 13px/1.6 "Archivo", sans-serif;
+}
+
+.simulador-frete-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    margin: 17px 0 0;
+}
+
+.simulador-frete-form input,
+.simulador-frete-form button {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0;
+}
+
+.simulador-frete-form input {
+    height: 47px;
+    padding: 0 14px;
+    border: 1px solid #bfc0c4;
+    outline: none;
+    background: #fff;
+    color: var(--tinta);
+    font: 500 14px "Space Mono", monospace;
+}
+
+.simulador-frete-form input:focus-visible {
+    border-color: var(--tinta);
+    outline: 1px solid var(--tinta);
+}
+
+.simulador-frete-form button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 47px;
+    padding: 12px 16px;
+    border: 1px solid var(--tinta);
+    background: var(--tinta);
+    color: var(--papel);
+    font: 700 13px/1.4 "Archivo", sans-serif;
+    text-align: center;
+    white-space: normal;
+    cursor: pointer;
+    transition: background 200ms ease, color 200ms ease;
+}
+
+.simulador-frete-form button:hover:not(:disabled) {
+    background: #343741;
+}
+
+.simulador-frete-form button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+.simulador-frete-mensagem {
+    margin: 8px 0 0;
+    font: 500 13px/1.5 "Archivo", sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.simulador-frete-mensagem:empty {
+    display: none;
+}
+
+.simulador-frete-mensagem[data-tipo="erro"] {
+    color: #a12c30;
+}
+
+.simulador-frete-opcoes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    margin-top: 15px;
+}
+
+.simulador-frete-opcoes[hidden] {
+    display: none;
+}
+
+.simulador-frete-opcao {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid #dedbd6;
+    background: #fffdf8;
+}
+
+.simulador-frete-opcao-info,
+.simulador-frete-opcao-valores {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.simulador-frete-opcao-info strong,
+.simulador-frete-opcao-valores strong {
+    display: block;
+    color: var(--tinta);
+    font: 700 14px/1.4 "Archivo", sans-serif;
+}
+
+.simulador-frete-opcao-info strong {
+    margin-bottom: 4px;
+}
+
+.simulador-frete-opcao-valores strong {
+    font-weight: 800;
+}
+
+.simulador-frete-opcao-info span,
+.simulador-frete-opcao-valores small {
+    display: block;
+    color: #666873;
+    font: 400 12px/1.5 "Archivo", sans-serif;
+}
+
+.simulador-frete-opcao-valores small {
+    font-size: 11px;
+}
+
+.simulador-frete-aviso {
+    margin-top: 13px;
+    font-size: 11px;
+}
+
+.visualmente-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+#botaoComprar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    max-width: 100%;
+    min-height: 51px;
+    padding: 17px 25px;
+    border: 0;
+    background: var(--tinta);
+    color: var(--papel);
+    font: 700 11px "Space Mono", monospace;
+    cursor: pointer;
+    transition: background 200ms ease, color 200ms ease, transform 200ms ease;
+}
+
+#botaoComprar span {
+    font-size: 18px;
+    transition: transform 200ms ease;
+}
+
+#botaoComprar:hover {
+    background: var(--laranja);
+    color: var(--tinta);
+    transform: translateY(-3px);
+}
+
+#botaoComprar:hover span {
+    transform: translateX(5px);
+}
+
+#botaoComprar:active {
+    transform: translateY(0);
+}
+
+.informacoes-compra {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 45px;
+    padding-top: 20px;
+    border-top: 1px solid #8e8b83;
+}
+
+.informacoes-compra > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.informacoes-compra > div:nth-child(n + 3) {
+    grid-column: 1 / -1;
+}
+
+.informacoes-compra span {
+    color: var(--cinza);
+    font: 400 8px "Space Mono", monospace;
+    text-transform: lowercase;
+}
+
+.informacoes-compra strong {
+    font: 400 9px/1.6 "Space Mono", monospace;
+    overflow-wrap: anywhere;
+}
+
+.arrependimento {
+    margin-right: 0;
+}
+
+/* Header e footer: regras originais do index.css, sem overrides adicionais */
+.header, .header *, footer, footer * { box-sizing: border-box; }
+/* Reset equivalente ao * do index, sem impedir os espaçamentos do próprio header. */
+.header :where(*), footer :where(*) { margin: 0; padding: 0; }
+.header {
+    width: 100%;
+    height: 70px;
+    background: #faf6ec;
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    border-bottom: 1px solid #171820;
+    position: relative;
+    z-index: 100;
+}
+
+.logo-header {
+    width: auto;
+    padding-right: 28px;
+}
+
+.logo-header a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.logo-header img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+.menu-principal {
+    display: flex;
+    gap: 28px;
+    font-family: "Space Mono", monospace;
+    font-size: 13px;
+    text-transform: lowercase;
+}
+
+.menu-principal a {
+    transition: opacity 200ms ease;
+}
+
+.menu-principal a:hover {
+    opacity: .5;
+}
+
+.header-direita {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: "Space Mono", monospace;
+    font-size: 13px;
+}
+
+.login-header {
+    white-space: nowrap;
+}
+
+footer {
+    background: #202128;
+    color: #faf6ec;
+    padding: 50px clamp(25px, 4.5vw, 75px) 25px;
+    width: 100%;
+}
+
+.footer-superior {
+    display: grid;
+    grid-template-columns: repeat(4, max-content) minmax(0, 1fr);
+    grid-template-areas: "nav atendimento redes topo logo";
+    align-items: start;
+    column-gap: clamp(30px, 3.5vw, 55px);
+    width: 100%;
+}
+
+.footer-navegacao {
+    grid-area: nav;
+}
+
+.footer-atendimento {
+    grid-area: atendimento;
+}
+
+.footer-redes {
+    grid-area: redes;
+}
+
+.footer-coluna {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: fit-content;
+    gap: 8px;
+    font-family: "Space Mono", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.footer-superior a {
+    width: fit-content;
+}
+
+.footer-titulo {
+    color: #8c8d91;
+    font-size: 11px;
+    margin-bottom: 7px;
+}
+
+.footer-coluna a:hover,
+
+.voltar-topo:hover {
+    text-decoration: underline;
+}
+
+.voltar-topo {
+    grid-area: topo;
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+    white-space: nowrap;
+    justify-self: start;
+    line-height: 1.6;
+}
+
+.footer-logo {
+    grid-area: logo;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.footer-logo-marca {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+}
+
+.footer-logo-marca img {
+    display: block;
+    width: 100%;
+    max-width: 550px;
+    height: auto;
+    object-fit: contain;
+}
+
+.footer-final {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 55px;
+    padding-top: 10px;
+    border-top: 1px solid #55565c;
+    font-family: "Space Mono", monospace;
+    font-size: 8px;
+    color: #8c8d91;
+}
+
+/* Media queries do conteúdo do livro */
+@media (max-width: 900px) {
+    .produto {
+        grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+        gap: 28px;
+    }
+
+    .descricao h1 {
+        font-size: clamp(38px, 5vw, 48px);
     }
 }
 
+@media (max-width: 760px) {
+    .conteudo {
+        padding: 25px 18px 70px;
+    }
 
-/* =========================================
-   HEADER RESPONSIVO — EDITORA BRICÔ
-========================================= */
+    .caminho {
+        margin-bottom: 30px;
+    }
+
+    .produto {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+    }
+
+    .area-capa {
+        align-items: center;
+        padding-top: 10px;
+    }
+
+    .zoomLivro {
+        width: min(400px, 100%);
+    }
+
+    .sinopse-livro {
+        margin-top: 22px;
+        padding-top: 20px;
+    }
+
+    .descricao h1 {
+        font-size: clamp(38px, 8vw, 48px);
+        letter-spacing: -.06em;
+    }
+
+    #botaoComprar {
+        width: 100%;
+        padding: 18px 20px;
+    }
+}
+
+@media (max-width: 420px) {
+    .descricao h1 {
+        font-size: 40px;
+    }
+
+    .preco-area h2 {
+        font-size: 27px;
+    }
+}
+
+/* Media queries originais do header e footer do index */
+@media (max-width: 1000px) {
+    .footer-superior {
+        grid-template-columns: minmax(90px, .7fr) minmax(205px, 1.3fr) minmax(190px, 1.5fr);
+        grid-template-areas: "nav atendimento logo"
+
+            "redes topo logo";
+        column-gap: clamp(18px, 2.5vw, 32px);
+        row-gap: 26px;
+    }
+
+    .footer-logo-marca img {
+        max-width: 320px;
+    }
+}
 
 @media (max-width: 900px) {
-
     .header {
         height: auto;
         min-height: 70px;
         padding: 12px 18px 0;
-
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-areas:
-            "logo direita"
-            "menu menu";
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: "logo direita"
 
-        align-items: center;
+            "menu menu";
         column-gap: 12px;
         row-gap: 12px;
     }
 
-    /* LOGO */
-
     .logo-header {
         grid-area: logo;
-        width: auto;
         min-width: 0;
     }
 
@@ -1175,19 +778,12 @@ footer {
         width: fit-content;
     }
 
-    /* ÁREA DO USUÁRIO */
-
     .header-direita {
         grid-area: direita;
-
         margin-left: 0;
         min-width: 0;
-
-        display: flex;
-        align-items: center;
         justify-content: flex-end;
         flex-wrap: wrap;
-
         gap: 8px 14px;
         font-size: 10px;
     }
@@ -1198,17 +794,12 @@ footer {
         text-align: right;
     }
 
-    /* NAVEGAÇÃO */
-
     .menu-principal {
         grid-area: menu;
-
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-
         width: calc(100% + 36px);
         margin: 0 -18px;
-
         gap: 0;
         border-top: 1px solid #171820;
     }
@@ -1217,19 +808,14 @@ footer {
         display: flex;
         align-items: center;
         justify-content: center;
-
         min-width: 0;
         min-height: 46px;
         padding: 12px 8px;
-
         font-size: 11px;
         font-weight: 700;
         text-align: center;
         white-space: normal;
-
-        transition:
-            background 200ms ease,
-            color 200ms ease;
+        transition: background 200ms ease, color 200ms ease;
     }
 
     .menu-principal a:hover {
@@ -1237,20 +823,77 @@ footer {
         background: #171820;
         color: #faf6ec;
     }
-
 }
 
-/* =========================================
-   CELULAR
-========================================= */
+@media (max-width: 700px) {
+    footer {
+        padding: 35px 22px 25px;
+    }
+
+    .footer-superior {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: "nav redes"
+
+            "atendimento atendimento"
+
+            "topo topo"
+
+            "logo logo";
+        column-gap: 25px;
+        row-gap: 25px;
+    }
+
+    .footer-coluna {
+        width: 100%;
+        gap: 8px;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .footer-titulo {
+        font-size: 10px;
+        margin-bottom: 6px;
+    }
+
+    .footer-atendimento a {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .voltar-topo {
+        display: inline-block;
+        font-size: 11px;
+    }
+
+    .footer-logo {
+        align-items: center;
+        margin-top: 8px;
+    }
+
+    .footer-logo-marca {
+        width: min(100%, 340px);
+        margin-left: auto;
+    }
+
+    .footer-logo-marca img {
+        max-width: none;
+    }
+
+    .footer-final {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 30px;
+        padding-top: 15px;
+        font-size: 9px;
+    }
+}
 
 @media (max-width: 650px) {
-
     .header {
         min-height: 0;
         padding: 12px 15px 0;
         column-gap: 8px;
-        row-gap: 12px;
     }
 
     .logo-header img {
@@ -1270,22 +913,16 @@ footer {
 
     .header-direita {
         gap: 5px 10px;
-        font-size: 10px;
     }
-
-    /* Todas as opções em duas colunas */
 
     .menu-principal {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-
         width: calc(100% + 30px);
         margin: 0 -15px;
     }
 
     .menu-principal a {
         min-height: 45px;
-        padding: 12px 8px;
-
         font-size: 10px;
         line-height: 1.4;
     }
@@ -1297,15 +934,19 @@ footer {
     .menu-principal a:nth-child(n + 3) {
         border-top: 1px solid #171820;
     }
-
 }
 
-/* =========================================
-   CELULARES PEQUENOS
-========================================= */
+@media (max-width: 420px) {
+    .header-direita .botao-pesquisa {
+        display: none;
+    }
+
+    .login-header {
+        font-size: 9px;
+    }
+}
 
 @media (max-width: 380px) {
-
     .header {
         padding-top: 10px;
     }
@@ -1334,8 +975,19 @@ footer {
 
     .menu-principal a {
         min-height: 44px;
-        font-size: 10px;
         padding: 10px 6px;
     }
 
+    footer {
+        padding: 30px 18px 22px;
+    }
+
+    .footer-superior {
+        column-gap: 16px;
+        row-gap: 22px;
+    }
+
+    .footer-logo-marca {
+        width: min(100%, 300px);
+    }
 }
