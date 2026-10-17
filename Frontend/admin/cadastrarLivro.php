@@ -33,7 +33,7 @@ function comprimentoTexto(string $valor): int
 // Verifica se o decimal cabe no tipo DECIMAL do banco (sem arredondamento silencioso).
 function decimalValido(string $valor, int $inteiros, int $decimais): bool
 {
-    $padrao = '/^[0-9]{1,' . $inteiros . '}(?:\.[0-9]{1,' . $decimais . '})?$/D';
+    $padrao = '/^[0-9]{1,' . $inteiros . '}(?:\\.[0-9]{1,' . $decimais . '})?$/D';
     return preg_match($padrao, $valor) === 1;
 }
 
@@ -75,6 +75,7 @@ $campos = [
     'estoque' => '',
     'preco' => '',
     'descricao' => '',
+    'chamadaEditorial' => '',
     'peso_kg' => '',
     'altura_cm' => '',
     'largura_cm' => '',
@@ -96,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $estoque = $campos['estoque'];
     $preco = $campos['preco'];
     $descricao = $campos['descricao'];
+    $chamadaEditorial = $campos['chamadaEditorial'];
     $pesoKg = $campos['peso_kg'];
     $alturaCm = $campos['altura_cm'];
     $larguraCm = $campos['largura_cm'];
@@ -108,8 +110,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mensagemErro = 'Informe um título com até 100 caracteres.';
     } elseif ($autor === '' || comprimentoTexto($autor) > 50) {
         $mensagemErro = 'Informe o autor com até 50 caracteres.';
-    } elseif ($descricao === '' || comprimentoTexto($descricao) > 255) {
-        $mensagemErro = 'Informe a descrição com até 255 caracteres.';
+    } elseif ($descricao === '') {
+        $mensagemErro = 'Informe a descrição do livro.';
+    } elseif (strlen($descricao) > 65535) {
+        // TEXT no MySQL suporta até 65.535 bytes, incluindo caracteres UTF-8 multibyte.
+        $mensagemErro = 'A descrição ultrapassa o limite de armazenamento do campo TEXT (65.535 bytes).';
+    } elseif ($chamadaEditorial === '') {
+        $mensagemErro = 'Informe a chamada editorial do livro.';
     } elseif (!decimalValido($preco, 8, 2)) {
         $mensagemErro = 'Informe um preço válido, com até 8 dígitos inteiros e 2 decimais.';
     } elseif ($dataLancamento !== '' && (
@@ -161,9 +168,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $stmtLivro = $mysqli->prepare(
                         'INSERT INTO livro (
-                            titulo, autor, data_lancamento, estoque, preco, descricao,
+                            titulo, autor, data_lancamento, estoque, preco, descricao, chamadaEditorial,
                             capa, capa_tipo, peso_kg, altura_cm, largura_cm, comprimento_cm
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
                     );
 
                     if (!$stmtLivro) {
@@ -171,15 +178,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     $blob = null;
-                    // b = BLOB; posição 6 corresponde à capa (índice iniciado em zero).
+                    // b = BLOB; posição 7 corresponde à capa (índice iniciado em zero).
                     $stmtLivro->bind_param(
-                        'sssissbsssss',
+                        'sssisssbsssss',
                         $titulo,
                         $autor,
                         $dataLancamento,
                         $estoque,
                         $preco,
                         $descricao,
+                        $chamadaEditorial,
                         $blob,
                         $tipo,
                         $pesoKg,
@@ -199,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($bloco === false) {
                             throw new RuntimeException('Não foi possível terminar de ler a capa.');
                         }
-                        if ($bloco !== '' && !$stmtLivro->send_long_data(6, $bloco)) {
+                        if ($bloco !== '' && !$stmtLivro->send_long_data(7, $bloco)) {
                             throw new RuntimeException('Falha no envio binário da capa.');
                         }
                     }
@@ -356,8 +364,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="campos-grade duas-colunas">
                     <div class="campo campo-largo">
                         <label for="descricao">Descrição <span aria-hidden="true">*</span></label>
-                        <textarea id="descricao" name="descricao" maxlength="255" rows="5" required placeholder="Apresente o livro em até 255 caracteres."><?= escapar($campos['descricao']) ?></textarea>
-                        <small class="campo-ajuda"><span id="descricao-contagem"><?= comprimentoTexto($campos['descricao']) ?></span>/255 caracteres</small>
+                        <textarea id="descricao" name="descricao" rows="7" required placeholder="Apresente o livro, sua proposta e os temas abordados."><?= escapar($campos['descricao']) ?></textarea>
+                        <small class="campo-ajuda"><span id="descricao-contagem"><?= comprimentoTexto($campos['descricao']) ?></span> caracteres</small>
+                    </div>
+                    <div class="campo campo-largo">
+                        <label for="chamadaEditorial">Chamada editorial <span aria-hidden="true">*</span></label>
+                        <textarea
+                            id="chamadaEditorial"
+                            name="chamadaEditorial"
+                            rows="3"
+                            required
+                            placeholder="Texto breve de apresentação para aparecer abaixo do autor no catálogo."
+                        ><?= escapar($campos['chamadaEditorial']) ?></textarea>
+                        <small class="campo-ajuda">Exibida abaixo da autoria na página inicial da editora.</small>
                     </div>
                     <div class="campo">
                         <label for="capa">Capa do livro <span aria-hidden="true">*</span></label>
@@ -383,31 +402,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </form>
     </main>
-
-    <footer class="rodape-site" id="contato">
-        <div class="rodape-superior">
-            <div class="rodape-coluna">
-                <span class="rodape-titulo">navegue</span>
-                <a href="../../index.php#livros">livros</a>
-                <a href="../sobrenos/sobreNos.php">sobre</a>
-                <a href="../../index.php#contato">contato</a>
-                <a href="../pedidos/meusPedidos.php">meus pedidos</a>
-            </div>
-            <div class="rodape-coluna">
-                <span class="rodape-titulo">administração</span>
-                <a href="admin.php">painel</a>
-                <a href="cadastrarLivro.php">cadastrar livro</a>
-                <a href="excluirLivro.php">gerenciar livros</a>
-                <a href="compras.php">compras</a>
-            </div>
-            <a href="#topo-pagina" class="rodape-voltar">voltar ao topo ↑</a>
-        </div>
-        <div class="rodape-marca"><img src="../../logoBranco.png" alt="Editora Brico" loading="lazy"></div>
-        <div class="rodape-final">
-            <span>© <?= date('Y') ?> bricô. editora</span>
-            <span>todos os direitos reservados</span>
-        </div>
-    </footer>
 
     <script>
         const descricao = document.getElementById('descricao');
