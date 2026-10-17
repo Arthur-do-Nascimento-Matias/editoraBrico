@@ -27,17 +27,29 @@ if (!$idCompra || $idCompra < 1) {
 }
 
 // Mesma exibição de e-mail utilizada no cabeçalho do index.php.
+
 function mascararEmail(string $email): string
+
 {
+
     $partes = explode('@', trim($email), 2);
+
     if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
+
         return '***';
+
     }
+
     [$nome, $dominio] = $partes;
+
     $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
+
     if (!$caracteres) return '***';
+
     $visiveis = min(4, (int) floor(count($caracteres) / 2));
+
     return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
+
 }
 
 $idUsuario = (int) $_SESSION['id'];
@@ -143,9 +155,13 @@ $pedido = [
         'total_centavos' => $centavos($compra['subtotal_livro']),
 
         // Mesma rota de imagem utilizada em Frontend/comprar/comprar.php.
+
         // A capa é carregada pelo ID do livro associado à compra.
+
         'capa_url' => (int) ($compra['id_livro'] ?? 0) > 0
+
             ? '../../Backend/capa.php?id=' . (int) $compra['id_livro']
+
             : ''
 
     ]],
@@ -172,7 +188,7 @@ $links = [
 
     'inicio' => '../../index.php', 'livros' => '../../index.php#livros',
 
-    'autores' => '../../index.php#autores', 'sobre' => '../sobrenos/sobreNos.php',
+    'autores' => '../autores/autores.php', 'sobre' => '../sobrenos/sobreNos.php',
 
     'contato' => '../../index.php#contato', 'conta' => '../login/login.php',
 
@@ -181,6 +197,7 @@ $links = [
     'acompanhar' => './pedido-confirmado.php?id=' . $idCompra . '#proximos-titulo',
 
     // O comprovante está na mesma pasta de meusPedidos.php.
+
     'comprovante' => '../pedidos/comprovante.php?id=' . $idCompra . '&origem=confirmacao',
 
     'meus_pedidos' => '../pedidos/meusPedidos.php'
@@ -192,13 +209,11 @@ $esc = static function ($value) { return htmlspecialchars((string)$value, ENT_QU
 $moeda = static function ($centavos) { return 'R$ ' . number_format(((int)$centavos) / 100, 2, ',', '.'); };
 
 $url = static function ($value) use ($esc) {
-
-    $value = trim((string)$value);
-
-    if (preg_match('~^(?:https?://|/(?!/)|\\./|\\.\\./)~i', $value) && !preg_match('~[\\\\\\\\\x00-\x20]~', $value)) return $esc($value);
-
-    return '#';
-
+    $value = trim((string) $value);
+    // Somente URLs previstas pelo site, rejeitando barras invertidas e caracteres de controle.
+    $caminhoPermitido = preg_match('~^(?:https?://|/(?!/)|\./|\.\./)~i', $value) === 1;
+    $temCaracterInvalido = preg_match('~[\x00-\x20\\\\]~', $value) === 1;
+    return $caminhoPermitido && !$temCaracterInvalido ? $esc($value) : '#';
 };
 
 $etapa = max(0, min(3, (int)($pedido['etapa'] ?? 0)));
@@ -221,19 +236,30 @@ $etapas = ['pedido recebido', 'em preparação', 'enviado', 'entregue'];
 
   <title>Pedido confirmado | Editora Bricó</title>
 
-  <link rel="stylesheet" href="pedido-confirmado.css">
+  <link rel="stylesheet" href="pedido-confirmado.css?v=2">
 
   <link
+
       rel="icon"
+
       type="image/png"
+
       href="../../faviconPreto.png"
+
       media="(prefers-color-scheme: light)"
+
   >
+
   <link
+
       rel="icon"
+
       type="image/png"
+
       href="../../faviconBranco.png"
+
       media="(prefers-color-scheme: dark)"
+
   >
 
 </head>
@@ -242,12 +268,8 @@ $etapas = ['pedido recebido', 'em preparação', 'enviado', 'entregue'];
 
 <header class="header">
     <div class="logo-header">
-        <a href="../../index.php">
-            <img src="../../isotipoPreto.png" alt="Editora Brico" draggable="false">
-            <div class="logo-header-text">
-                <strong>bricô.</strong>
-                <span>editora</span>
-            </div>
+        <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
+            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
     </div>
 
@@ -255,18 +277,19 @@ $etapas = ['pedido recebido', 'em preparação', 'enviado', 'entregue'];
         <a href="../../index.php#livros">livros</a>
         <a href="../sobrenos/sobreNos.php">sobre</a>
         <a href="../../index.php#contato">contato</a>
-        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+        <a href="../autores/autores.php">autores</a>
     </nav>
 
     <div class="header-direita">
-        <?php if (!isset($_SESSION["id"])): ?>
-            <a href="../login/login.php" class="login-header">entrar</a>
+        <?php if (empty($_SESSION['id'])): ?>
+            <a class="login-header" href="../login/login.php">entrar</a>
         <?php else: ?>
             <span class="login-header">
-                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION['email'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
             </span>
-            <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
-                <a href="../admin/admin.php" class="login-header">painel</a>
+            <?php if ((int) ($_SESSION['adm'] ?? 0) === 1): ?>
+                <a class="login-header" href="../admin/admin.php">painel</a>
             <?php endif; ?>
         <?php endif; ?>
     </div>
@@ -317,10 +340,15 @@ $etapas = ['pedido recebido', 'em preparação', 'enviado', 'entregue'];
       </ol>
 
       <div class="acoes">
+
         <a class="botao" href="<?= $url($links['acompanhar']) ?>">acompanhar pedido <span aria-hidden="true">→</span></a>
+
         <a class="botao botao-comprovante" href="<?= $url($links['comprovante']) ?>" aria-label="Ver comprovante da compra <?= (int) $idCompra ?>">ver comprovante <span aria-hidden="true">↗</span></a>
+
         <a class="continuar" href="<?= $url($links['livros']) ?>">continuar comprando</a>
+
       </div>
+
       <p class="aviso-comprovante">Seu comprovante de compra continuará disponível para consulta e impressão em <a href="<?= $url($links['meus_pedidos']) ?>">Meus pedidos</a>, no menu superior, mesmo depois de sair desta página.</p>
 
     </section>
