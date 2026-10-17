@@ -230,7 +230,7 @@ $destaques = $stmtDestaques->get_result();
 
             <img
 
-                src="./Frontend/imgs/foto-inicio-pedestres.jpg"
+                src="./Frontend/imgs/indexImg.jpeg"
 
                 alt="Editora Brico"
 
