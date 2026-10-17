@@ -262,19 +262,13 @@ $destaques = $stmtDestaques->get_result();
 
             <span>
 
-                histórias,
+                "Existem amores que permanecem conosco mesmo quando deixam de caminhar ao nosso lado"
 
             </span>
 
             <span>
 
-                pessoas,
-
-            </span>
-
-            <span>
-
-                contemporâneo.
+                - Luciano Rosa
 
             </span>
 
