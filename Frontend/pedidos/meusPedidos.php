@@ -356,13 +356,13 @@ $nomesFiltros = [
 
     <title>Meus pedidos | Editora Brico</title>
 
-    <link rel="preconnect" href="https\://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
 
-    <link rel="preconnect" href="https\://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https\://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../../index.css">
+    <link rel="stylesheet" href="../../index.css?v=header-5-20261017">
     <link rel="stylesheet" href="meusPedidos.css?v=2">
 
     <link
@@ -408,6 +408,7 @@ $nomesFiltros = [
             <a href="../sobrenos/sobreNos.php">sobre</a>
             <a href="#contato">contato</a>
             <a href="meusPedidos.php">Meus pedidos</a>
+            <a href="../autores/autores.php">autores</a>
         </nav>
 
         <div class="header-direita">
@@ -427,6 +428,8 @@ $nomesFiltros = [
     <main class="pagina">
 
         <section class="introducao" aria-labelledby="titulo-pedidos">
+
+            <div class="introducao-topo"><span class="sobretitulo"><span class="marcador"></span> SUA ÁREA DE COMPRAS</span><span class="numero-edicao">ACOMPANHAMENTO / 01</span></div>
 
             <div class="introducao-corpo">
 
@@ -623,7 +626,7 @@ $nomesFiltros = [
                 <span class="footer-titulo">navegue</span>
                 <a href="../../index.php#livros">livros</a>
                 <a href="../sobrenos/sobreNos.php">sobre</a>
-                <a href="#">autores</a>
+                <a href="../autores/autores.php">autores</a>
                 <a href="meusPedidos.php">meus pedidos</a>
             </div>
 

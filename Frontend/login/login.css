@@ -157,6 +157,7 @@ button,input {
 }
 
 @media (max-width: 900px) {
+
 .header {
 
         height: auto;
@@ -276,9 +277,11 @@ button,input {
         color: #faf6ec;
 
     }
+
 }
 
 @media (max-width: 650px) {
+
 .header {
 
         min-height: 0;
@@ -350,9 +353,11 @@ button,input {
         border-top: 1px solid #171820;
 
     }
+
 }
 
 @media (max-width: 420px) {
+
 .header-direita .botao-pesquisa {
 
         display: none;
@@ -364,9 +369,11 @@ button,input {
         font-size: 9px;
 
     }
+
 }
 
 @media (max-width: 380px) {
+
 .header {
 
         padding-top: 10px;
@@ -414,8 +421,8 @@ button,input {
         padding: 10px 6px;
 
     }
-}
 
+}
 
 .container {
 
@@ -842,14 +849,17 @@ a:focus-visible,button:focus-visible {
 }
 
 @media (max-width:760px) {
+
 .card.active,.formularios.active {
 
         transform: none;
 
     }
+
 }
 
 @media (max-width:1000px) {
+
 .container .formularios {
 
         padding: 64px 32px;
@@ -879,9 +889,11 @@ a:focus-visible,button:focus-visible {
         font-size: 18px;
 
     }
+
 }
 
 @media (max-width:760px) {
+
 .container {
 
         display: flex;
@@ -1003,25 +1015,31 @@ a:focus-visible,button:focus-visible {
         gap: 20px;
 
     }
+
 }
 
 @media (prefers-reduced-motion:reduce) {
+
 * {
 
         transition: none !important;
 
     }
+
 }
 
 @media (min-width: 761px) {
+
 .container .formularios {
 
         padding-block: clamp(20px, 5dvh, 64px);
 
     }
+
 }
 
 @media (min-width: 761px) and (max-height: 800px) {
+
 .container {
 
         min-height: calc(100dvh - 64px);
@@ -1133,9 +1151,11 @@ a:focus-visible,button:focus-visible {
         height: 46px;
 
     }
+
 }
 
 @media (min-width: 761px) and (max-height: 620px) {
+
 .container {
 
         min-height: calc(100dvh - 56px);
@@ -1189,9 +1209,11 @@ a:focus-visible,button:focus-visible {
         font-size: 46px;
 
     }
+
 }
 
 @media (max-width: 760px) and (max-height: 850px) {
+
 .container {
 
         min-height: calc(100dvh - 60px);
@@ -1277,9 +1299,11 @@ a:focus-visible,button:focus-visible {
         padding-block: 7px;
 
     }
+
 }
 
 @media (min-width: 761px) {
+
 .container {
 
         overflow-x: clip;
@@ -1287,8 +1311,6 @@ a:focus-visible,button:focus-visible {
     }
 
 .container .card,
-
-
 
     .container .formularios {
 
@@ -1357,6 +1379,7 @@ a:focus-visible,button:focus-visible {
         left: 0;
 
     }
+
 }
 
 @keyframes convite-para-esquerda {
@@ -1366,8 +1389,6 @@ a:focus-visible,button:focus-visible {
         transform: translateX(0);
 
     }
-
-
 
     to {
 
@@ -1385,8 +1406,6 @@ a:focus-visible,button:focus-visible {
 
     }
 
-
-
     to {
 
         transform: translateX(0);
@@ -1396,6 +1415,7 @@ a:focus-visible,button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
 .container .card, .container .formularios {
 
         transition: none;
@@ -1406,5 +1426,45 @@ a:focus-visible,button:focus-visible {
 
         animation: none !important;
 
+    }
+
+}
+
+/* =============================================================
+   HEADER RESPONSIVO — CINCO LINKS, MESMO PADRÃO DO INDEX
+   Tablet: cinco colunas. Celular: 3 links + 2 links.
+   Regras condicionais preservam menus antigos com quatro links.
+   ============================================================= */
+@media (max-width: 900px) {
+    .menu-principal:has(> a:nth-child(5)) {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .menu-principal:has(> a:nth-child(5)) > a:not(:last-child) {
+        border-right: 1px solid #171820;
+    }
+}
+
+@media (max-width: 650px) {
+    .menu-principal:has(> a:nth-child(5)) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .menu-principal:has(> a:nth-child(5)) > a {
+        grid-column: span 2;
+        border-right: 0;
+        border-top: 0;
+    }
+
+    .menu-principal:has(> a:nth-child(5)) > a:nth-child(n + 4) {
+        grid-column: span 3;
+        border-top: 1px solid #171820;
+    }
+
+    .menu-principal:has(> a:nth-child(5)) > a:nth-child(1),
+    .menu-principal:has(> a:nth-child(5)) > a:nth-child(2),
+    .menu-principal:has(> a:nth-child(5)) > a:nth-child(4) {
+        border-right: 1px solid #171820;
     }
 }

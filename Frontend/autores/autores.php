@@ -2,6 +2,79 @@
 
 declare(strict_types=1);
 
+/*
+ * Serve as duas fotografias por PHP. Assim, o navegador não depende
+ * da URL estática de arquivos .jpeg e os caminhos são resolvidos no servidor.
+ * Exemplo de diagnóstico: autores.php?retrato=nicolas
+ */
+if (isset($_GET['retrato'])) {
+    $chave = $_GET['retrato'];
+    $nomesPermitidos = [
+        'nicolas' => 'nicolas',
+        'luciano' => 'luciano',
+    ];
+
+    if (!is_string($chave) || !isset($nomesPermitidos[$chave])) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=UTF-8');
+        exit('Retrato não encontrado.');
+    }
+
+    // Aceita imagens na pasta da página e nas subpastas comuns do projeto.
+    // A pasta acima cobre instalações em uma subpasta criada pelo ZIP.
+    $pastas = [
+        __DIR__,
+        __DIR__ . '/assets',
+        __DIR__ . '/assets/autores',
+        dirname(__DIR__),
+    ];
+
+    $foto = null;
+    $mime = null;
+    foreach ($pastas as $pasta) {
+        if (!is_dir($pasta)) {
+            continue;
+        }
+
+        foreach (scandir($pasta) ?: [] as $entrada) {
+            // Apenas o nome do autor solicitado, sem caminhos vindos do usuário.
+            if (!preg_match('/^' . preg_quote($nomesPermitidos[$chave], '/') . '\.(?:jpe?g|png|webp)$/iD', $entrada)) {
+                continue;
+            }
+
+            $candidato = $pasta . DIRECTORY_SEPARATOR . $entrada;
+            if (!is_file($candidato) || !is_readable($candidato)) {
+                continue;
+            }
+
+            // Detecta o formato REAL, mesmo se a extensão estiver incorreta.
+            $detalhes = @getimagesize($candidato);
+            $tipo = $detalhes['mime'] ?? null;
+            if (!in_array($tipo, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                continue;
+            }
+
+            $foto = $candidato;
+            $mime = $tipo;
+            break 2;
+        }
+    }
+
+    if ($foto === null) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store');
+        exit('Arquivo de imagem não encontrado ou inválido. Verifique nicolas.jpeg e luciano.jpeg na pasta Frontend/autores/.');
+    }
+
+    header('Content-Type: ' . $mime);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: public, max-age=3600');
+    header('Content-Length: ' . (string) filesize($foto));
+    readfile($foto);
+    exit;
+}
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
@@ -116,26 +189,21 @@ function iniciaisAutor(string $nome): string
 
 function trechoAutor(string $chamada, string $descricao): string
 {
-    $texto = trim((string) preg_replace('/\s+/u', ' ', strip_tags($chamada !== '' ? $chamada : $descricao)));
-    if ($texto === '') {
-        return 'Histórias que encontram pessoas e abrem espaço para novas perspectivas.';
-    }
+    // Exibe integralmente a chamada editorial; sem limite artificial de caracteres.
+    $texto = strip_tags($chamada !== '' ? $chamada : $descricao);
+    $texto = str_replace(["\r\n", "\r"], "\n", $texto);
+    $texto = preg_replace('/[^\S\n]+/u', ' ', $texto) ?? $texto;
+    $texto = preg_replace('/\n{3,}/u', "\n\n", $texto) ?? $texto;
+    $texto = trim($texto);
 
-    $limite = 230;
-    $tamanho = function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
-    if ($tamanho <= $limite) {
-        return $texto;
-    }
-
-    $resumo = function_exists('mb_substr')
-        ? mb_substr($texto, 0, $limite - 1, 'UTF-8')
-        : substr($texto, 0, $limite - 1);
-    $resumo = preg_replace('/\s+\S*$/u', '', $resumo) ?: $resumo;
-    return rtrim($resumo, " \t\n\r\0\x0B,.;") . '…';
+    return $texto !== ''
+        ? $texto
+        : 'Histórias que encontram pessoas e abrem espaço para novas perspectivas.';
 }
 
 $autores = [];
 $autoresPorNome = [];
+$chamadasEditoriais = [];
 $erroConsulta = false;
 
 try {
@@ -144,14 +212,30 @@ try {
     $consulta = $mysqli->prepare(
         'SELECT id, titulo, autor, chamadaEditorial, descricao
          FROM livro
-         WHERE autor IS NOT NULL AND TRIM(autor) <> \'\'
          ORDER BY id DESC'
     );
     $consulta->execute();
     $resultado = $consulta->get_result();
 
     while ($livro = $resultado->fetch_assoc()) {
-        $nome = trim((string) $livro['autor']);
+        $nome = trim((string) ($livro['autor'] ?? ''));
+        $chamada = trim((string) ($livro['chamadaEditorial'] ?? ''));
+
+        // Um slide por livro cadastrado que tenha chamada editorial preenchida.
+        if ($chamada !== '') {
+            $chamadasEditoriais[] = [
+                'id' => (int) $livro['id'],
+                'titulo' => (string) $livro['titulo'],
+                'autor' => $nome !== '' ? $nome : 'Editora Bricô',
+                'texto' => trechoAutor($chamada, ''),
+            ];
+        }
+
+        // A galeria de autores continua agrupando apenas nomes válidos.
+        if ($nome === '') {
+            continue;
+        }
+
         $chave = function_exists('mb_strtolower')
             ? mb_strtolower($nome, 'UTF-8')
             : strtolower($nome);
@@ -194,14 +278,14 @@ if (is_string($selecao)) {
 
 /*
  * Dois retratos fixos, SEM depender do número de publicações cadastradas.
- * As fotografias ficam em Frontend/autores/ ao lado de autores.php:
+ * As fotografias são lidas do disco pelo endpoint ?retrato=...:
  * - nicolas.jpeg
  * - luciano.jpeg
  * O catálogo serve somente para conectar cada retrato aos seus livros.
  */
 $retratosFixos = [
-    ['chave' => 'nicolas', 'nome' => 'Nícolas Gomes Zanatta', 'foto' => './nicolas.jpeg'],
-    ['chave' => 'luciano', 'nome' => 'Luciano', 'foto' => './luciano.jpeg'],
+    ['chave' => 'nicolas', 'nome' => 'Nícolas Gomes Zanatta', 'foto' => 'autores.php?retrato=nicolas'],
+    ['chave' => 'luciano', 'nome' => 'Luciano', 'foto' => 'autores.php?retrato=luciano'],
 ];
 
 $primeirosAutores = [];
@@ -238,8 +322,19 @@ if (!is_string($selecao) || $selecao === '') {
 
 $retratoEditorial = imagemLocalAutores('editorial-retrato-exemplo.jpg');
 $texturaEditorial = imagemLocalAutores('editorial-textura.jpg');
-$livroDestaque = $autorDestaque['livros'][0] ?? null;
-$quantidadeAutores = count($primeirosAutores); // Dois retratos exibidos, mesmo com um livro no banco.
+// O parâmetro ?autor=NOME seleciona a primeira chamada desse autor.
+// Sem filtro, começa pela publicação mais recente (ORDER BY id DESC).
+$indiceChamadaInicial = 0;
+if (is_string($selecao) && $selecao !== '') {
+    foreach ($chamadasEditoriais as $indice => $chamada) {
+        if ($chamada['autor'] === $selecao) {
+            $indiceChamadaInicial = $indice;
+            break;
+        }
+    }
+}
+$totalChamadas = count($chamadasEditoriais);
+$quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -258,7 +353,8 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos exibidos, mesmo 
 
     <!-- O mesmo header e footer usados em index.php. -->
     <link rel="stylesheet" href="../../index.css">
-    <link rel="stylesheet" href="autores.css?v=3">
+    <link rel="stylesheet" href="autores.css?v=5">
+    <script src="autores.js?v=1" defer></script>
 </head>
 <body id="topo">
     <header class="header">
@@ -272,7 +368,8 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos exibidos, mesmo 
             <a href="../../index.php#livros">livros</a>
             <a href="../sobrenos/sobreNos.php">sobre</a>
             <a href="#contato">contato</a>
-            <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+            <a href="../autores/autores.php">autores</a>
         </nav>
 
         <div class="header-direita">
@@ -290,9 +387,6 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos exibidos, mesmo 
     <main class="pagina-autores">
         <section class="autores-hero" aria-labelledby="titulo-autores">
             <div class="autores-chamada">
-                <span class="autores-contador">
-                    <?= escaparAutores($quantidadeAutores) ?> <?= $quantidadeAutores === 1 ? 'autor' : 'autores' ?>
-                </span>
                 <div class="autores-chamada-base">
                     <span class="autores-chamada-legenda">editora bricô / nosso catálogo</span>
                     <h1 id="titulo-autores">autores<span class="ponto">.</span></h1>
@@ -331,34 +425,70 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos exibidos, mesmo 
             </div>
         </section>
 
-        <section class="autores-editorial" id="destaque" aria-labelledby="titulo-destaque">
+        <section class="autores-editorial" id="destaque" aria-label="Destaques editoriais dos livros">
             <div class="autores-trecho">
                 <span class="autores-trecho-rotulo">destaque / chamada editorial</span>
-                <?php if ($livroDestaque): ?>
-                    <blockquote id="titulo-destaque">“<?= escaparAutores($livroDestaque['trecho']) ?>”</blockquote>
-                    <p class="autores-credito">
-                        <strong><?= escaparAutores($autorDestaque['nome']) ?></strong>,
-                        <span><?= escaparAutores($livroDestaque['titulo']) ?></span>
-                    </p>
-                    <a class="autores-conhecer" href="../comprar/comprar.php?id=<?= (int) $livroDestaque['id'] ?>">
-                        conheça o livro <span aria-hidden="true">→</span>
-                    </a>
+                <?php if ($totalChamadas > 0): ?>
+                    <div class="autores-carrossel"
+                         id="carrosselEditorial"
+                         role="region"
+                         aria-roledescription="carrossel"
+                         aria-label="Chamadas editoriais de nossos livros"
+                         data-indice-inicial="<?= (int) $indiceChamadaInicial ?>">
+                        <div class="autores-carrossel-slides">
+                            <?php foreach ($chamadasEditoriais as $indice => $chamada): ?>
+                                <article class="autores-slide"
+                                         role="group"
+                                         aria-roledescription="slide"
+                                         aria-label="<?= (int) ($indice + 1) ?> de <?= (int) $totalChamadas ?>"
+                                         <?= $indice === $indiceChamadaInicial ? '' : 'hidden' ?>>
+                                    <blockquote>“<?= escaparAutores($chamada['texto']) ?>”</blockquote>
+                                    <p class="autores-credito">
+                                        <strong><?= escaparAutores($chamada['autor']) ?></strong>,
+                                        <span><?= escaparAutores($chamada['titulo']) ?></span>
+                                    </p>
+                                    <a class="autores-conhecer" href="../comprar/comprar.php?id=<?= (int) $chamada['id'] ?>">
+                                        conheça o livro <span aria-hidden="true">→</span>
+                                    </a>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <?php if ($totalChamadas > 1): ?>
+                            <nav class="autores-carrossel-controles" aria-label="Navegação das chamadas editoriais" hidden>
+                                <div class="autores-carrossel-navegacao">
+                                    <button type="button" class="autores-carrossel-seta" data-direcao="-1" aria-label="Chamada anterior">←</button>
+                                    <span class="autores-carrossel-contador" role="status" aria-live="polite" aria-atomic="true">
+                                        <?= sprintf('%02d / %02d', $indiceChamadaInicial + 1, $totalChamadas) ?>
+                                    </span>
+                                    <button type="button" class="autores-carrossel-seta" data-direcao="1" aria-label="Próxima chamada">→</button>
+                                </div>
+                                <div class="autores-carrossel-indicadores" aria-label="Escolher chamada">
+                                    <?php foreach ($chamadasEditoriais as $indice => $chamada): ?>
+                                        <button type="button"
+                                                class="autores-carrossel-ponto"
+                                                data-indice="<?= (int) $indice ?>"
+                                                aria-label="Mostrar chamada de <?= escaparAutores($chamada['titulo']) ?>"
+                                                aria-pressed="<?= $indice === $indiceChamadaInicial ? 'true' : 'false' ?>"></button>
+                                    <?php endforeach; ?>
+                                </div>
+                                <button type="button" class="autores-carrossel-pausa" aria-pressed="false" aria-label="Pausar rotação automática">pausar</button>
+                            </nav>
+                        <?php endif; ?>
+                    </div>
                 <?php else: ?>
                     <h2 id="titulo-destaque" class="autores-sem-conteudo">
-                        <?= $erroConsulta ? 'Não foi possível carregar os autores agora.' : 'Toda grande história começa com uma voz.' ?>
+                        <?= $erroConsulta ? 'Não foi possível carregar as chamadas editoriais agora.' : 'Toda grande história começa com uma voz.' ?>
                     </h2>
                     <p class="autores-credito">
-                        <?= $erroConsulta ? 'Tente novamente em alguns instantes.' : 'Em breve, novas publicações e autores por aqui.' ?>
+                        <?= $erroConsulta ? 'Tente novamente em alguns instantes.' : 'Em breve, novas chamadas editoriais por aqui.' ?>
                     </p>
                     <a class="autores-conhecer" href="../../index.php#livros">explore nosso catálogo <span aria-hidden="true">→</span></a>
                 <?php endif; ?>
             </div>
             <div class="autores-visual" aria-label="Identidade visual da Editora Bricô">
-                <?php if ($texturaEditorial !== null): ?>
-                    <img class="autores-visual-foto" src="<?= escaparAutores($texturaEditorial) ?>" alt="" loading="lazy" decoding="async">
-                <?php endif; ?>
                 <div class="autores-visual-filtro"></div>
-                <img class="autores-visual-logo" src="../../logoBranco.png" alt="Editora Bricô" loading="lazy" decoding="async">
+                <img class="autores-visual-logo" src="../../isotipoBranco.png" alt="Editora Bricô" loading="lazy" decoding="async">
             </div>
         </section>
 

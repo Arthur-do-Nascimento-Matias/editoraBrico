@@ -205,18 +205,26 @@ body {
 
 .autores-trecho blockquote,
 .autores-sem-conteudo {
+    width: 100%;
     max-width: 630px;
     margin: 0 0 23px;
-    font: 400 clamp(26px, 2.5vw, 40px)/1.32 "Space Mono", monospace;
-    letter-spacing: -.04em;
     overflow-wrap: anywhere;
 }
 
+/* Chamada editorial inteira, em fonte menor e sem corte de linhas. */
 .autores-trecho blockquote {
-    display: -webkit-box;
-    -webkit-line-clamp: 6;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    white-space: pre-line;
+    font: 400 clamp(19px, 1.7vw, 24px)/1.5 "Space Mono", monospace;
+    letter-spacing: -.02em;
+}
+
+.autores-sem-conteudo {
+    font: 400 clamp(26px, 2.5vw, 40px)/1.32 "Space Mono", monospace;
+    letter-spacing: -.04em;
 }
 
 .autores-credito {
@@ -356,7 +364,6 @@ body {
     .autores-chamada h1 { font-size: clamp(61px, 8.7vw, 112px); }
     .autores-trecho,
     .autores-visual { min-height: 365px; }
-    .autores-trecho blockquote { font-size: clamp(23px, 2.8vw, 33px); }
 }
 
 @media (max-width: 700px) {
@@ -381,7 +388,7 @@ body {
         padding: 29px 24px 33px;
     }
     .autores-trecho-rotulo { margin-bottom: 23px; }
-    .autores-trecho blockquote,
+    .autores-trecho blockquote { font-size: clamp(18px, 3.8vw, 20px); }
     .autores-sem-conteudo { font-size: clamp(25px, 5vw, 34px); }
     .autores-visual { min-height: 270px; }
     .autores-visual-logo { width: min(45%, 245px); }
@@ -396,7 +403,7 @@ body {
     .autor-retrato .autor-nome { gap: 7px; font-size: 11px; }
     .autor-nome > span:last-child { font-size: 17px; }
     .autores-trecho { min-height: 345px; padding: 25px 19px 30px; }
-    .autores-trecho blockquote,
+    .autores-trecho blockquote { font-size: 18px; }
     .autores-sem-conteudo { font-size: 24px; }
     .autores-credito { font-size: 11px; }
     .autores-visual { min-height: 230px; }
@@ -406,4 +413,171 @@ body {
     .autor-retrato > img,
     .autor-nome > span:last-child,
     .autores-conhecer span { transition: none; }
+}
+
+
+/* Mantém o título na base do painel vinho após a remoção manual do contador. */
+.autores-chamada-base {
+    margin-top: auto;
+}
+
+/* =============================================================
+   CARROSSEL EDITORIAL — todas as chamadas existentes no catálogo
+   ============================================================= */
+.autores-carrossel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+}
+
+.autores-carrossel-slides {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.autores-slide {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    animation: autores-entrada .35s ease-out;
+}
+
+.autores-slide[hidden],
+.autores-carrossel-controles[hidden] {
+    display: none !important;
+}
+
+.autores-slide blockquote {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+    white-space: pre-line;
+}
+
+.autores-carrossel-controles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px 20px;
+    width: 100%;
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(23, 24, 32, .24);
+    color: var(--autores-tinta);
+}
+
+.autores-carrossel-navegacao {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.autores-carrossel-seta {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--autores-tinta);
+    border-radius: 0;
+    background: transparent;
+    color: var(--autores-tinta);
+    cursor: pointer;
+    font: 400 23px/1 "Space Mono", monospace;
+    transition: color .2s ease, background .2s ease;
+}
+
+.autores-carrossel-seta:hover {
+    background: var(--autores-tinta);
+    color: var(--autores-papel);
+}
+
+.autores-carrossel-seta:focus-visible,
+.autores-carrossel-ponto:focus-visible,
+.autores-carrossel-pausa:focus-visible {
+    outline: 3px solid var(--autores-laranja);
+    outline-offset: 3px;
+}
+
+.autores-carrossel-contador {
+    min-width: 75px;
+    text-align: center;
+    white-space: nowrap;
+    font: 400 12px "Space Mono", monospace;
+}
+
+.autores-carrossel-indicadores {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 100%;
+}
+
+.autores-carrossel-ponto {
+    position: relative;
+    width: 24px;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.autores-carrossel-ponto::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--autores-tinta);
+    border-radius: 50%;
+    background: transparent;
+    transition: background .2s, transform .2s;
+}
+
+.autores-carrossel-ponto[aria-pressed="true"]::after {
+    background: var(--autores-tinta);
+    transform: translate(-50%, -50%) scale(1.2);
+}
+
+.autores-carrossel-pausa {
+    border: none;
+    border-bottom: 1px solid currentColor;
+    padding: 6px 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: 400 11px "Space Mono", monospace;
+}
+
+@keyframes autores-entrada {
+    from { opacity: .4; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 700px) {
+    .autores-carrossel-controles { gap: 12px; margin-top: 26px; }
+    .autores-carrossel-seta { width: 39px; height: 39px; }
+}
+
+@media (max-width: 420px) {
+    .autores-carrossel-controles { column-gap: 8px; }
+    .autores-carrossel-contador { min-width: 66px; font-size: 11px; }
+    .autores-carrossel-navegacao { gap: 6px; }
+    .autores-carrossel-ponto { width: 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .autores-slide { animation: none; }
+    .autores-carrossel-seta,
+    .autores-carrossel-ponto::after { transition: none; }
 }

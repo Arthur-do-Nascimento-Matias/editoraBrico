@@ -1,895 +1,1758 @@
-/* =========================================================
-   EDITORA BRICÔ — ESTILOS GERAIS
-   Base (desktop) + media queries em ordem decrescente
-========================================================= */
-
-/* RESET E FONTES */
 * {
+
     box-sizing: border-box;
+
     margin: 0;
+
     padding: 0;
+
 }
+
+
 
 html {
+
     scroll-behavior: smooth;
+
 }
+
+
 
 body {
+
     background: #faf6ec;
+
     color: #171820;
+
     font-family: "Archivo", Arial, sans-serif;
+
     overflow-x: hidden;
+
 }
+
+
 
 a {
+
     color: inherit;
+
     text-decoration: none;
+
 }
+
+
 
 button {
+
     font-family: inherit;
+
 }
 
-/* =========================================================
-   HEADER
-========================================================= */
+
+
+
+
 .header {
+
     width: 100%;
+
     height: 70px;
+
     background: #faf6ec;
+
     display: flex;
+
     align-items: center;
+
     padding: 0 28px;
+
     border-bottom: 1px solid #171820;
+
     position: relative;
+
     z-index: 100;
+
 }
+
+
 
 .logo-header {
+
     width: auto;
+
     padding-right: 28px;
+
 }
+
+
 
 .logo-header a {
+
     display: flex;
+
     align-items: center;
+
     gap: 8px;
+
 }
+
+
 
 .logo-header img {
+
     width: 32px;
+
     height: 32px;
+
     object-fit: contain;
+
 }
+
+
 
 .menu-principal {
+
     display: flex;
+
     gap: 28px;
+
     font-family: "Space Mono", monospace;
+
     font-size: 13px;
+
     text-transform: lowercase;
+
 }
+
+
 
 .menu-principal a {
+
     transition: opacity 200ms ease;
+
 }
+
+
 
 .menu-principal a:hover {
+
     opacity: .5;
+
 }
+
+
 
 .header-direita {
+
     margin-left: auto;
+
     display: flex;
+
     align-items: center;
+
     gap: 18px;
+
     font-family: "Space Mono", monospace;
+
     font-size: 13px;
+
 }
+
+
 
 .login-header {
-    white-space: nowrap;
-}
 
-/* =========================================================
-   HERO
-========================================================= */
+    white-space: nowrap;
+
+}
 
 .hero {
+
     width: 100%;
+
     height: 500px;
+
     display: grid;
+
     grid-template-columns: 58% 42%;
+
     grid-template-rows: 60% 40%;
+
     background: #171820;
+
 }
+
+
 
 .hero-imagem {
+
     grid-row: 1 / 3;
+
     position: relative;
+
     overflow: hidden;
+
 }
+
+
 
 .hero-imagem img {
+
     display: block;
+
     width: 120%;
+
     max-width: none;
+
     height: 100%;
+
     margin-left: -10%;
+
     object-fit: cover;
+
     object-position: center;
+
 }
+
+
 
 .hero-marca {
+
     background: #68002f;
+
     display: flex;
+
     align-items: center;
+
     justify-content: center;
+
 }
+
+
 
 .marca-grande {
+
     display: flex;
+
     align-items: center;
+
     gap: 12px;
+
     color: #faf6ec;
+
 }
+
+
 
 .marca-grande img {
+
     width: 35vw;
+
     object-fit: contain;
+
 }
+
+
 
 .marca-grande > div {
+
     display: flex;
+
     flex-direction: column;
+
     line-height: .8;
+
 }
+
+
 
 .marca-grande strong {
+
     font-size: clamp(45px, 5vw, 75px);
+
     font-weight: 900;
+
     letter-spacing: -5px;
+
 }
+
+
 
 .marca-grande span {
+
     font-family: "Space Mono", monospace;
+
     font-size: clamp(22px, 2vw, 32px);
+
     margin-top: 10px;
+
 }
+
+
 
 .hero-textura {
+
     background:
+
         radial-gradient(circle at 70% 30%, rgba(255, 255, 255, .2), transparent 30%),
+
         radial-gradient(circle at 30% 70%, rgba(255, 255, 255, .12), transparent 35%),
+
         #202128;
+
     color: #faf6ec;
+
     padding: 30px;
+
     display: flex;
+
     flex-direction: column;
+
     justify-content: center;
+
     font-family: "Space Mono", monospace;
+
     font-size: 13px;
+
     line-height: 1.6;
+
 }
 
-/* =========================================================
-   FAIXA LARANJA
-========================================================= */
+
+
+
+
 .faixa {
+
     width: 100%;
+
     height: 32px;
+
     background: #f39a00;
+
     overflow: hidden;
+
     display: flex;
+
     align-items: center;
+
 }
+
+
 
 .faixa-conteudo {
+
     display: flex;
+
     align-items: center;
+
     gap: 18px;
+
     white-space: nowrap;
+
     width: max-content;
+
     animation: faixa 20s linear infinite;
+
     font-family: "Space Mono", monospace;
+
     font-size: 11px;
+
     font-weight: 700;
+
     text-transform: lowercase;
+
 }
+
+
 
 .faixa-conteudo b {
+
     font-size: 14px;
+
 }
 
-@keyframes faixa {
+
+
+@keyframes *faixa* {
+
     from { transform: translateX(0); }
+
     to { transform: translateX(-30%); }
+
 }
 
-/* =========================================================
-   SEÇÃO LIVROS
-========================================================= */
+
+
+
+
 .secao-livros {
+
     background: #faf6ec;
+
     padding: 30px 25px 80px;
+
 }
+
+
 
 .titulo-secao {
+
     padding-bottom: 20px;
+
     display: flex;
+
     align-items: flex-end;
+
     justify-content: space-between;
+
 }
+
+
 
 .titulo-secao > div {
+
     display: flex;
+
     align-items: flex-end;
+
     gap: 15px;
+
 }
+
+
 
 .titulo-secao h1 {
+
     font-size: clamp(55px, 8vw, 90px);
+
     line-height: .85;
+
     font-weight: 900;
+
     letter-spacing: -6px;
+
 }
+
+
 
 .contador-livros {
+
     border: 1px solid #171820;
+
     padding: 4px 7px;
+
     font-family: "Space Mono", monospace;
+
     font-size: 9px;
+
     margin-bottom: 5px;
+
 }
+
+
 
 .linha-separadora {
+
     width: 100%;
+
     height: 1px;
+
     background: #8e8b83;
+
 }
+
+
 
 .livro-item {
+
     min-height: 260px;
+
     display: grid;
+
     grid-template-columns: 270px 1fr;
+
     gap: 40px;
+
     padding: 30px 0;
+
 }
+
+
 
 .capa-livro {
+
     display: flex;
+
     align-items: flex-start;
+
     justify-content: flex-start;
+
 }
+
+
 
 .capa-livro img {
+
     width: 168px;
+
     height: 238px;
+
     object-fit: cover;
+
     display: block;
+
     transition: transform 300ms ease;
+
 }
+
+
 
 .capa-livro img:hover {
+
     transform: scale(1.03);
+
 }
+
+
 
 .dados-livro {
+
     display: grid;
+
     grid-template-columns: 120px 110px 1fr;
+
     grid-template-rows: auto auto 1fr auto;
+
     column-gap: 18px;
+
     align-items: start;
+
 }
+
+
 
 .autor {
+
     display: flex;
+
     flex-direction: column;
+
     font-family: "Space Mono", monospace;
+
     font-size: 13px;
+
     line-height: 1.5;
+
 }
+
+
 
 .autor span {
+
     color: #777;
+
 }
+
+
 
 .autor strong {
+
     font-weight: 400;
+
 }
 
-/* Chamada editorial abaixo da autoria, sem ocupar a coluna do título. */
+
+
+
+
 .chamada-editorial {
+
     grid-column: 1 / 3;
+
     grid-row: 2 / 5;
+
     align-self: start;
+
     max-width: 250px;
+
     margin-top: 14px;
+
     color: #565656;
+
     font-family: "Space Mono", monospace;
+
     font-size: 13px;
+
     line-height: 1.6;
+
     overflow-wrap: break-word;
+
 }
+
+
 
 .etiqueta {
+
     background: #f39a00;
+
     padding: 4px 7px;
+
     width: fit-content;
+
     font-family: "Space Mono", monospace;
+
     font-size: 8px;
+
     line-height: 1;
+
 }
+
+
 
 .dados-livro h2 {
+
     grid-column: 3;
+
     grid-row: 1 / 3;
+
     font-family: "Space Mono", monospace;
+
     font-size: clamp(24px, 3vw, 42px);
+
     font-weight: 400;
+
     line-height: 1.05;
+
     letter-spacing: -2px;
+
     max-width: 600px;
+
 }
+
+
 
 .dados-livro h3 {
+
     grid-column: 3;
+
     grid-row: 3;
+
     margin-top: 12px;
+
     color: #68002f;
+
     font-size: 15px;
+
     max-width: 500px;
+
 }
+
+
 
 .texto-livro {
+
     grid-column: 3;
+
     grid-row: 4;
+
     margin-top: 15px;
+
     font-family: "Space Mono", monospace;
+
     font-size: 9px;
+
     color: #555;
+
 }
 
-/* Os dois links ficam lado a lado e quebram linha em telas menores. */
+
+
+
+
+
 
 .acoes-livro {
+
     grid-column: 3;
 
+
+
     display: flex;
+
     flex-direction: column;
+
     align-items: flex-start;
+
+
 
     gap: 30px;
+
     margin-top: 25px;
+
 }
+
+
 
 .link-livro {
+
     width: fit-content;
+
     padding-bottom: 4px;
+
     border-bottom: 1px solid #171820;
+
     font-family: "Space Mono", monospace;
+
     font-size: 12px;
+
     font-weight: 700;
+
     transition: opacity 200ms ease, transform 200ms ease;
+
 }
+
+
 
 .link-livro span {
+
     display: inline-block;
+
     margin-left: 5px;
+
     transition: transform 200ms ease;
+
 }
+
+
 
 .link-livro:hover {
+
     opacity: .6;
+
 }
+
+
 
 .link-livro:hover span {
+
     transform: translateX(5px);
+
 }
 
-/* Livro com capa à direita */
+
+
+
+
 .livro-invertido {
+
     grid-template-columns: 1fr 270px;
+
 }
+
+
 
 .livro-invertido .capa-livro {
+
     grid-column: 2;
+
     justify-content: flex-end;
+
 }
+
+
 
 .livro-invertido .dados-livro {
+
     grid-column: 1;
+
     grid-row: 1;
+
 }
 
-/* =========================================================
-   FOOTER
-========================================================= */
+
+
+
+
 footer {
+
     background: #202128;
+
     color: #faf6ec;
+
     padding: 50px clamp(25px, 4.5vw, 75px) 25px;
+
     width: 100%;
+
 }
+
+
 
 .footer-superior {
+
     display: grid;
+
     grid-template-columns: repeat(4, max-content) minmax(0, 1fr);
+
     grid-template-areas: "nav atendimento redes topo logo";
+
     align-items: start;
+
     column-gap: clamp(30px, 3.5vw, 55px);
+
     width: 100%;
+
 }
+
+
 
 .footer-navegacao { grid-area: nav; }
+
 .footer-atendimento { grid-area: atendimento; }
+
 .footer-redes { grid-area: redes; }
 
+
+
 .footer-coluna {
+
     display: flex;
+
     flex-direction: column;
+
     align-items: flex-start;
+
     width: fit-content;
+
     gap: 8px;
+
     font-family: "Space Mono", monospace;
+
     font-size: 12px;
+
     line-height: 1.6;
+
 }
+
+
 
 .footer-superior a {
+
     width: fit-content;
+
 }
+
+
 
 .footer-titulo {
+
     color: #8c8d91;
+
     font-size: 11px;
+
     margin-bottom: 7px;
+
 }
+
+
 
 .footer-coluna a:hover,
+
 .voltar-topo:hover {
+
     text-decoration: underline;
+
 }
+
+
 
 .voltar-topo {
+
     grid-area: topo;
+
     font-family: "Space Mono", monospace;
+
     font-size: 11px;
+
     white-space: nowrap;
+
     justify-self: start;
+
     line-height: 1.6;
+
 }
+
+
 
 .footer-logo {
+
     grid-area: logo;
+
     display: flex;
+
     justify-content: flex-end;
+
     align-items: flex-start;
+
     width: 100%;
+
 }
+
+
 
 .footer-logo-marca {
+
     display: flex;
+
     justify-content: flex-end;
+
     align-items: center;
+
     width: 100%;
+
 }
+
+
 
 .footer-logo-marca img {
+
     display: block;
+
     width: 100%;
+
     max-width: 550px;
+
     height: auto;
+
     object-fit: contain;
+
 }
+
+
 
 .footer-final {
+
     display: flex;
+
     align-items: center;
+
     justify-content: space-between;
+
     gap: 20px;
+
     margin-top: 55px;
+
     padding-top: 10px;
+
     border-top: 1px solid #55565c;
+
     font-family: "Space Mono", monospace;
+
     font-size: 8px;
+
     color: #8c8d91;
+
 }
 
-/* =========================================================
-   TABLET — até 1000px
-========================================================= */
+
+
+
+
 @media (max-width: 1000px) {
+
     .footer-superior {
+
         grid-template-columns: minmax(90px, .7fr) minmax(205px, 1.3fr) minmax(190px, 1.5fr);
+
         grid-template-areas:
+
             "nav atendimento logo"
+
             "redes topo logo";
+
         column-gap: clamp(18px, 2.5vw, 32px);
+
         row-gap: 26px;
+
     }
+
+
 
     .footer-logo-marca img {
+
         max-width: 320px;
+
     }
+
 }
 
-/* =========================================================
-   HEADER, HERO E LIVROS — até 900px
-========================================================= */
+
+
+
+
 @media (max-width: 900px) {
+
     .header {
+
         height: auto;
+
         min-height: 70px;
+
         padding: 12px 18px 0;
+
         display: grid;
+
         grid-template-columns: repeat(2, minmax(0, 1fr));
+
         grid-template-areas:
+
             "logo direita"
+
             "menu menu";
+
         column-gap: 12px;
+
         row-gap: 12px;
+
     }
+
+
 
     .logo-header {
+
         grid-area: logo;
+
         min-width: 0;
+
     }
+
+
 
     .logo-header a {
+
         width: fit-content;
+
     }
 
+
+
     .header-direita {
+
         grid-area: direita;
+
         margin-left: 0;
+
         min-width: 0;
+
         justify-content: flex-end;
+
         flex-wrap: wrap;
+
         gap: 8px 14px;
+
         font-size: 10px;
+
     }
+
+
 
     .login-header {
+
         white-space: normal;
+
         overflow-wrap: anywhere;
+
         text-align: right;
+
     }
 
+
+
     .menu-principal {
+
         grid-area: menu;
+
         display: grid;
+
         grid-template-columns: repeat(4, minmax(0, 1fr));
+
         width: calc(100% + 36px);
+
         margin: 0 -18px;
+
         gap: 0;
+
         border-top: 1px solid #171820;
+
     }
 
-    .menu-principal a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 0;
-        min-height: 46px;
-        padding: 12px 8px;
-        font-size: 11px;
-        font-weight: 700;
-        text-align: center;
-        white-space: normal;
-        transition: background 200ms ease, color 200ms ease;
+
+
+    /* Navegação com cinco links: uma linha completa no tablet.
+       Páginas antigas com quatro links mantêm sua grade original. */
+    .menu-principal:has(> a:nth-child(5)) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 
-    .menu-principal a:hover {
-        opacity: 1;
-        background: #171820;
-        color: #faf6ec;
-    }
-
-    .hero {
-        height: 430px;
-        grid-template-columns: 60% 40%;
-        grid-template-rows: 60% 40%;
-    }
-
-    .marca-grande strong {
-        font-size: 40px;
-    }
-
-    .livro-item {
-        grid-template-columns: 190px 1fr;
-        gap: 25px;
-    }
-
-    .livro-invertido {
-        grid-template-columns: 1fr 190px;
-    }
-
-    .capa-livro img {
-        width: 140px;
-        height: 200px;
-    }
-
-    .dados-livro {
-        grid-template-columns: 90px 90px 1fr;
-    }
-}
-
-/* =========================================================
-   FOOTER MOBILE — até 700px
-========================================================= */
-@media (max-width: 700px) {
-    footer {
-        padding: 35px 22px 25px;
-    }
-
-    .footer-superior {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-areas:
-            "nav redes"
-            "atendimento atendimento"
-            "topo topo"
-            "logo logo";
-        column-gap: 25px;
-        row-gap: 25px;
-    }
-
-    .footer-coluna {
-        width: 100%;
-        gap: 8px;
-        font-size: 11px;
-        line-height: 1.5;
-    }
-
-    .footer-titulo {
-        font-size: 10px;
-        margin-bottom: 6px;
-    }
-
-    .footer-atendimento a {
-        max-width: 100%;
-        overflow-wrap: anywhere;
-    }
-
-    .voltar-topo {
-        display: inline-block;
-        font-size: 11px;
-    }
-
-    .footer-logo {
-        align-items: center;
-        margin-top: 8px;
-    }
-
-    .footer-logo-marca {
-        width: min(100%, 340px);
-        margin-left: auto;
-    }
-
-    .footer-logo-marca img {
-        max-width: none;
-    }
-
-    .footer-final {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-        margin-top: 30px;
-        padding-top: 15px;
-        font-size: 9px;
-    }
-}
-
-/* =========================================================
-   HEADER, HERO E LIVROS MOBILE — até 650px
-========================================================= */
-@media (max-width: 650px) {
-    .header {
-        min-height: 0;
-        padding: 12px 15px 0;
-        column-gap: 8px;
-    }
-
-    .logo-header img {
-        width: 28px;
-        height: 28px;
-    }
-
-    .logo-header-text strong {
-        font-size: 21px;
-        letter-spacing: -1.5px;
-    }
-
-    .logo-header-text span {
-        font-size: 10px;
-        margin-top: 4px;
-    }
-
-    .header-direita {
-        gap: 5px 10px;
-    }
-
-    .menu-principal {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: calc(100% + 30px);
-        margin: 0 -15px;
-    }
-
-    .menu-principal a {
-        min-height: 45px;
-        font-size: 10px;
-        line-height: 1.4;
-    }
-
-    .menu-principal a:nth-child(odd) {
+    .menu-principal:has(> a:nth-child(5)) a:not(:last-child) {
         border-right: 1px solid #171820;
     }
 
+    .menu-principal a {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        min-width: 0;
+
+        min-height: 46px;
+
+        padding: 12px 8px;
+
+        font-size: 11px;
+
+        font-weight: 700;
+
+        text-align: center;
+
+        white-space: normal;
+
+        transition: background 200ms ease, color 200ms ease;
+
+    }
+
+
+
+    .menu-principal a:hover {
+
+        opacity: 1;
+
+        background: #171820;
+
+        color: #faf6ec;
+
+    }
+
+
+
+    .hero {
+
+        height: 430px;
+
+        grid-template-columns: 60% 40%;
+
+        grid-template-rows: 60% 40%;
+
+    }
+
+
+
+    .marca-grande strong {
+
+        font-size: 40px;
+
+    }
+
+
+
+    .livro-item {
+
+        grid-template-columns: 190px 1fr;
+
+        gap: 25px;
+
+    }
+
+
+
+    .livro-invertido {
+
+        grid-template-columns: 1fr 190px;
+
+    }
+
+
+
+    .capa-livro img {
+
+        width: 140px;
+
+        height: 200px;
+
+    }
+
+
+
+    .dados-livro {
+
+        grid-template-columns: 90px 90px 1fr;
+
+    }
+
+}
+
+
+
+
+
+@media (max-width: 700px) {
+
+    footer {
+
+        padding: 35px 22px 25px;
+
+    }
+
+
+
+    .footer-superior {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        grid-template-areas:
+
+            "nav redes"
+
+            "atendimento atendimento"
+
+            "topo topo"
+
+            "logo logo";
+
+        column-gap: 25px;
+
+        row-gap: 25px;
+
+    }
+
+
+
+    .footer-coluna {
+
+        width: 100%;
+
+        gap: 8px;
+
+        font-size: 11px;
+
+        line-height: 1.5;
+
+    }
+
+
+
+    .footer-titulo {
+
+        font-size: 10px;
+
+        margin-bottom: 6px;
+
+    }
+
+
+
+    .footer-atendimento a {
+
+        max-width: 100%;
+
+        overflow-wrap: anywhere;
+
+    }
+
+
+
+    .voltar-topo {
+
+        display: inline-block;
+
+        font-size: 11px;
+
+    }
+
+
+
+    .footer-logo {
+
+        align-items: center;
+
+        margin-top: 8px;
+
+    }
+
+
+
+    .footer-logo-marca {
+
+        width: min(100%, 340px);
+
+        margin-left: auto;
+
+    }
+
+
+
+    .footer-logo-marca img {
+
+        max-width: none;
+
+    }
+
+
+
+    .footer-final {
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 8px;
+
+        margin-top: 30px;
+
+        padding-top: 15px;
+
+        font-size: 9px;
+
+    }
+
+}
+
+
+
+
+
+@media (max-width: 650px) {
+
+    .header {
+
+        min-height: 0;
+
+        padding: 12px 15px 0;
+
+        column-gap: 8px;
+
+    }
+
+
+
+    .logo-header img {
+
+        width: 28px;
+
+        height: 28px;
+
+    }
+
+
+
+    .logo-header-text strong {
+
+        font-size: 21px;
+
+        letter-spacing: -1.5px;
+
+    }
+
+
+
+    .logo-header-text span {
+
+        font-size: 10px;
+
+        margin-top: 4px;
+
+    }
+
+
+
+    .header-direita {
+
+        gap: 5px 10px;
+
+    }
+
+
+
+    .menu-principal {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        width: calc(100% + 30px);
+
+        margin: 0 -15px;
+
+    }
+
+
+
+    .menu-principal a {
+
+        min-height: 45px;
+
+        font-size: 10px;
+
+        line-height: 1.4;
+
+    }
+
+
+
+    .menu-principal a:nth-child(odd) {
+
+        border-right: 1px solid #171820;
+
+    }
+
+
+
     .menu-principal a:nth-child(n + 3) {
+
+        border-top: 1px solid #171820;
+
+    }
+
+    /* Cinco opções no celular: 3 links na primeira linha e 2 na segunda.
+       As colunas continuam proporcionais até mesmo a 320px. */
+    .menu-principal:has(> a:nth-child(5)) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .menu-principal:has(> a:nth-child(5)) a {
+        grid-column: span 2;
+        border-right: 0;
+        border-top: 0;
+    }
+
+    .menu-principal:has(> a:nth-child(5)) a:nth-child(n + 4) {
+        grid-column: span 3;
         border-top: 1px solid #171820;
     }
 
-    .hero {
-        height: auto;
-        display: flex;
-        flex-direction: column;
+    .menu-principal:has(> a:nth-child(5)) a:nth-child(1),
+    .menu-principal:has(> a:nth-child(5)) a:nth-child(2),
+    .menu-principal:has(> a:nth-child(5)) a:nth-child(4) {
+        border-right: 1px solid #171820;
     }
+
+
+
+    .hero {
+
+        height: auto;
+
+        display: flex;
+
+        flex-direction: column;
+
+    }
+
+
 
     .hero-imagem {
+
         height: 300px;
+
         order: 1;
+
     }
+
+
 
     .hero-marca {
+
         height: 190px;
+
         order: 2;
+
     }
+
+
 
     .hero-textura {
+
         height: 130px;
+
         order: 3;
+
     }
 
+
+
     .marca-grande strong {
+
         font-size: 55px;
+
     }
+
+
 
     .marca-grande span {
+
         font-size: 22px;
+
     }
 
+
+
     .titulo-secao h1 {
+
         font-size: 65px;
+
     }
+
+
 
     .livro-item,
+
     .livro-invertido {
+
         display: flex;
+
         flex-direction: column;
+
         gap: 25px;
+
         padding: 35px 0;
+
     }
+
+
 
     .livro-invertido .capa-livro {
+
         order: 0;
+
         justify-content: flex-start;
+
     }
+
+
 
     .livro-invertido .dados-livro {
+
         order: 1;
+
     }
+
+
 
     .capa-livro img {
+
         width: 180px;
+
         height: 255px;
+
     }
+
+
 
     .dados-livro {
+
         display: flex;
+
         flex-direction: column;
+
         gap: 10px;
+
     }
+
+
 
     .chamada-editorial {
+
         max-width: 100%;
+
         margin-top: 0;
+
         margin-bottom: 8px;
+
         font-size: 11px;
+
     }
+
+
 
     .dados-livro h2 {
+
         margin-top: 10px;
+
     }
+
+
 
     .dados-livro h3 {
+
         margin-top: 0;
+
     }
+
 }
 
-/* =========================================================
-   CELULARES PEQUENOS — até 420px
-========================================================= */
+
+
+
+
 @media (max-width: 420px) {
+
     .header-direita .botao-pesquisa {
+
         display: none;
+
     }
+
+
 
     .login-header {
+
         font-size: 9px;
+
     }
+
+
 
     .hero-imagem {
+
         height: 230px;
+
     }
+
+
 
     .hero-marca {
+
         height: 150px;
+
     }
+
+
 
     .hero-textura {
+
         height: 100px;
+
         padding: 20px;
+
     }
+
+
 
     .marca-grande strong {
+
         font-size: 43px;
+
     }
+
+
 
     .secao-livros {
+
         padding-left: 18px;
+
         padding-right: 18px;
+
     }
+
+
 
     .titulo-secao h1 {
+
         font-size: 55px;
+
     }
+
 }
 
-/* =========================================================
-   CELULARES MUITO PEQUENOS — até 380px
-========================================================= */
+
+
+
+
 @media (max-width: 380px) {
+
     .header {
+
         padding-top: 10px;
+
     }
+
+
 
     .logo-header a {
+
         gap: 5px;
+
     }
+
+
 
     .logo-header img {
+
         width: 25px;
+
         height: 25px;
+
     }
+
+
 
     .logo-header-text strong {
+
         font-size: 19px;
+
     }
+
+
 
     .logo-header-text span {
+
         font-size: 9px;
+
     }
+
+
 
     .header-direita {
+
         gap: 4px 8px;
+
         font-size: 9px;
+
     }
+
+
 
     .menu-principal a {
+
         min-height: 44px;
+
         padding: 10px 6px;
+
     }
+
+
 
     footer {
+
         padding: 30px 18px 22px;
+
     }
 
+
+
     .footer-superior {
+
         column-gap: 16px;
+
         row-gap: 22px;
+
     }
 
     .footer-logo-marca {
+
         width: min(100%, 300px);
+
     }
+
 }

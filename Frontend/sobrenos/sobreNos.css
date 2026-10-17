@@ -45,7 +45,7 @@
 
 .pagina-sobre .texto {
     max-width: 650px;
-    margin-left: auto;
+    margin: 0 auto;
 }
 
 .pagina-sobre .texto p {

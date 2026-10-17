@@ -436,7 +436,7 @@ $destaques = $stmtDestaques->get_result();
 
                     <p class="texto-livro">
 
-                        uma publicação da editora bricô.
+                        Uma publicação da editora bricô.
 
                     </p>
 
