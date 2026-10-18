@@ -120,7 +120,7 @@ if ($bio === '') $bio = 'Biografia em breve.';
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <!-- Cabeçalho e rodapé compartilham os estilos do index. -->
     <link rel="stylesheet" href="../../index.css?v=8">
-    <link rel="stylesheet" href="autor.css?v=2">
+    <link rel="stylesheet" href="autor.css?v=3">
 </head>
 <body id="topo" class="pagina-perfil-autor">
     <header class="header">
@@ -203,9 +203,16 @@ if ($bio === '') $bio = 'Biografia em breve.';
                 </div>
             </section>
         </div>
+        <!-- Duas metades idênticas tornam o deslocamento de 50% contínuo, sem saltos. -->
         <section class="faixa" aria-label="Editora Bricô">
             <div class="faixa-conteudo" aria-hidden="true">
-                <?php for ($i = 0; $i < 17; $i++): ?><span>editora bricô</span><b>✹</b><?php endfor; ?>
+                <?php for ($volta = 0; $volta < 2; $volta++): ?>
+                    <div class="faixa-metade">
+                        <?php for ($i = 0; $i < 24; $i++): ?>
+                            <span>editora bricô</span><b>✹</b>
+                        <?php endfor; ?>
+                    </div>
+                <?php endfor; ?>
             </div>
         </section>
     </main>

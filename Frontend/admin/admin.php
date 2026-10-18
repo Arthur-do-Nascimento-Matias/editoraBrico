@@ -177,38 +177,5 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
             <a href="../../index.php">visitar o site <span aria-hidden="true">↗</span></a>
         </div>
     </main>
-
-    <!-- ======================================================
-         RODAPÉ — MESMO PADRÃO DAS PÁGINAS ADMINISTRATIVAS
-    ======================================================= -->
-    <footer class="rodape-site" id="contato">
-        <div class="rodape-superior">
-            <div class="rodape-coluna">
-                <span class="rodape-titulo">navegue</span>
-                <a href="../../index.php#livros">livros</a>
-                <a href="../sobrenos/sobreNos.php">sobre</a>
-                <a href="../../index.php#contato">contato</a>
-                <a href="../pedidos/meusPedidos.php">meus pedidos</a>
-                <a href="../autores/autores.php">autores</a>
-            </div>
-            <div class="rodape-coluna">
-                <span class="rodape-titulo">administração</span>
-                <a href="admin.php">painel</a>
-                <a href="cadastrarLivro.php">cadastrar livro</a>
-                <a href="cadastrarAutor.php">cadastrar autores</a>
-                <a href="excluirLivro.php">gerenciar livros</a>
-                <a href="compras.php">compras</a>
-                <a href="cancelamentos.php?origem=admin">cancelamentos</a>
-            </div>
-            <a href="#topo-pagina" class="rodape-voltar">voltar ao topo ↑</a>
-        </div>
-        <div class="rodape-marca">
-            <img src="../../logoBranco.png" alt="Editora Brico" loading="lazy">
-        </div>
-        <div class="rodape-final">
-            <span>© <?= date('Y') ?> bricô. editora</span>
-            <span>todos os direitos reservados</span>
-        </div>
-    </footer>
 </body>
 </html>

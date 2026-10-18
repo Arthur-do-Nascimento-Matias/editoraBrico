@@ -211,95 +211,6 @@ body.pagina-admin {
     transform: translate(3px, -3px);
 }
 
-.admin-rodape-conteudo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding-top: 28px;
-    color: var(--cinza);
-    font: 10px/1.7 var(--mono);
-    letter-spacing: .02em;
-}
-
-.admin-rodape-conteudo a {
-    color: var(--vinho);
-    font-weight: 700;
-}
-
-.admin-rodape-conteudo a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-}
-
-.rodape-site {
-    width: 100%;
-    padding: 48px 28px 24px;
-    background: #202128;
-    color: var(--papel);
-}
-
-.rodape-superior {
-    max-width: 1144px;
-    margin: auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 40px;
-}
-
-.rodape-coluna {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-}
-
-.rodape-titulo {
-    margin-bottom: 10px;
-    color: var(--laranja);
-    font: 11px/1.5 var(--mono);
-    text-transform: uppercase;
-    letter-spacing: .06em;
-}
-
-.rodape-coluna a, .rodape-voltar {
-    font: 11px/1.7 var(--mono);
-}
-
-.rodape-voltar {
-    align-self: start;
-    padding-bottom: 5px;
-    border-bottom: 1px solid currentColor;
-}
-
-.rodape-site a:hover {
-    color: var(--laranja);
-}
-
-.rodape-marca {
-    max-width: 1144px;
-    margin: 48px auto 30px;
-}
-
-.rodape-marca img {
-    display: block;
-    width: min(100%, 460px);
-    height: auto;
-}
-
-.rodape-final {
-    max-width: 1144px;
-    margin: auto;
-    padding-top: 20px;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    border-top: 1px solid #faf6ec4d;
-    font: 10px/1.6 var(--mono);
-}
-
 @media (max-width: 930px) {
     .intro-flex {
         align-items: flex-start;
@@ -362,41 +273,11 @@ body.pagina-admin {
     .admin-arrow {
         font-size: 23px;
     }
-
-    .rodape-site {
-        padding: 36px 18px 24px;
-    }
-
-    .rodape-superior {
-        grid-template-columns: 1fr 1fr;
-        gap: 28px;
-    }
-
-    .rodape-voltar {
-        grid-column: 1 / -1;
-        justify-self: start;
-    }
-
-    .rodape-marca {
-        margin-top: 36px;
-    }
-
-    .rodape-final {
-        flex-direction: column;
-    }
 }
 
 @media (max-width: 380px) {
     .admin-card-content h3 {
         font-size: 19px;
-    }
-
-    .rodape-superior {
-        grid-template-columns: 1fr;
-    }
-
-    .rodape-voltar {
-        grid-column: auto;
     }
 }
 

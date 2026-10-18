@@ -1,7 +1,8 @@
 <?php
 
 require_once __DIR__ . "/config.php";
-require_once __DIR__ . "/conexao.php";
+// A conexão com o banco só é aberta depois da consulta externa à API,
+// evitando "MySQL server has gone away" durante esperas pelo Mercado Pago.
 
 /**
  * 1. ACEITAR SOMENTE POST
@@ -192,6 +193,18 @@ if (!is_array($order)) {
     exit("Resposta inválida do Mercado Pago.");
 }
 
+// As consultas à API já terminaram. Abrir uma conexão nova agora.
+try {
+    require __DIR__ . '/conexao.php';
+    if (!isset($mysqli) || !($mysqli instanceof mysqli)) {
+        throw new RuntimeException('Banco de dados indisponível.');
+    }
+} catch (Throwable $erroBanco) {
+    error_log('Webhook: MySQL indisponível: ' . $erroBanco->getMessage());
+    http_response_code(503); // solicita nova entrega da notificação
+    exit('Falha temporária ao conectar ao banco.');
+}
+
 /**
  * 13. IDENTIFICAR A COMPRA DE FORMA INEQUÍVOCA.
  * Novas Orders usam brico-ID-RANDOM e só podem ser associadas à referência
@@ -304,8 +317,12 @@ if (!is_numeric($valorMp) || $moeda !== 'BRL') {
 
 try {
     $mysqli->begin_transaction();
-    $stmtCompra = $mysqli->prepare('SELECT id, id_user, total, status_pagamento,
-        id_order_mp, id_pagamento_mp FROM compras WHERE id = ? LIMIT 1 FOR UPDATE');
+    // A linha da compra fica bloqueada até concluir o update do pagamento
+    // e a baixa do estoque. Notificações simultâneas aguardam o mesmo lock.
+    $stmtCompra = $mysqli->prepare('SELECT id, id_user, id_livro, total, status,
+        status_pagamento, id_order_mp, id_pagamento_mp,
+        estoque_baixado_em, estoque_pendente
+        FROM compras WHERE id = ? LIMIT 1 FOR UPDATE');
     $stmtCompra->bind_param('i', $idCompra);
     $stmtCompra->execute();
     $compra = $stmtCompra->get_result()->fetch_assoc();
@@ -347,6 +364,67 @@ try {
         exit('Evento antigo ignorado.');
     }
 
+    // Uma notificação repetida não pode rebaixar o status logístico,
+    // especialmente se o pedido foi enviado ou aguarda reposição.
+    if ($statusAnterior === 'APROVADO' && $novoStatusPagamento === 'APROVADO') {
+        $novoStatusEntrega = (string) $compra['status'];
+    }
+
+    /**
+     * 17. BAIXA TRANSACIONAL DO ESTOQUE.
+     *
+     * Uma compra deste checkout contém uma unidade de um livro (compras.id_livro).
+     * Nunca retirar no momento de gerar o Pix: somente na primeira passagem
+     * de um pagamento confirmado para APROVADO. O marcador persistente evita
+     * baixar novamente se houver notificações duplicadas ou mudança de status.
+     *
+     * UPDATE condicional é atômico: estoque nunca fica negativo, mesmo
+     * quando duas compras do mesmo livro são aprovadas ao mesmo tempo.
+     */
+    $estoqueBaixado = false;
+    $estoqueInsuficiente = false;
+    $primeiraAprovacao = $novoStatusPagamento === 'APROVADO'
+        && $statusAnterior !== 'APROVADO';
+
+    if ($primeiraAprovacao && empty($compra['estoque_baixado_em'])) {
+        $idLivro = (int) ($compra['id_livro'] ?? 0);
+        if ($idLivro > 0) {
+            $stmtEstoque = $mysqli->prepare(
+                'UPDATE livro SET estoque = estoque - 1
+                 WHERE id = ? AND estoque IS NOT NULL AND estoque >= 1 LIMIT 1'
+            );
+            $stmtEstoque->bind_param('i', $idLivro);
+            $stmtEstoque->execute();
+            $estoqueBaixado = $stmtEstoque->affected_rows === 1;
+            $stmtEstoque->close();
+        }
+
+        if ($estoqueBaixado) {
+            $stmtBaixa = $mysqli->prepare(
+                'UPDATE compras SET estoque_baixado_em = NOW(), estoque_pendente = 0
+                 WHERE id = ? AND estoque_baixado_em IS NULL LIMIT 1'
+            );
+            $stmtBaixa->bind_param('i', $idCompra);
+            $stmtBaixa->execute();
+            if ($stmtBaixa->affected_rows !== 1) {
+                throw new RuntimeException('Falha ao confirmar a baixa de estoque da compra ' . $idCompra);
+            }
+            $stmtBaixa->close();
+        } else {
+            // A cobrança já foi paga. Não rejeitar a aprovação financeira.
+            // Registrar pendência para o administrador, sem criar estoque negativo.
+            $estoqueInsuficiente = true;
+            $stmtPendente = $mysqli->prepare(
+                'UPDATE compras SET estoque_pendente = 1 WHERE id = ? LIMIT 1'
+            );
+            $stmtPendente->bind_param('i', $idCompra);
+            $stmtPendente->execute();
+            $stmtPendente->close();
+            // Evitar marcar como catalogado um pedido sem unidade disponível.
+            $novoStatusEntrega = 'AGUARDANDO_ESTOQUE';
+        }
+    }
+
     $stmtAtualizar = $mysqli->prepare('UPDATE compras
         SET status_pagamento = ?, status = ?, id_pagamento_mp = ?, id_order_mp = ?
         WHERE id = ? LIMIT 1');
@@ -363,7 +441,14 @@ try {
     exit('Erro ao processar a notificação.');
 }
 
+if ($estoqueInsuficiente) {
+    error_log('ATENCAO ESTOQUE: pagamento aprovado, mas sem unidade disponível; compra='
+        . $idCompra . ' livro=' . (int) ($compra['id_livro'] ?? 0)
+        . ' order=' . $idOrder . ' — verificar reposição/atendimento.');
+}
 error_log('Webhook Order conciliada: order=' . $idOrder . ' compra=' . $idCompra
-    . ' status=' . $novoStatusPagamento . ' linhas=' . $linhasAlteradas);
+    . ' status=' . $novoStatusPagamento
+    . ' estoque=' . ($estoqueBaixado ? 'baixado' : ($estoqueInsuficiente ? 'pendente' : 'sem_nova_baixa'))
+    . ' linhas=' . $linhasAlteradas);
 http_response_code(200);
 echo 'OK';

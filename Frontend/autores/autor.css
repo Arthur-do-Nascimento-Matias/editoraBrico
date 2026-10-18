@@ -256,3 +256,57 @@
     .perfil-voltar,
     .perfil-conhecer { transition: none; }
 }
+
+
+/* ============================================================
+   FAIXA EDITORIAL DO PERFIL — animação contínua como em autores.php
+   Cada metade contém a mesma sequência e o mesmo espaçamento.
+   A animação percorre exatamente uma metade (-50%) e reinicia
+   na mesma posição visual, sem qualquer salto.
+   Regras específicas para não interferir no index e na galeria.
+   ============================================================ */
+.pagina-perfil-autor .faixa {
+    width: 100%;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: #f39a00;
+}
+
+.pagina-perfil-autor .faixa-conteudo {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    width: max-content;
+    white-space: nowrap;
+    animation: perfil-autor-faixa-loop 48s linear infinite;
+    will-change: transform;
+}
+
+.pagina-perfil-autor .faixa-metade {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 18px;
+    padding-right: 18px;
+}
+
+.pagina-perfil-autor .faixa-metade > span,
+.pagina-perfil-autor .faixa-metade > b {
+    flex: 0 0 auto;
+}
+
+@keyframes perfil-autor-faixa-loop {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pagina-perfil-autor .faixa-conteudo {
+        animation: none;
+        will-change: auto;
+    }
+}
