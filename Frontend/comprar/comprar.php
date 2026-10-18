@@ -8,6 +8,7 @@ if (empty($_SESSION['csrf_checkout'])) {
 }
 
 require_once __DIR__ . "/../../Backend/conexao.php";
+require_once __DIR__ . "/../../Backend/descontos.php";
 
 function mascararEmail(string $email): string
 
@@ -53,6 +54,8 @@ $stmt = $mysqli->prepare("
 
         preco,
 
+        desconto_percentual,
+
         descricao
 
     FROM livro
@@ -74,6 +77,9 @@ if (!$livro) {
     die("Livro não encontrado.");
 
 }
+
+$temDesconto = bricoTemDesconto($livro['preco'], $livro['desconto_percentual']);
+$precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual']);
 
 ?>
 
@@ -103,7 +109,7 @@ if (!$livro) {
 
         rel="stylesheet"
 
-        href="comprar.css?v=6"
+        href="comprar.css?v=4"
 
     >
 
@@ -158,37 +164,96 @@ if (!$livro) {
 
     >
 
+<style>
+.desconto-preco-original {margin:8px 0 4px;color:#777;text-decoration:line-through;font:13px "Space Mono",monospace;}
+.desconto-selo-comprar {display:inline-block;width:fit-content;margin:0 0 9px;padding:6px 10px;background:#f39a00;color:#171820;font:700 11px "Space Mono",monospace;}
+</style>
 </head>
 
 <body>
 
 <header class="header">
+
     <div class="logo-header">
-        <a href="../../index.php" aria-label="Bricô Editora — página inicial">
-            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+
+        <a href="../../index.php">
+
+            <img
+
+                src="../../isotipoPreto.png"
+
+                alt="Editora Brico"
+
+                draggable="false"
+
+            >
+
         </a>
+
     </div>
 
-    <nav class="menu-principal" aria-label="Navegação principal">
-        <a href="../../index.php#livros">livros</a>
-        <a href="../sobrenos/sobreNos.php">sobre</a>
-        <a href="#contato">contato</a>
-        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
-        <a href="../autores/autores.php">autores</a>
+    <nav class="menu-principal">
+
+        <a href="../../index.php">
+
+            livros
+
+        </a>
+
+        <a href="../sobrenos/sobreNos.php">
+
+            sobre
+
+        </a>
+
+        <a href="#contato">
+
+            contato
+
+        </a>
+
+        <a href="../pedidos/meusPedidos.php">
+
+            meus pedidos
+
+        </a>
+
+        <a href="../autores/autores.php">
+
+            autores
+
+        </a>
+
     </nav>
 
-    <div class="header-direita">
-        <?php if (!isset($_SESSION['id'])): ?>
-            <a href="../login/login.php" class="login-header">entrar</a>
-        <?php else: ?>
-            <span class="login-header">
-                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION['email'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-            </span>
-            <?php if (isset($_SESSION['adm']) && (int) $_SESSION['adm'] === 1): ?>
-                <a href="../admin/admin.php" class="login-header">painel</a>
-            <?php endif; ?>
+   <div class="header-direita">
+
+    <?php if (!isset($_SESSION["id"])): ?>
+
+        <a
+
+            href="../login/login.php"
+
+            class="login-header"
+
+        >
+
+            entrar
+
+        </a>
+
+    <?php else: ?>
+
+        <span class="login-header">
+
+            olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+
+        </span>
+
         <?php endif; ?>
+
     </div>
+
 </header>
 
 <main class="conteudo">
@@ -290,31 +355,12 @@ if (!$livro) {
             </div>
 
             <div class="preco-area">
-
-                <span>
-
-                    preço
-
-                </span>
-
-                <h2>
-
-                    R$
-
-                    <?= number_format(
-
-                        $livro["preco"],
-
-                        2,
-
-                        ",",
-
-                        "."
-
-                    ) ?>
-
-                </h2>
-
+                <span>preço</span>
+                <?php if ($temDesconto): ?>
+                    <p class="desconto-preco-original">de R$ <?= number_format((float) $livro['preco'], 2, ',', '.') ?></p>
+                    <span class="desconto-selo-comprar">−<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>% de desconto</span>
+                <?php endif; ?>
+                <h2>R$ <?= number_format($precoFinal, 2, ',', '.') ?></h2>
             </div>
 
             <!-- Simulador de frete: apenas consulta; escolha definitiva no checkout. -->
@@ -444,39 +490,133 @@ if (!$livro) {
 </main>
 
 <footer id="contato">
+
     <div class="footer-superior">
-        <div class="footer-coluna footer-navegacao">
-            <span class="footer-titulo">navegue</span>
-            <a href="../../index.php#livros">livros</a>
-            <a href="../sobrenos/sobreNos.php">sobre</a>
-            <a href="#">autores</a>
-            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+
+        <div class="footer-coluna">
+
+            <span class="footer-titulo">
+
+                navegue
+
+            </span>
+
+            <a href="../../index.php">
+
+                livros
+
+            </a>
+
+            <a href="#">
+
+                autores
+
+            </a>
+
+            <a href="#">
+
+                sobre
+
+            </a>
+
+            <a href="#contato">
+
+                contato
+
+            </a>
+
         </div>
 
-        <div class="footer-coluna footer-atendimento">
-            <span class="footer-titulo">atendimento</span>
-            <a href="mailto:contato@bricoeditora.com.br">contato@bricoeditora.com.br</a>
-            <a href="#">[telefone]</a>
+        <div class="footer-coluna">
+
+            <span class="footer-titulo">
+
+                atendimento
+
+            </span>
+
+            <a href="mailto:contato@editorabrico.com">
+
+                [e-mail de contato]
+
+            </a>
+
+            <a href="#">
+
+                [telefone]
+
+            </a>
+
         </div>
 
-        <div class="footer-coluna footer-redes">
-            <span class="footer-titulo">redes</span>
-            <a href="#">instagram</a>
+        <div class="footer-coluna">
+
+            <span class="footer-titulo">
+
+                redes
+
+            </span>
+
+            <a href="#">
+
+                instagram
+
+            </a>
+
         </div>
 
-        <a href="#" class="voltar-topo">voltar ao topo ↑</a>
+        <a
 
-        <div class="footer-logo">
-            <div class="footer-logo-marca">
-                <img src="../../logoBranco.png" alt="Bricô Editora" draggable="false">
+            href="#"
+
+            class="voltar-topo"
+
+        >
+
+            voltar ao topo ↑
+
+        </a>
+
+    </div>
+
+    <div class="footer-logo">
+
+        <div class="footer-logo-marca">
+
+            <img
+
+                src="../../logoBranco.png"
+
+                alt=""
+
+                draggable="false"
+
+            >
+
+            <div>
+
             </div>
+
         </div>
+
     </div>
 
     <div class="footer-final">
-        <span>© 2026 bricô. editora</span>
-        <span>todos os direitos reservados</span>
+
+        <span>
+
+            © 2026 bricô. editora
+
+        </span>
+
+        <span>
+
+            todos os direitos reservados
+
+        </span>
+
     </div>
+
 </footer>
 
     <script src="comprar.js"></script>

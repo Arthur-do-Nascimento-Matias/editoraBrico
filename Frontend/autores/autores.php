@@ -417,7 +417,7 @@ $totalChamadas = count($chamadasEditoriais);
 
     <meta name="description" content="Conheça os autores e as histórias publicadas pela Editora Bricô.">
 
-    <title>Autores | Editora Bricô</title>
+    <title>Autores | Bricô Editora</title>
 
     <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
 

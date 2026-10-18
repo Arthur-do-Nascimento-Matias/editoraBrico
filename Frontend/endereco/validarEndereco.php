@@ -11,11 +11,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 require_once __DIR__ . '/../../Backend/conexao.php';
+require_once __DIR__ . '/../../Backend/descontos.php';
 require_once __DIR__ . '/../../Backend/freteMelhorEnvio.php';
 
 $idUsuario = (int) $_SESSION['id'];
 $idLivro = filter_input(INPUT_POST, 'id_livro', FILTER_VALIDATE_INT);
 $servicoEscolhido = filter_input(INPUT_POST, 'servico_frete_id', FILTER_VALIDATE_INT);
+$precoExibidoCentavos = filter_input(INPUT_POST, 'preco_exibido_centavos', FILTER_VALIDATE_INT);
 $csrf = (string) ($_POST['csrf_token'] ?? '');
 if ($csrf === '' || !hash_equals((string) ($_SESSION['csrf_checkout'] ?? ''), $csrf)) {
     http_response_code(403);
@@ -151,7 +153,17 @@ if (!$opcaoAtual || $opcaoAtual['valor_centavos'] !== $opcaoOferecida['valor_cen
     exit('O preço do frete mudou ou o serviço ficou indisponível. Volte e refaça a cotação.');
 }
 
-$subtotalCentavos = (int) round((float) $livro['preco'] * 100);
+$stmtDesconto = $mysqli->prepare('SELECT preco, desconto_percentual FROM livro WHERE id = ? LIMIT 1');
+$stmtDesconto->bind_param('i', $idLivro);
+$stmtDesconto->execute();
+$valoresLivro = $stmtDesconto->get_result()->fetch_assoc();
+$stmtDesconto->close();
+if (!$valoresLivro) { http_response_code(404); exit('Livro não encontrado.'); }
+$subtotalCentavos = bricoPrecoComDescontoCentavos($valoresLivro['preco'], $valoresLivro['desconto_percentual']);
+if ($precoExibidoCentavos === false || $precoExibidoCentavos === null || $subtotalCentavos !== (int) $precoExibidoCentavos) {
+    http_response_code(409);
+    exit('O preço do livro mudou. Volte à página de entrega, confira o novo valor e faça uma nova cotação antes de pagar.');
+}
 $freteCentavos = (int) $opcaoAtual['valor_centavos'];
 $subtotalLivro = $subtotalCentavos / 100;
 $freteValor = $freteCentavos / 100;
@@ -167,6 +179,17 @@ try {
     // É importante que compras e enderecos_pedidos utilizem InnoDB.
     // Se o endereço falhar, a compra também deve ser desfeita.
     $mysqli->begin_transaction();
+
+    // Trava o preço durante o registro, impedindo que o desconto mude
+    // entre a conferência visual e a criação do pedido.
+    $stmtPreco = $mysqli->prepare('SELECT preco, desconto_percentual FROM livro WHERE id = ? FOR UPDATE');
+    $stmtPreco->bind_param('i', $idLivro);
+    $stmtPreco->execute();
+    $precoTravado = $stmtPreco->get_result()->fetch_assoc();
+    $stmtPreco->close();
+    if (!$precoTravado || bricoPrecoComDescontoCentavos($precoTravado['preco'], $precoTravado['desconto_percentual']) !== $subtotalCentavos) {
+        throw new RuntimeException('O preço do livro mudou durante o checkout.');
+    }
 
     $stmtCompra = $mysqli->prepare(
         'INSERT INTO compras
@@ -210,6 +233,10 @@ try {
     $mysqli->commit();
 } catch (Throwable $erro) {
     try { $mysqli->rollback(); } catch (Throwable $ignorado) {}
+    if ($erro->getMessage() === 'O preço do livro mudou durante o checkout.') {
+        http_response_code(409);
+        exit('O desconto mudou enquanto você preenchia o pedido. Reabra a página de entrega para conferir o valor.');
+    }
     error_log('Falha ao registrar compra e endereço: ' . $erro->getMessage());
     http_response_code(500);
     exit('Não foi possível registrar o pedido. Confira a configuração do banco e tente novamente.');

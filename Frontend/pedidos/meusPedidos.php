@@ -354,7 +354,7 @@ $nomesFiltros = [
 
     <meta name="description" content="Acompanhe o pagamento e a situação dos seus pedidos na Editora Brico.">
 
-    <title>Meus pedidos | Editora Brico</title>
+    <title>Meus pedidos | Bricô Editora</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 

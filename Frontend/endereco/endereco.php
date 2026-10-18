@@ -23,8 +23,9 @@ if (!$idLivro) {
 }
 
 require_once __DIR__ . '/../../Backend/conexao.php';
+require_once __DIR__ . '/../../Backend/descontos.php';
 
-$stmt = $mysqli->prepare('SELECT titulo, preco FROM livro WHERE id = ? LIMIT 1');
+$stmt = $mysqli->prepare('SELECT titulo, preco, desconto_percentual FROM livro WHERE id = ? LIMIT 1');
 
 $stmt->bind_param('i', $idLivro);
 
@@ -41,6 +42,9 @@ if (!$livro) {
     exit('Livro não encontrado.');
 
 }
+
+$precoFinalCentavos = bricoPrecoComDescontoCentavos($livro['preco'], $livro['desconto_percentual']);
+$temDesconto = bricoTemDesconto($livro['preco'], $livro['desconto_percentual']);
 
 $_SESSION['csrf_checkout'] ??= bin2hex(random_bytes(32));
 
@@ -252,6 +256,7 @@ unset($_SESSION['cotacao_frete']);
   <form id="formEndereco" action="validarEndereco.php" method="POST">
 
    <input type="hidden" name="id_livro" value="<?= (int) $idLivro ?>">
+   <input type="hidden" name="preco_exibido_centavos" value="<?= (int) $precoFinalCentavos ?>">
 
    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_checkout'], ENT_QUOTES, 'UTF-8') ?>">
 
@@ -291,7 +296,11 @@ unset($_SESSION['cotacao_frete']);
 
       <p><strong><?= htmlspecialchars($livro['titulo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></p>
 
-      <div class="resumo-linha"><span>Livro</span><strong id="valorLivro">R$ <?= number_format((float) $livro['preco'], 2, ',', '.') ?></strong></div>
+      <?php if ($temDesconto): ?>
+          <div class="resumo-linha" style="color:#777;font-size:13px"><span>Preço original</span><del>R$ <?= number_format((float) $livro['preco'], 2, ',', '.') ?></del></div>
+          <p style="margin:0;color:#68002f;font-weight:700;font-size:13px">Desconto de <?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>% aplicado</p>
+      <?php endif; ?>
+      <div class="resumo-linha"><span>Livro</span><strong id="valorLivro">R$ <?= number_format($precoFinalCentavos / 100, 2, ',', '.') ?></strong></div>
 
       <div id="servicosFrete" class="servicos-frete"><p class="frete-msg">Informe o CEP e clique em “Consultar CEP e frete”.</p></div>
 
@@ -355,7 +364,7 @@ unset($_SESSION['cotacao_frete']);
 
  let sequencia = 0;
 
- let subtotal = <?= json_encode((float) $livro['preco']) ?>;
+ let subtotal = <?= json_encode($precoFinalCentavos / 100) ?>;
 
 
 
@@ -449,7 +458,8 @@ unset($_SESSION['cotacao_frete']);
 
      if (!resposta.ok || !dados.sucesso) throw new Error(dados.mensagem || 'Não foi possível cotar o frete.');
 
-     subtotal = Number(dados.subtotal);
+     // Mantém o preço com desconto exibido nesta sessão.
+     // O total é recalculado e validado no servidor antes da criação do Pix.
 
      servicosFrete.replaceChildren();
 

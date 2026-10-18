@@ -1756,3 +1756,19 @@ footer {
     }
 
 }
+
+/* Descontos — selo sobre a capa e preco especial na vitrine. */
+.capa-livro { position: relative; }
+.selo-desconto {
+    position: absolute; z-index: 2; top: 12px; left: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 10px 13px; background: #f39a00; color: #171820;
+    font: 700 13px/1 "Space Mono", monospace;
+    box-shadow: 3px 3px 0 #171820;
+    pointer-events: none;
+}
+.preco-oferta-index {display:flex;flex-wrap:wrap;align-items:baseline;gap:9px 16px;margin-bottom:3px;}
+.preco-antigo-index {color:#6d6d6d;text-decoration:line-through;font:11px/1.5 "Space Mono",monospace;}
+.preco-oferta-index strong {font:800 23px/1.2 "Archivo",sans-serif;color:#68002f;letter-spacing:-.025em;}
+.acoes-livro:has(.preco-oferta-index) {gap:16px;}
+@media (max-width:700px){.selo-desconto{top:10px;padding:9px 12px;font-size:12px;}}

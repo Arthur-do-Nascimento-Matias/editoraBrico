@@ -31,6 +31,7 @@ function mascararEmail(string $email): string
 }
 
 include(__DIR__ . "/Backend/conexao.php");
+require_once __DIR__ . "/Backend/descontos.php";
 
 // Suporta tanto livros com id_autor quanto cadastros antigos cujo campo autor guarda o ID.
 $consultaColuna = $mysqli->query("SHOW COLUMNS FROM livro LIKE 'id_autor'");
@@ -63,7 +64,7 @@ $stmt = $mysqli->prepare("
            COALESCE(
                a.slug,
                (SELECT a2.slug FROM autores AS a2 WHERE a2.nome = TRIM(l.autor) ORDER BY a2.id ASC LIMIT 1)
-           ) AS autor_slug, l.preco, l.descricao, l.chamadaEditorial
+           ) AS autor_slug, l.preco, l.desconto_percentual, l.descricao, l.chamadaEditorial
     FROM livro AS l
     LEFT JOIN autores AS a ON a.id = $identificadorAutor
     ORDER BY l.id DESC
@@ -76,7 +77,7 @@ $stmtDestaques = $mysqli->prepare("
            COALESCE(
                a.slug,
                (SELECT a2.slug FROM autores AS a2 WHERE a2.nome = TRIM(l.autor) ORDER BY a2.id ASC LIMIT 1)
-           ) AS autor_slug, l.preco, l.descricao
+           ) AS autor_slug, l.preco, l.desconto_percentual, l.descricao
     FROM livro AS l
     LEFT JOIN autores AS a ON a.id = $identificadorAutor
     ORDER BY l.id DESC
@@ -375,6 +376,12 @@ $destaques = $stmtDestaques->get_result();
 
                 <div class="capa-livro">
 
+                    <?php if (bricoTemDesconto($livro['preco'], $livro['desconto_percentual'])): ?>
+                        <span class="selo-desconto" aria-label="<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?> por cento de desconto">
+                            −<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>%
+                        </span>
+                    <?php endif; ?>
+
                     <img
 
                         src="./Backend/capa.php?id=<?= $livro["id"] ?>"
@@ -438,6 +445,13 @@ $destaques = $stmtDestaques->get_result();
                     </p>
 
                     <div class="acoes-livro">
+
+                        <?php if (bricoTemDesconto($livro['preco'], $livro['desconto_percentual'])): ?>
+                            <div class="preco-oferta-index">
+                                <span class="preco-antigo-index">R$ <?= number_format((float) $livro['preco'], 2, ',', '.') ?></span>
+                                <strong>R$ <?= number_format(bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual']), 2, ',', '.') ?></strong>
+                            </div>
+                        <?php endif; ?>
 
                         <a
 

@@ -112,7 +112,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 <div>
                     <h1 id="titulo-admin">painel <em>administrativo.</em></h1>
                     <p>
-                        Organize autores e publicações, acompanhe as compras e gerencie
+                        Organize autores, publicações e descontos, acompanhe as compras e gerencie
                         as solicitações de cancelamento da Editora Brico.
                     </p>
                 </div>
@@ -122,7 +122,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
 
         <div class="menu-cabecalho">
             <h2>áreas de gerenciamento</h2>
-            <span>SELECIONE UMA OPÇÃO / 01—05</span>
+            <span>SELECIONE UMA OPÇÃO / 01—06</span>
         </div>
 
         <nav class="admin-menu" aria-label="Áreas de gerenciamento">
@@ -167,6 +167,14 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 <div class="admin-card-content">
                     <h3>cadastrar autores</h3>
                     <p>Registre escritores, biografias e fotografias diretamente no banco de dados.</p>
+                </div>
+                <span class="admin-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a href="descontos.php" class="admin-card">
+                <span class="admin-number">06</span>
+                <div class="admin-card-content">
+                    <h3>gerenciar descontos</h3>
+                    <p>Ative ou remova promoções percentuais em cada livro do catálogo.</p>
                 </div>
                 <span class="admin-arrow" aria-hidden="true">↗</span>
             </a>

@@ -112,7 +112,7 @@ if ($bio === '') $bio = 'Biografia em breve.';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#faf6ec">
     <meta name="description" content="Conheça <?= escaparPerfil($perfil['nome']) ?> e suas obras na Editora Bricô.">
-    <title><?= escaparPerfil($perfil['nome']) ?> | Autores — Editora Bricô</title>
+    <title><?= escaparPerfil($perfil['nome']) ?> | Autores — Bricô Editora</title>
     <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
     <link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
