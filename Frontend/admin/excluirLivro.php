@@ -245,41 +245,134 @@ unset($_SESSION['flash_excluir_livro']);
 
 
 $livros = [];
-
 $erroListagem = false;
+$colunasDisponiveis = [];
+$colunasBinarias = [];
+$camposAdicionais = [];
 
-
-
+/**
+ * Mostra o conteúdo de acordo com o banco atual, inclusive colunas opcionais.
+ * Os arquivos binários (capas/PDFs) NÃO entram no SELECT da listagem.
+ */
 try {
+    $resultadoEstrutura = $mysqli->query('SHOW COLUMNS FROM livro');
+    while ($coluna = $resultadoEstrutura->fetch_assoc()) {
+        $nomeColuna = (string) $coluna['Field'];
+        $tipoColuna = strtolower((string) $coluna['Type']);
+        $colunasDisponiveis[$nomeColuna] = $tipoColuna;
 
-    $stmtLivros = $mysqli->prepare(
+        if (str_contains($tipoColuna, 'blob') || str_contains($tipoColuna, 'binary')) {
+            $colunasBinarias[$nomeColuna] = true;
+        }
+    }
+    $resultadoEstrutura->free();
 
-        'SELECT id, titulo, autor, preco FROM livro ORDER BY id DESC'
-
-    );
-
-    $stmtLivros->execute();
-
-    $resultadoLivros = $stmtLivros->get_result();
-
-
-
-    while ($livro = $resultadoLivros->fetch_assoc()) {
-
-        $livros[] = $livro;
-
+    // Todos os campos textuais/numéricos são lidos, sem transferir grandes BLOBs.
+    $selecionar = [];
+    foreach ($colunasDisponiveis as $nomeColuna => $tipoColuna) {
+        if (!isset($colunasBinarias[$nomeColuna])) {
+            $selecionar[] = 'l.`' . str_replace('`', '``', $nomeColuna) . '`';
+        } else {
+            // Permite exibir presença e tamanho do arquivo, sem baixar o seu conteúdo.
+            $selecionar[] = 'OCTET_LENGTH(l.`' . str_replace('`', '``', $nomeColuna)
+                . '`) AS `bytes_' . str_replace('`', '``', $nomeColuna) . '`';
+        }
     }
 
+    // livro.autor pode ser um ID em texto, e algumas bases também têm id_autor.
+    $idAutorLivro = "CASE WHEN TRIM(l.autor) REGEXP '^[0-9]+$' "
+        . "THEN CAST(TRIM(l.autor) AS UNSIGNED) ELSE NULL END";
 
+    if (isset($colunasDisponiveis['id_autor'])) {
+        $idAutorLivro = 'COALESCE(NULLIF(l.id_autor, 0), ' . $idAutorLivro . ')';
+    }
 
+    $sql = 'SELECT ' . implode(', ', $selecionar)
+        . ', a.nome AS autor_nome_cadastrado, a.slug AS autor_slug_cadastrado'
+        . ' FROM livro AS l'
+        . ' LEFT JOIN autores AS a ON ('
+        . 'a.id = ' . $idAutorLivro
+        . ' OR (' . $idAutorLivro . ' IS NULL AND a.nome = TRIM(l.autor))'
+        . ') ORDER BY l.id DESC';
+
+    $stmtLivros = $mysqli->prepare($sql);
+    $stmtLivros->execute();
+    $resultadoLivros = $stmtLivros->get_result();
+
+    while ($livro = $resultadoLivros->fetch_assoc()) {
+        $livros[] = $livro;
+    }
     $stmtLivros->close();
 
+    // Se houver novos campos criados no banco, também serão exibidos automaticamente.
+    $camposConhecidos = [
+        'id', 'titulo', 'autor', 'id_autor', 'preco', 'estoque',
+        'data_lancamento', 'descricao', 'chamadaEditorial',
+        'peso_kg', 'altura_cm', 'largura_cm', 'comprimento_cm',
+        'profundidade_cm', 'capa', 'capa_tipo', 'pdf', 'pdf_tipo'
+    ];
+    foreach ($colunasDisponiveis as $campo => $_) {
+        if (!in_array($campo, $camposConhecidos, true)) {
+            $camposAdicionais[] = $campo;
+        }
+    }
 } catch (Throwable $erro) {
-
     $erroListagem = true;
+    error_log('Erro ao listar detalhes dos livros: ' . $erro->getMessage());
+}
 
-    error_log('Erro ao listar livros: ' . $erro->getMessage());
+function valorLivro($valor, string $campo = ''): string
+{
+    if ($valor === null || trim((string) $valor) === '') {
+        return 'Não informado';
+    }
 
+    if ($campo === 'preco') {
+        return 'R$ ' . number_format((float) $valor, 2, ',', '.');
+    }
+    if ($campo === 'estoque') {
+        return (string) (int) $valor . ' unidade(s)';
+    }
+    if ($campo === 'peso_kg') {
+        return number_format((float) $valor, 3, ',', '.') . ' kg';
+    }
+    if (in_array($campo, ['altura_cm', 'largura_cm', 'comprimento_cm', 'profundidade_cm'], true)) {
+        return number_format((float) $valor, 2, ',', '.') . ' cm';
+    }
+    if ($campo === 'data_lancamento') {
+        try {
+            return (new DateTimeImmutable((string) $valor))->format('d/m/Y');
+        } catch (Throwable $erro) {
+            return (string) $valor;
+        }
+    }
+
+    return (string) $valor;
+}
+
+function nomeAutorLivro(array $livro): string
+{
+    if (!empty($livro['autor_nome_cadastrado'])) {
+        return (string) $livro['autor_nome_cadastrado'];
+    }
+    $valor = trim((string) ($livro['autor'] ?? ''));
+    if ($valor === '') {
+        return 'Autoria não informada';
+    }
+    return ctype_digit($valor) ? 'Autor não encontrado' : $valor;
+}
+
+function nomeCampoLivro(string $campo): string
+{
+    $rotulos = [
+        'capa_tipo' => 'Formato da capa',
+        'pdf_tipo' => 'Formato do PDF',
+        'id_autor' => 'ID do autor',
+    ];
+    if (isset($rotulos[$campo])) {
+        return $rotulos[$campo];
+    }
+    return ucfirst(str_replace('_', ' ', $campo));
 }
 
 ?>
@@ -298,7 +391,7 @@ try {
 
     <title>Gerenciar livros — Editora Brico</title>
 
-    <link rel="stylesheet" href="excluirLivro.css">
+    <link rel="stylesheet" href="excluirLivro.css?v=4">
 
     <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
 
@@ -376,7 +469,7 @@ try {
 
                 <h1>Gerenciar livros</h1>
 
-                <p>Cadastre e exclua livros da Editora Brico.</p>
+                <p>Consulte todos os dados editoriais, comerciais e de envio de cada livro cadastrado.</p>
 
             </div>
 
@@ -425,41 +518,147 @@ try {
             <?php else: ?>
 
                 <?php foreach ($livros as $livro): ?>
-
-                    <article class="livro">
-
-                        <div class="informacoes">
-
-                            <span class="id">#<?= (int) $livro['id'] ?></span>
-
-                            <h2><?= e($livro['titulo']) ?></h2>
-
-                            <p class="autor"><?= e($livro['autor']) ?></p>
-
-                            <span class="preco">
-
-                                <?= $livro['preco'] === null
-
-                                    ? 'Preço não informado'
-
-                                    : 'R$ ' . number_format((float) $livro['preco'], 2, ',', '.') ?>
-
-                            </span>
-
+                    <?php
+                        $idLivroAtual = (int) $livro['id'];
+                        $slugAutor = trim((string) ($livro['autor_slug_cadastrado'] ?? ''));
+                        $capaExiste = isset($colunasBinarias['capa'])
+                            && (int) ($livro['bytes_capa'] ?? 0) > 0;
+                    ?>
+                    <article class="livro livro-completo" aria-labelledby="livro-titulo-<?= $idLivroAtual ?>">
+                        <div class="livro-capa-area">
+                            <?php if ($capaExiste): ?>
+                                <img
+                                    class="livro-capa"
+                                    src="../../Backend/capa.php?id=<?= $idLivroAtual ?>"
+                                    alt="Capa de <?= e($livro['titulo']) ?>"
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                            <?php else: ?>
+                                <div class="livro-sem-capa">sem capa disponível</div>
+                            <?php endif; ?>
+                            <span class="id">livro #<?= $idLivroAtual ?></span>
                         </div>
 
-                        <form action="excluirLivro.php" method="POST" onsubmit="return confirmarExclusao();">
+                        <div class="informacoes livro-informacoes">
+                            <div class="livro-cabecalho">
+                                <span class="subtitulo">CATÁLOGO / PUBLICAÇÃO</span>
+                                <h2 id="livro-titulo-<?= $idLivroAtual ?>"><?= e($livro['titulo']) ?></h2>
+                                <p class="autor">
+                                    <span>autoria</span>
+                                    <?php if ($slugAutor !== ''): ?>
+                                        <a href="../autores/autor.php?slug=<?= rawurlencode($slugAutor) ?>">
+                                            <?= e(nomeAutorLivro($livro)) ?> ↗
+                                        </a>
+                                    <?php else: ?>
+                                        <strong><?= e(nomeAutorLivro($livro)) ?></strong>
+                                    <?php endif; ?>
+                                </p>
+                            </div>
 
-                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                            <div class="livro-dados-grade" aria-label="Informações comerciais e editoriais">
+                                <?php
+                                $dadosPrincipais = [
+                                    'preco' => 'preço',
+                                    'estoque' => 'estoque',
+                                    'data_lancamento' => 'lançamento',
+                                ];
+                                foreach ($dadosPrincipais as $campo => $rotulo):
+                                    if (!array_key_exists($campo, $colunasDisponiveis)) continue;
+                                ?>
+                                    <div class="livro-dado">
+                                        <span><?= e($rotulo) ?></span>
+                                        <strong><?= e(valorLivro($livro[$campo] ?? null, $campo)) ?></strong>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
 
-                            <input type="hidden" name="id" value="<?= (int) $livro['id'] ?>">
+                            <?php if (array_key_exists('chamadaEditorial', $colunasDisponiveis)): ?>
+                                <section class="livro-bloco-texto">
+                                    <h3>chamada editorial</h3>
+                                    <p><?= nl2br(e(valorLivro($livro['chamadaEditorial'] ?? null))) ?></p>
+                                </section>
+                            <?php endif; ?>
 
-                            <button type="submit" class="botaoExcluir">Excluir</button>
+                            <?php if (array_key_exists('descricao', $colunasDisponiveis)): ?>
+                                <details class="livro-descricao-expansivel">
+                                    <summary>
+                                        <span class="livro-descricao-titulo">descrição / sinopse</span>
+                                        <span class="livro-descricao-alternar">
+                                            <span class="livro-descricao-abrir">expandir +</span>
+                                            <span class="livro-descricao-fechar">recolher −</span>
+                                        </span>
+                                    </summary>
+                                    <div class="livro-descricao-conteudo livro-bloco-texto">
+                                        <p><?= nl2br(e(valorLivro($livro['descricao'] ?? null))) ?></p>
+                                    </div>
+                                </details>
+                            <?php endif; ?>
 
-                        </form>
+                            <div class="livro-dados-grade livro-dados-tecnicos" aria-label="Dimensões, arquivos e dados técnicos">
+                                <?php
+                                $dadosTecnicos = [
+                                    'peso_kg' => 'peso',
+                                    'altura_cm' => 'altura',
+                                    'largura_cm' => 'largura',
+                                    'comprimento_cm' => 'comprimento',
+                                    'profundidade_cm' => 'profundidade',
+                                    'capa_tipo' => 'tipo da capa',
+                                    'pdf_tipo' => 'tipo do PDF',
+                                    'id_autor' => 'ID do autor',
+                                ];
+                                foreach ($dadosTecnicos as $campo => $rotulo):
+                                    if (!array_key_exists($campo, $colunasDisponiveis)) continue;
+                                ?>
+                                    <div class="livro-dado">
+                                        <span><?= e($rotulo) ?></span>
+                                        <strong><?= e(valorLivro($livro[$campo] ?? null, $campo)) ?></strong>
+                                    </div>
+                                <?php endforeach; ?>
+                                <?php if (isset($colunasBinarias['capa'])): ?>
+                                    <div class="livro-dado">
+                                        <span>arquivo da capa</span>
+                                        <strong><?= $capaExiste ? 'Cadastrado (' . number_format((int) $livro['bytes_capa'] / 1024, 1, ',', '.') . ' KB)' : 'Não cadastrado' ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (isset($colunasBinarias['pdf'])): ?>
+                                    <div class="livro-dado">
+                                        <span>arquivo PDF</span>
+                                        <strong><?= (int) ($livro['bytes_pdf'] ?? 0) > 0 ? 'Cadastrado' : 'Não cadastrado' ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
 
+                            <?php if ($camposAdicionais): ?>
+                                <section class="livro-outros-dados" aria-label="Outros campos da tabela livro">
+                                    <h3>outras informações</h3>
+                                    <div class="livro-dados-grade">
+                                        <?php foreach ($camposAdicionais as $campo): ?>
+                                            <div class="livro-dado">
+                                                <span><?= e(nomeCampoLivro($campo)) ?></span>
+                                                <strong>
+                                                    <?php if (isset($colunasBinarias[$campo])): ?>
+                                                        <?= (int) ($livro['bytes_' . $campo] ?? 0) > 0 ? 'Arquivo cadastrado' : 'Não cadastrado' ?>
+                                                    <?php else: ?>
+                                                        <?= nl2br(e(valorLivro($livro[$campo] ?? null, $campo))) ?>
+                                                    <?php endif; ?>
+                                                </strong>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </section>
+                            <?php endif; ?>
+
+                            <div class="livro-acoes">
+                                <a class="linkInicio" href="../comprar/comprar.php?id=<?= $idLivroAtual ?>">ver página do livro ↗</a>
+                                <form action="excluirLivro.php" method="POST" onsubmit="return confirmarExclusao();">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="id" value="<?= $idLivroAtual ?>">
+                                    <button type="submit" class="botaoExcluir">excluir livro</button>
+                                </form>
+                            </div>
+                        </div>
                     </article>
-
                 <?php endforeach; ?>
 
             <?php endif; ?>

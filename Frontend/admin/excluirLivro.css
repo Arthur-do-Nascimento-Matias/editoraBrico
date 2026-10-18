@@ -375,3 +375,203 @@ body.pagina-admin {
         padding: 10px;
     }
 }
+
+
+/* ==========================================================
+   GERENCIAR LIVROS — fichas completas, seguindo o index
+   ========================================================== */
+.pagina-admin .lista {
+    border-top: 1px solid var(--tinta);
+}
+
+.pagina-admin .livro-completo {
+    display: grid;
+    grid-template-columns: clamp(145px, 17vw, 200px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(24px, 4vw, 54px);
+    padding: 44px 0;
+}
+
+.livro-capa-area { min-width: 0; }
+.livro-capa {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 0.71;
+    object-fit: cover;
+    border: 1px solid var(--linha);
+}
+.livro-sem-capa {
+    width: 100%;
+    min-height: 190px;
+    aspect-ratio: 0.71;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    text-align: center;
+    background: #ebe4d8;
+    border: 1px solid var(--linha);
+    color: var(--cinza);
+    font: 12px/1.6 var(--mono);
+}
+.livro-capa-area > .id { margin-top: 14px; text-align: left; }
+
+.livro-informacoes { min-width: 0; width: 100%; }
+.livro-cabecalho .subtitulo { margin-bottom: 8px; font-size: 10px; }
+.livro-cabecalho h2 {
+    margin: 0 0 14px;
+    font-size: clamp(30px, 3.5vw, 45px);
+    letter-spacing: -.055em;
+    line-height: 1.05;
+}
+.livro-cabecalho .autor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: baseline;
+    margin: 0 0 26px;
+    font-size: 12px;
+}
+.livro-cabecalho .autor > span { color: #767270; }
+.livro-cabecalho .autor a,
+.livro-cabecalho .autor strong { font-weight: 700; color: var(--tinta); }
+.livro-cabecalho .autor a:hover { color: var(--vinho); text-decoration: underline; text-underline-offset: 3px; }
+
+.livro-dados-grade {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--linha);
+    border-left: 1px solid var(--linha);
+    margin-bottom: 28px;
+}
+.livro-dado {
+    min-width: 0;
+    padding: 13px 16px 15px;
+    border-right: 1px solid var(--linha);
+    border-bottom: 1px solid var(--linha);
+}
+.livro-dado > span {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--cinza);
+    font: 10px/1.5 var(--mono);
+    text-transform: lowercase;
+}
+.livro-dado > strong {
+    display: block;
+    color: var(--tinta);
+    font: 700 14px/1.45 var(--fonte);
+    overflow-wrap: anywhere;
+}
+
+.livro-bloco-texto { margin: 0 0 26px; }
+.livro-bloco-texto h3,
+.livro-outros-dados h3 {
+    margin: 0 0 11px;
+    color: var(--vinho);
+    font: 700 11px/1.5 var(--mono);
+    text-transform: lowercase;
+    letter-spacing: .04em;
+}
+.livro-bloco-texto p {
+    max-width: 72ch;
+    color: var(--tinta);
+    font: 14px/1.75 var(--fonte);
+    overflow-wrap: anywhere;
+}
+/* Descrição expansível — apenas a sinopse, sem alterar a chamada editorial. */
+.livro-descricao-expansivel {
+    margin: 0 0 26px;
+    border-top: 1px solid var(--linha);
+    border-bottom: 1px solid var(--linha);
+}
+
+.livro-descricao-expansivel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 17px 0;
+    cursor: pointer;
+    list-style: none;
+    transition: color .2s ease;
+}
+
+.livro-descricao-expansivel > summary::-webkit-details-marker {
+    display: none;
+}
+
+.livro-descricao-titulo {
+    color: var(--vinho);
+    font: 700 11px/1.5 var(--mono);
+    letter-spacing: .04em;
+    text-transform: lowercase;
+}
+
+.livro-descricao-alternar {
+    flex-shrink: 0;
+    color: var(--tinta);
+    font: 700 11px/1.5 var(--mono);
+    white-space: nowrap;
+}
+
+.livro-descricao-expansivel > summary:hover .livro-descricao-alternar,
+.livro-descricao-expansivel > summary:focus-visible .livro-descricao-alternar {
+    color: var(--vinho);
+}
+
+.livro-descricao-expansivel .livro-descricao-fechar,
+.livro-descricao-expansivel[open] .livro-descricao-abrir {
+    display: none;
+}
+
+.livro-descricao-expansivel[open] .livro-descricao-fechar {
+    display: inline;
+}
+
+.livro-descricao-conteudo {
+    margin: 0;
+    padding: 0 0 21px;
+}
+
+.livro-descricao-conteudo p {
+    max-width: 72ch;
+    font: 14px/1.75 var(--fonte);
+    color: var(--tinta);
+    overflow-wrap: anywhere;
+}
+
+.livro-dados-tecnicos { margin-top: 32px; }
+.livro-outros-dados .livro-dados-grade { margin-top: 10px; }
+
+.livro-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-top: 1px solid var(--tinta);
+    padding-top: 22px;
+}
+.livro-acoes form { margin: 0; }
+.livro-acoes .botaoExcluir { min-width: 135px; }
+
+@media (max-width: 900px) {
+    .livro-dados-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+    .pagina-admin .livro-completo {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+        padding: 30px 0 36px;
+    }
+    .livro-capa-area { width: min(48vw, 180px); }
+    .livro-cabecalho h2 { font-size: clamp(28px, 8vw, 38px); }
+    .livro-dado { padding: 12px; }
+    .livro-acoes { flex-direction: column; align-items: stretch; }
+    .livro-acoes form, .livro-acoes .botaoExcluir { width: 100%; }
+}
+@media (max-width: 390px) {
+    .livro-dados-grade { grid-template-columns: minmax(0, 1fr); }
+    .livro-capa-area { width: min(58vw, 180px); }
+}
