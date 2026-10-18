@@ -1,0 +1,261 @@
+/* header-index-admin.css — Editora Bricô, padronizado com index.css. */
+
+body.pagina-admin > .header {
+    width: 100%;
+    height: 70px;
+    background: #faf6ec;
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    border-bottom: 1px solid #171820;
+    position: relative;
+    z-index: 100;
+}
+
+body.pagina-admin > .header .logo-header {
+    width: auto;
+    padding-right: 28px;
+}
+
+body.pagina-admin > .header .logo-header a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.pagina-admin > .header .logo-header img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+body.pagina-admin > .header .menu-principal {
+    display: flex;
+    gap: 28px;
+    font-family: "Space Mono", monospace;
+    font-size: 13px;
+    text-transform: lowercase;
+}
+
+body.pagina-admin > .header .menu-principal a {
+    transition: opacity 200ms ease;
+}
+
+body.pagina-admin > .header .menu-principal a:hover {
+    opacity: .5;
+}
+
+body.pagina-admin > .header .header-direita {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: "Space Mono", monospace;
+    font-size: 13px;
+}
+
+body.pagina-admin > .header .login-header {
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    body.pagina-admin > .header {
+        height: auto;
+        min-height: 70px;
+        padding: 12px 18px 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: "logo direita" "menu menu";
+        column-gap: 12px;
+        row-gap: 12px;
+    }
+
+    body.pagina-admin > .header .logo-header {
+        grid-area: logo;
+        min-width: 0;
+    }
+
+    body.pagina-admin > .header .logo-header a {
+        width: fit-content;
+    }
+
+    body.pagina-admin > .header .header-direita {
+        grid-area: direita;
+        margin-left: 0;
+        min-width: 0;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        font-size: 10px;
+    }
+
+    body.pagina-admin > .header .login-header {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    body.pagina-admin > .header .menu-principal {
+        grid-area: menu;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: calc(100% + 36px);
+        margin: 0 -18px;
+        gap: 0;
+        border-top: 1px solid #171820;
+    }
+
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) a:not(:last-child) {
+        border-right: 1px solid #171820;
+    }
+
+    body.pagina-admin > .header .menu-principal a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 46px;
+        padding: 12px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        white-space: normal;
+        transition: background 200ms ease, color 200ms ease;
+    }
+
+    body.pagina-admin > .header .menu-principal a:hover {
+        opacity: 1;
+        background: #171820;
+        color: #faf6ec;
+    }
+}
+
+@media (max-width: 650px) {
+    body.pagina-admin > .header {
+        min-height: 0;
+        padding: 12px 15px 0;
+        column-gap: 8px;
+    }
+
+    body.pagina-admin > .header .logo-header img {
+        width: 28px;
+        height: 28px;
+    }
+
+    body.pagina-admin > .header .logo-header-text strong {
+        font-size: 21px;
+        letter-spacing: -1.5px;
+    }
+
+    body.pagina-admin > .header .logo-header-text span {
+        font-size: 10px;
+        margin-top: 4px;
+    }
+
+    body.pagina-admin > .header .header-direita {
+        gap: 5px 10px;
+    }
+
+    body.pagina-admin > .header .menu-principal {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: calc(100% + 30px);
+        margin: 0 -15px;
+    }
+
+    body.pagina-admin > .header .menu-principal a {
+        min-height: 45px;
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    body.pagina-admin > .header .menu-principal a:nth-child(odd) {
+        border-right: 1px solid #171820;
+    }
+
+    body.pagina-admin > .header .menu-principal a:nth-child(n + 3) {
+        border-top: 1px solid #171820;
+    }
+
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) a {
+        grid-column: span 2;
+        border-right: 0;
+        border-top: 0;
+    }
+
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) a:nth-child(n + 4) {
+        grid-column: span 3;
+        border-top: 1px solid #171820;
+    }
+
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) a:nth-child(1),
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) a:nth-child(2),
+    body.pagina-admin > .header .menu-principal:has(> a:nth-child(5)) a:nth-child(4) {
+        border-right: 1px solid #171820;
+    }
+}
+
+@media (max-width: 420px) {
+    body.pagina-admin > .header .login-header {
+        font-size: 9px;
+    }
+}
+
+@media (max-width: 380px) {
+    body.pagina-admin > .header {
+        padding-top: 10px;
+    }
+
+    body.pagina-admin > .header .logo-header a {
+        gap: 5px;
+    }
+
+    body.pagina-admin > .header .logo-header img {
+        width: 25px;
+        height: 25px;
+    }
+
+    body.pagina-admin > .header .logo-header-text strong {
+        font-size: 19px;
+    }
+
+    body.pagina-admin > .header .logo-header-text span {
+        font-size: 9px;
+    }
+
+    body.pagina-admin > .header .header-direita {
+        gap: 4px 8px;
+        font-size: 9px;
+    }
+
+    body.pagina-admin > .header .menu-principal a {
+        min-height: 44px;
+        padding: 10px 6px;
+    }
+}
+
+body.pagina-admin > .header {
+    flex: 0 0 auto;
+}
+
+body.pagina-admin > .header .logo-header img {
+    display: block;
+    max-width: none;
+}
+
+body.pagina-admin > .header .menu-principal a {
+    color: inherit;
+    text-decoration: none;
+}
+
+body.pagina-admin > .header a:focus-visible {
+    outline: 3px solid #f39a00;
+    outline-offset: 3px;
+}

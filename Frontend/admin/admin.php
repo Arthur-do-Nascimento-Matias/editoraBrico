@@ -69,6 +69,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="header-index-admin.css?v=3">
 </head>
 <body class="pagina-admin" id="topo-pagina">
 
@@ -76,30 +77,25 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
          CABEÇALHO — MESMO PADRÃO DAS OUTRAS PÁGINAS
     ======================================================= -->
     <header class="header">
-        <div class="logo-header">
-            <a href="../../index.php" aria-label="Editora Brico — início">
-                <img src="../../isotipoPreto.png" alt="" draggable="false">
-                <div class="logo-header-text">
-                    <strong>bricô.</strong>
-                    <span>editora</span>
-                </div>
-            </a>
-        </div>
+    <div class="logo-header">
+        <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
+            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+        </a>
+    </div>
 
-        <nav class="menu-principal" aria-label="Navegação principal">
-            <a href="../../index.php#livros">livros</a>
-            <a href="../sobrenos/sobreNos.php">sobre</a>
-            <a href="../../index.php#contato">contato</a>
-            <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
-        </nav>
+    <nav class="menu-principal" aria-label="Navegação principal">
+        <a href="../../index.php#livros">livros</a>
+        <a href="../sobrenos/sobreNos.php">sobre</a>
+        <a href="../../index.php#contato">contato</a>
+        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+        <a href="../autores/autores.php">autores</a>
+    </nav>
 
-        <div class="header-direita">
-            <span class="login-header">
-                olá, <?= escapar(mascararEmail((string) ($_SESSION['email'] ?? ''))) ?>
-            </span>
-            <span class="login-header painel-ativo" aria-current="page">painel</span>
-        </div>
-    </header>
+    <div class="header-direita">
+        <span class="login-header">olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION['email'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+        <a href="admin.php" class="login-header" aria-current="page">painel</a>
+    </div>
+</header>
 
     <!-- ======================================================
          ÁREA ADMINISTRATIVA
@@ -116,7 +112,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 <div>
                     <h1 id="titulo-admin">painel <em>administrativo.</em></h1>
                     <p>
-                        Organize o catálogo, acompanhe as compras e gerencie
+                        Organize autores e publicações, acompanhe as compras e gerencie
                         as solicitações de cancelamento da Editora Brico.
                     </p>
                 </div>
@@ -126,7 +122,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
 
         <div class="menu-cabecalho">
             <h2>áreas de gerenciamento</h2>
-            <span>SELECIONE UMA OPÇÃO / 01—04</span>
+            <span>SELECIONE UMA OPÇÃO / 01—05</span>
         </div>
 
         <nav class="admin-menu" aria-label="Áreas de gerenciamento">
@@ -165,6 +161,15 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 </div>
                 <span class="admin-arrow" aria-hidden="true">↗</span>
             </a>
+
+            <a href="cadastrarAutor.php" class="admin-card">
+                <span class="admin-number">05</span>
+                <div class="admin-card-content">
+                    <h3>cadastrar autores</h3>
+                    <p>Registre escritores, biografias e fotografias diretamente no banco de dados.</p>
+                </div>
+                <span class="admin-arrow" aria-hidden="true">↗</span>
+            </a>
         </nav>
 
         <div class="admin-rodape-conteudo">
@@ -184,11 +189,13 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 <a href="../sobrenos/sobreNos.php">sobre</a>
                 <a href="../../index.php#contato">contato</a>
                 <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+                <a href="../autores/autores.php">autores</a>
             </div>
             <div class="rodape-coluna">
                 <span class="rodape-titulo">administração</span>
                 <a href="admin.php">painel</a>
                 <a href="cadastrarLivro.php">cadastrar livro</a>
+                <a href="cadastrarAutor.php">cadastrar autores</a>
                 <a href="excluirLivro.php">gerenciar livros</a>
                 <a href="compras.php">compras</a>
                 <a href="cancelamentos.php">cancelamentos</a>

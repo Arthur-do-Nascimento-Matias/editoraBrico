@@ -1,3 +1,5 @@
+/* compras.css — Editora Bricô, padronizado com index.css. */
+
 @import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap");
 
 :root {
@@ -59,91 +61,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
     display: none !important;
 }
 
-.header {
-    width: 100%;
-    height: 70px;
-    background: #faf6ec;
-    display: flex;
-    align-items: center;
-    padding: 0 28px;
-    border-bottom: 1px solid #171820;
-    position: relative;
-    z-index: 100;
-}
-
-/* LOGO */
-
-.logo-header {
-    width: 180px;
-}
-
-.logo-header a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.logo-header img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-}
-
-.logo-header-text {
-    display: flex;
-    flex-direction: column;
-    line-height: .75;
-}
-
-.logo-header-text strong {
-    font-size: 24px;
-    font-weight: 900;
-    letter-spacing: -2px;
-}
-
-.logo-header-text span {
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    margin-top: 5px;
-}
-
-/* MENU */
-
-.menu-principal {
-    display: flex;
-    gap: 28px;
-    font-family: "Space Mono", monospace;
-    font-size: 11px;
-    text-transform: lowercase;
-}
-
-.menu-principal a {
-    transition: opacity 200ms ease;
-}
-
-.menu-principal a:hover {
-    opacity: .5;
-}
-
-/* DIREITA */
-
-.header-direita {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    font-family: "Space Mono", monospace;
-    font-size: 11px;
-}
-
-.login-header {
-    white-space: nowrap;
-}
-
-.login-header {
-    overflow-wrap: anywhere;
-}
-
 .voltar-header, .botao-voltar {
     display: inline-flex;
     justify-content: center;
@@ -164,38 +81,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
     color: var(--papel);
 }
 
-@media (max-width: 930px) {
-    .header {
-        flex-wrap: wrap;
-        gap: 16px;
-    }
-
-    .logo-header {
-        flex-basis: auto;
-    }
-
-    .menu-principal {
-        order: 3;
-        width: 100%;
-        border-top: 1px solid var(--linha);
-        padding-top: 14px;
-    }
-}
-
-@media (max-width: 600px) {
-    .header {
-        padding: 16px 18px;
-    }
-
-    .menu-principal {
-        gap: 12px 18px;
-    }
-
-    .header-direita {
-        flex: 1;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         transition: none !important;
@@ -203,8 +88,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
         scroll-behavior: auto !important;
     }
 }
-
-/* Painel de pedidos — estados, filtros e formulários preservados. */
 
 .pagina {
     width: min(1200px, 100%);
@@ -710,7 +593,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
         border-left: 0;
     }
 
-    .resumo > div:nth-child(n+3) {
+    .resumo > div:nth-child(n/**/+3) {
         border-top: 1px solid var(--linha);
     }
 
@@ -726,10 +609,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
         align-items: flex-start;
         flex-direction: column;
     }
-
 }
-
-/* Links do topo podem ocupar mais de uma linha em telas pequenas. */
 
 .voltar {
     line-height: 2.8;
@@ -751,8 +631,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
     background: #f9e9e8;
     color: var(--erro);
 }
-
-/* Estrutura compartilhada pelas três páginas administrativas. */
 
 body.pagina-admin {
     padding: 0;
@@ -826,181 +704,5 @@ body.pagina-admin {
     .pagina-admin .acoes-lista .linkInicio {
         text-align: center;
         padding: 10px;
-    }
-}
-
-/* =========================================
-   HEADER RESPONSIVO — EDITORA BRICÔ
-   ========================================= */
-
-@media (max-width: 900px) {
-    .header {
-        height: auto;
-        min-height: 70px;
-        padding: 12px 18px 0;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-areas: "logo direita" "menu menu";
-        align-items: center;
-        column-gap: 12px;
-        row-gap: 12px;
-    }
-
-    /* LOGO */
-
-    .logo-header {
-        grid-area: logo;
-        width: auto;
-        min-width: 0;
-    }
-
-    .logo-header a {
-        width: fit-content;
-    }
-
-    /* ÁREA DO USUÁRIO */
-
-    .header-direita {
-        grid-area: direita;
-        margin-left: 0;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        gap: 8px 14px;
-        font-size: 10px;
-    }
-
-    .login-header {
-        white-space: normal;
-        overflow-wrap: anywhere;
-        text-align: right;
-    }
-
-    /* NAVEGAÇÃO */
-
-    .menu-principal {
-        grid-area: menu;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        width: calc(100% + 36px);
-        margin: 0 -18px;
-        gap: 0;
-        border-top: 1px solid #171820;
-    }
-
-    .menu-principal a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 0;
-        min-height: 46px;
-        padding: 12px 8px;
-        font-size: 11px;
-        font-weight: 700;
-        text-align: center;
-        white-space: normal;
-        transition: background 200ms ease, color 200ms ease;
-    }
-
-    .menu-principal a:hover {
-        opacity: 1;
-        background: #171820;
-        color: #faf6ec;
-    }
-}
-
-/* =========================================
-   CELULAR
-   ========================================= */
-
-@media (max-width: 650px) {
-    .header {
-        min-height: 0;
-        padding: 12px 15px 0;
-        column-gap: 8px;
-        row-gap: 12px;
-    }
-
-    .logo-header img {
-        width: 28px;
-        height: 28px;
-    }
-
-    .logo-header-text strong {
-        font-size: 21px;
-        letter-spacing: -1.5px;
-    }
-
-    .logo-header-text span {
-        font-size: 10px;
-        margin-top: 4px;
-    }
-
-    .header-direita {
-        gap: 5px 10px;
-        font-size: 10px;
-    }
-
-    /* Todas as opções em duas colunas */
-
-    .menu-principal {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: calc(100% + 30px);
-        margin: 0 -15px;
-    }
-
-    .menu-principal a {
-        min-height: 45px;
-        padding: 12px 8px;
-        font-size: 10px;
-        line-height: 1.4;
-    }
-
-    .menu-principal a:nth-child(odd) {
-        border-right: 1px solid #171820;
-    }
-
-    .menu-principal a:nth-child(n + 3) {
-        border-top: 1px solid #171820;
-    }
-}
-
-/* =========================================
-   CELULARES PEQUENOS
-   ========================================= */
-
-@media (max-width: 380px) {
-    .header {
-        padding-top: 10px;
-    }
-
-    .logo-header a {
-        gap: 5px;
-    }
-
-    .logo-header img {
-        width: 25px;
-        height: 25px;
-    }
-
-    .logo-header-text strong {
-        font-size: 19px;
-    }
-
-    .logo-header-text span {
-        font-size: 9px;
-    }
-
-    .header-direita {
-        gap: 4px 8px;
-        font-size: 9px;
-    }
-
-    .menu-principal a {
-        min-height: 44px;
-        font-size: 10px;
-        padding: 10px 6px;
     }
 }

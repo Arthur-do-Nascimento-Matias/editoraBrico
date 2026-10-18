@@ -182,11 +182,11 @@ if (!$livro) {
 
     <div class="logo-header">
 
-        <a href="../../index.php">
+        <a href="index.php">
 
             <img
 
-                src="../../isotipoPreto.png"
+                src="isotipoPreto.png"
 
                 alt="Editora Brico"
 
@@ -194,31 +194,15 @@ if (!$livro) {
 
             >
 
-            <div class="logo-header-text">
-
-                <strong>bricô.</strong>
-
-                <span>
-
-                    editora
-
-                </span>
-
-            </div>
-
         </a>
 
     </div>
 
     <nav class="menu-principal">
 
-        <a href="../../index.php">
+        <a href="#livros">livros</a>
 
-            livros
-
-        </a>
-
-        <a href="../sobrenos/sobreNos.php">
+        <a href="./Frontend/sobrenos/sobreNos.php">
 
             sobre
 
@@ -230,39 +214,62 @@ if (!$livro) {
 
         </a>
 
-        <a href="../pedidos/meusPedidos.php">
+        <a href="Frontend/pedidos/meusPedidos.php">
 
             Meus pedidos
 
         </a>
 
-    </nav>
+        <a href="./Frontend/autores/autores.php">
 
-   <div class="header-direita">
-
-    <?php if (!isset($_SESSION["id"])): ?>
-
-        <a
-
-            href="../login/login.php"
-
-            class="login-header"
-
-        >
-
-            entrar
+            autores
 
         </a>
 
-    <?php else: ?>
+    </nav>
 
-        <span class="login-header">
+    <div class="header-direita">
 
-            olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+        <?php if (!isset($_SESSION["id"])): ?>
 
-        </span>
+            <a
+
+                href="Frontend/login/login.php"
+
+                class="login-header"
+
+            >
+
+                entrar
+
+            </a>
+
+        <?php else: ?>
+
+            <span class="login-header">
+
+                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+
+            </span>
+
+            <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+
+                <a
+
+                    href="Frontend/admin/admin.php"
+
+                    class="login-header"
+
+                >
+
+                    painel
+
+                </a>
+
+            <?php endif; ?>
 
         <?php endif; ?>
+
     </div>
 
 </header>
