@@ -1170,7 +1170,8 @@ if ($temToken && !$mostrarFormularioNovaSenha && $erro === '') {
         <a href="../../index.php#livros">livros</a>
         <a href="../sobrenos/sobreNos.php">sobre</a>
         <a href="../../index.php#contato">contato</a>
-        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+        <a href="../autores/autores.php">autores</a>
     </nav>
 
     <div class="header-direita">

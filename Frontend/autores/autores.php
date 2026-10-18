@@ -3,78 +3,9 @@
 declare(strict_types=1);
 
 /*
- * Serve as duas fotografias por PHP. Assim, o navegador não depende
- * da URL estática de arquivos .jpeg e os caminhos são resolvidos no servidor.
- * Exemplo de diagnóstico: autores.php?retrato=nicolas
+ * Galeria da Editora Bricô — autores cadastrados no banco, fotografias BLOB.
+ * NÃO depende de nicolas.jpeg, luciano.jpeg ou listas fixas no PHP.
  */
-if (isset($_GET['retrato'])) {
-    $chave = $_GET['retrato'];
-    $nomesPermitidos = [
-        'nicolas' => 'nicolas',
-        'luciano' => 'luciano',
-    ];
-
-    if (!is_string($chave) || !isset($nomesPermitidos[$chave])) {
-        http_response_code(404);
-        header('Content-Type: text/plain; charset=UTF-8');
-        exit('Retrato não encontrado.');
-    }
-
-    // Aceita imagens na pasta da página e nas subpastas comuns do projeto.
-    // A pasta acima cobre instalações em uma subpasta criada pelo ZIP.
-    $pastas = [
-        __DIR__,
-        __DIR__ . '/assets',
-        __DIR__ . '/assets/autores',
-        dirname(__DIR__),
-    ];
-
-    $foto = null;
-    $mime = null;
-    foreach ($pastas as $pasta) {
-        if (!is_dir($pasta)) {
-            continue;
-        }
-
-        foreach (scandir($pasta) ?: [] as $entrada) {
-            // Apenas o nome do autor solicitado, sem caminhos vindos do usuário.
-            if (!preg_match('/^' . preg_quote($nomesPermitidos[$chave], '/') . '\.(?:jpe?g|png|webp)$/iD', $entrada)) {
-                continue;
-            }
-
-            $candidato = $pasta . DIRECTORY_SEPARATOR . $entrada;
-            if (!is_file($candidato) || !is_readable($candidato)) {
-                continue;
-            }
-
-            // Detecta o formato REAL, mesmo se a extensão estiver incorreta.
-            $detalhes = @getimagesize($candidato);
-            $tipo = $detalhes['mime'] ?? null;
-            if (!in_array($tipo, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-                continue;
-            }
-
-            $foto = $candidato;
-            $mime = $tipo;
-            break 2;
-        }
-    }
-
-    if ($foto === null) {
-        http_response_code(404);
-        header('Content-Type: text/plain; charset=UTF-8');
-        header('Cache-Control: no-store');
-        exit('Arquivo de imagem não encontrado ou inválido. Verifique nicolas.jpeg e luciano.jpeg na pasta Frontend/autores/.');
-    }
-
-    header('Content-Type: ' . $mime);
-    header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: public, max-age=3600');
-    header('Content-Length: ' . (string) filesize($foto));
-    readfile($foto);
-    exit;
-}
-
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
@@ -92,250 +23,212 @@ function mascararEmail(string $email): string
     if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
         return '***';
     }
-
     [$nome, $dominio] = $partes;
     $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
-    if (!$caracteres) {
-        return '***';
-    }
-
+    if (!$caracteres) return '***';
     $visiveis = min(4, (int) floor(count($caracteres) / 2));
     return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
 }
 
-/** Gera nomes de arquivo previsíveis: assets/autores/nome-do-autor.jpg. */
-function slugAutor(string $nome): string
+function chaveNomeAutor(string $nome): string
 {
-    // Independente de iconv ou das configurações de idioma do servidor.
-    // Por exemplo: "Nícolas Gomes Zanatta" -> "nicolas-gomes-zanatta".
-    $semAcentos = strtr($nome, [
-        'á'=>'a', 'à'=>'a', 'â'=>'a', 'ã'=>'a', 'ä'=>'a', 'Á'=>'A', 'À'=>'A', 'Â'=>'A', 'Ã'=>'A', 'Ä'=>'A',
-        'é'=>'e', 'è'=>'e', 'ê'=>'e', 'ë'=>'e', 'É'=>'E', 'È'=>'E', 'Ê'=>'E', 'Ë'=>'E',
-        'í'=>'i', 'ì'=>'i', 'î'=>'i', 'ï'=>'i', 'Í'=>'I', 'Ì'=>'I', 'Î'=>'I', 'Ï'=>'I',
-        'ó'=>'o', 'ò'=>'o', 'ô'=>'o', 'õ'=>'o', 'ö'=>'o', 'Ó'=>'O', 'Ò'=>'O', 'Ô'=>'O', 'Õ'=>'O', 'Ö'=>'O',
-        'ú'=>'u', 'ù'=>'u', 'û'=>'u', 'ü'=>'u', 'Ú'=>'U', 'Ù'=>'U', 'Û'=>'U', 'Ü'=>'U',
-        'ç'=>'c', 'Ç'=>'C', 'ñ'=>'n', 'Ñ'=>'N',
-    ]);
-    $semAcentos = preg_replace('/\p{Mn}+/u', '', $semAcentos) ?? $semAcentos;
-    $slug = strtolower((string) preg_replace('/[^a-z0-9]+/i', '-', $semAcentos));
-    return trim($slug, '-') ?: 'autor';
-}
-/**
- * Procura arquivos de imagem na mesma pasta de autores.php, ou em assets/.
- * Os nomes são fixos; nenhum caminho é recebido da URL ou do banco.
- */
-function imagemLocalAutores(string $nomeArquivo, string $subpasta = ''): ?string
-{
-    $candidatos = [
-        $nomeArquivo,
-        'assets/' . $nomeArquivo,
-    ];
-    if ($subpasta !== '') {
-        $candidatos[] = 'assets/' . trim($subpasta, '/') . '/' . $nomeArquivo;
-    }
-
-    foreach ($candidatos as $arquivo) {
-        if (is_file(__DIR__ . '/' . $arquivo)) {
-            return $arquivo;
-        }
-    }
-    return null;
-}
-
-/**
- * Liga as fotos luciano.jpeg e nicolas.jpeg aos autores pelo PRIMEIRO nome.
- * Para outros autores, mantém o padrão assets/autores/nome-completo.jpg.
- */
-function fotoAutor(string $nome): ?string
-{
-    $slug = slugAutor($nome);
-    foreach ([
-        'nicolas' => 'nicolas.jpeg',
-        'luciano' => 'luciano.jpeg',
-    ] as $primeiroNome => $foto) {
-        if ($slug === $primeiroNome || strncmp($slug, $primeiroNome . '-', strlen($primeiroNome) + 1) === 0) {
-            $arquivo = imagemLocalAutores($foto, 'autores');
-            if ($arquivo !== null) {
-                return $arquivo;
-            }
-        }
-    }
-
-    $base = 'assets/autores/' . $slug;
-    foreach (['webp', 'jpg', 'jpeg', 'png'] as $extensao) {
-        $arquivo = $base . '.' . $extensao;
-        if (is_file(__DIR__ . '/' . $arquivo)) {
-            return $arquivo;
-        }
-    }
-    return null;
+    $nome = trim($nome);
+    return function_exists('mb_strtolower') ? mb_strtolower($nome, 'UTF-8') : strtolower($nome);
 }
 
 function iniciaisAutor(string $nome): string
 {
     $palavras = preg_split('/\s+/u', trim($nome), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-    if (!$palavras) {
-        return 'B.';
-    }
-
-    $iniciais = '';
+    $texto = '';
     foreach (array_slice($palavras, 0, 2) as $palavra) {
-        $iniciais .= function_exists('mb_substr')
-            ? mb_substr($palavra, 0, 1, 'UTF-8')
-            : substr($palavra, 0, 1);
+        $texto .= function_exists('mb_substr') ? mb_substr($palavra, 0, 1, 'UTF-8') : substr($palavra, 0, 1);
     }
-    return strtoupper($iniciais);
+    return $texto !== '' ? strtoupper($texto) : 'B.';
 }
 
-function trechoAutor(string $chamada, string $descricao): string
+/** URL do perfil: usa slug válido ou o ID caso o cadastro ainda esteja incompleto. */
+function linkPerfilAutor(array $autor): string
 {
-    // Exibe integralmente a chamada editorial; sem limite artificial de caracteres.
-    $texto = strip_tags($chamada !== '' ? $chamada : $descricao);
+    $slug = trim((string) ($autor['slug'] ?? ''));
+    if ($slug !== '' && strlen($slug) <= 255 && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
+        return 'autor.php?slug=' . rawurlencode($slug);
+    }
+    return 'autor.php?id=' . (int) $autor['id'];
+}
+
+function chamadaCompleta(string $texto): string
+{
+    $texto = strip_tags($texto);
     $texto = str_replace(["\r\n", "\r"], "\n", $texto);
     $texto = preg_replace('/[^\S\n]+/u', ' ', $texto) ?? $texto;
-    $texto = preg_replace('/\n{3,}/u', "\n\n", $texto) ?? $texto;
-    $texto = trim($texto);
-
-    return $texto !== ''
-        ? $texto
-        : 'Histórias que encontram pessoas e abrem espaço para novas perspectivas.';
+    return trim(preg_replace('/\n{3,}/u', "\n\n", $texto) ?? $texto);
 }
 
 $autores = [];
+$autoresPorId = [];
 $autoresPorNome = [];
 $chamadasEditoriais = [];
-$erroConsulta = false;
+$erroAutores = false;
+$erroLivros = false;
+$detalheErroAutores = '';
+$avisosEstruturaAutores = [];
+$bancoAtual = 'não identificado';
+$ehAdministrador = (int) ($_SESSION['adm'] ?? 0) === 1;
+
+// Somente informação diagnóstica, não altera nada no banco.
+if ($ehAdministrador) {
+    try {
+        $resultadoBanco = $mysqli->query('SELECT DATABASE() AS banco_atual');
+        $bancoAtual = (string) ($resultadoBanco->fetch_assoc()['banco_atual'] ?? 'não selecionado');
+        $resultadoBanco->free();
+    } catch (Throwable $erro) {
+        error_log('Falha ao identificar banco de autores: ' . $erro->getMessage());
+    }
+}
+
+// Primeiro examina o esquema real da tabela. Isso também identifica tabelas
+// parcialmente migradas, sem interromper a listagem quando falta campo opcional.
+try {
+    $camposEncontrados = [];
+    $resultadoCampos = $mysqli->query('SHOW COLUMNS FROM `autores`');
+    while ($campo = $resultadoCampos->fetch_assoc()) {
+        $camposEncontrados[strtolower((string) $campo['Field'])] = (string) $campo['Type'];
+    }
+    $resultadoCampos->free();
+
+    if (!isset($camposEncontrados['id'], $camposEncontrados['nome'])) {
+        throw new RuntimeException('A tabela autores precisa ter, no mínimo, as colunas id e nome.');
+    }
+
+    foreach (['slug', 'biografia', 'foto', 'foto_tipo'] as $campoEsperado) {
+        if (!isset($camposEncontrados[$campoEsperado])) {
+            $avisosEstruturaAutores[] = 'Coluna ausente: ' . $campoEsperado;
+        }
+    }
+
+    $fotoBlob = isset($camposEncontrados['foto'])
+        && (bool) preg_match('/(?:tinyblob|mediumblob|longblob|blob|varbinary|binary)/i', $camposEncontrados['foto']);
+    if (isset($camposEncontrados['foto']) && !$fotoBlob) {
+        $avisosEstruturaAutores[] = 'A coluna foto não é binária (' . $camposEncontrados['foto'] . '). Esperado: LONGBLOB.';
+    }
+
+    // Não busca bytes dos BLOBs na galeria, apenas informa se existe imagem.
+    $camposConsulta = [
+        'id',
+        'nome',
+        isset($camposEncontrados['slug']) ? 'slug' : "'' AS slug",
+        isset($camposEncontrados['biografia']) ? 'biografia' : "'' AS biografia",
+        ($fotoBlob && isset($camposEncontrados['foto_tipo']))
+            ? 'CASE WHEN foto IS NOT NULL AND OCTET_LENGTH(foto) > 0 THEN 1 ELSE 0 END AS tem_foto'
+            : '0 AS tem_foto',
+    ];
+    $sqlAutores = 'SELECT ' . implode(', ', $camposConsulta) . ' FROM `autores` ORDER BY id ASC';
+    $consultaAutores = $mysqli->prepare($sqlAutores);
+    if (!$consultaAutores) {
+        throw new RuntimeException('Falha ao preparar a consulta de autores.');
+    }
+    $consultaAutores->execute();
+    $resultadoAutores = $consultaAutores->get_result();
+
+    while ($registro = $resultadoAutores->fetch_assoc()) {
+        $id = (int) $registro['id'];
+        $nome = trim((string) $registro['nome']);
+        if ($id < 1 || $nome === '') continue;
+        $autor = [
+            'id' => $id,
+            'nome' => $nome,
+            'slug' => (string) ($registro['slug'] ?? ''),
+            'biografia' => (string) ($registro['biografia'] ?? ''),
+            'tem_foto' => (bool) $registro['tem_foto'],
+            'iniciais' => iniciaisAutor($nome),
+            'livros' => [],
+        ];
+        $autores[] = $autor;
+        $autoresPorId[$id] = count($autores) - 1;
+        $autoresPorNome[chaveNomeAutor($nome)] = count($autores) - 1;
+    }
+    $consultaAutores->close();
+} catch (Throwable $erro) {
+    // Nunca mostra a mensagem SQL para visitantes; somente administradores logados.
+    $detalheErroAutores = $erro->getMessage();
+    error_log('Erro na listagem de autores [banco ' . $bancoAtual . ']: ' . $detalheErroAutores);
+    $erroAutores = true;
+}
 
 try {
-    // A tabela atual não possui cadastro separado de autores.
-    // Cada autor é agrupado pelas publicações existentes no catálogo.
-    $consulta = $mysqli->prepare(
-        'SELECT id, titulo, autor, chamadaEditorial, descricao
-         FROM livro
-         ORDER BY id DESC'
-    );
-    $consulta->execute();
-    $resultado = $consulta->get_result();
+    // Durante a migração, livros antigos podem ainda não ter id_autor.
+    $coluna = $mysqli->query("SHOW COLUMNS FROM livro LIKE 'id_autor'");
+    $possuiIdAutor = $coluna && $coluna->num_rows > 0;
 
-    while ($livro = $resultado->fetch_assoc()) {
-        $nome = trim((string) ($livro['autor'] ?? ''));
-        $chamada = trim((string) ($livro['chamadaEditorial'] ?? ''));
+    $campos = 'id, titulo, autor, chamadaEditorial';
+    if ($possuiIdAutor) $campos .= ', id_autor';
+    $consultaLivros = $mysqli->prepare('SELECT ' . $campos . ' FROM livro ORDER BY id DESC');
+    if (!$consultaLivros) throw new RuntimeException('Falha ao preparar a consulta de livros.');
+    $consultaLivros->execute();
+    $resultadoLivros = $consultaLivros->get_result();
 
-        // Um slide por livro cadastrado que tenha chamada editorial preenchida.
+    while ($livro = $resultadoLivros->fetch_assoc()) {
+        $idLivro = (int) $livro['id'];
+        $nomeLegado = trim((string) ($livro['autor'] ?? ''));
+        $idAutor = $possuiIdAutor ? (int) ($livro['id_autor'] ?? 0) : 0;
+        $indiceAutor = $idAutor > 0 ? ($autoresPorId[$idAutor] ?? null) : null;
+
+        // Só para livros antigos não relacionados: correspondência EXATA do nome.
+        if ($idAutor === 0 && $nomeLegado !== '') {
+            $indiceAutor = $autoresPorNome[chaveNomeAutor($nomeLegado)] ?? null;
+        }
+
+        $nomeExibicao = $indiceAutor !== null
+            ? $autores[$indiceAutor]['nome']
+            : ($nomeLegado !== '' ? $nomeLegado : 'Editora Bricô');
+
+        if ($indiceAutor !== null) {
+            $autores[$indiceAutor]['livros'][] = [
+                'id' => $idLivro,
+                'titulo' => (string) $livro['titulo'],
+            ];
+        }
+
+        $chamada = chamadaCompleta((string) ($livro['chamadaEditorial'] ?? ''));
         if ($chamada !== '') {
             $chamadasEditoriais[] = [
-                'id' => (int) $livro['id'],
+                'id' => $idLivro,
                 'titulo' => (string) $livro['titulo'],
-                'autor' => $nome !== '' ? $nome : 'Editora Bricô',
-                'texto' => trechoAutor($chamada, ''),
+                'autor' => $nomeExibicao,
+                'texto' => $chamada,
             ];
         }
-
-        // A galeria de autores continua agrupando apenas nomes válidos.
-        if ($nome === '') {
-            continue;
-        }
-
-        $chave = function_exists('mb_strtolower')
-            ? mb_strtolower($nome, 'UTF-8')
-            : strtolower($nome);
-
-        if (!isset($autoresPorNome[$chave])) {
-            $autoresPorNome[$chave] = [
-                'nome' => $nome,
-                'foto' => fotoAutor($nome),
-                'iniciais' => iniciaisAutor($nome),
-                'livros' => [],
-            ];
-        }
-        $autoresPorNome[$chave]['livros'][] = [
-            'id' => (int) $livro['id'],
-            'titulo' => (string) $livro['titulo'],
-            'trecho' => trechoAutor(
-                trim((string) ($livro['chamadaEditorial'] ?? '')),
-                (string) ($livro['descricao'] ?? '')
-            ),
-        ];
     }
-    $consulta->close();
-    $autores = array_values($autoresPorNome);
+    $consultaLivros->close();
 } catch (Throwable $erro) {
-    error_log('Falha ao carregar autores: ' . $erro->getMessage());
-    $erroConsulta = true;
+    error_log('Erro ao carregar chamadas editoriais: ' . $erro->getMessage());
+    $erroLivros = true;
 }
 
-// Escolha um autor pelo nome (já vindo do catálogo) sem aceitar caminhos nem SQL da URL.
-$selecao = $_GET['autor'] ?? null;
-$autorDestaque = $autores[0] ?? null;
-if (is_string($selecao)) {
-    foreach ($autores as $autor) {
-        if ($autor['nome'] === $selecao) {
-            $autorDestaque = $autor;
-            break;
-        }
-    }
-}
-
-/*
- * Dois retratos fixos, SEM depender do número de publicações cadastradas.
- * As fotografias são lidas do disco pelo endpoint ?retrato=...:
- * - nicolas.jpeg
- * - luciano.jpeg
- * O catálogo serve somente para conectar cada retrato aos seus livros.
- */
-$retratosFixos = [
-    ['chave' => 'nicolas', 'nome' => 'Nícolas Gomes Zanatta', 'foto' => 'autores.php?retrato=nicolas'],
-    ['chave' => 'luciano', 'nome' => 'Luciano', 'foto' => 'autores.php?retrato=luciano'],
-];
-
-$primeirosAutores = [];
-foreach ($retratosFixos as $retrato) {
-    $autorCatalogado = null;
-    foreach ($autores as $autor) {
-        $slug = slugAutor($autor['nome']);
-        if ($slug === $retrato['chave'] || str_starts_with($slug, $retrato['chave'] . '-')) {
-            $autorCatalogado = $autor;
-            break;
-        }
-    }
-
-    $primeirosAutores[] = [
-        'nome' => $autorCatalogado['nome'] ?? $retrato['nome'],
-        // Nunca substituir essas duas fotos por iniciais, imagens editoriais
-        // nem retratos de outros autores.
-        'foto' => $retrato['foto'],
-        'livros' => $autorCatalogado['livros'] ?? [],
-        'apenasRetrato' => $autorCatalogado === null,
-    ];
-}
-
-// Seleção inicial: prioriza uma publicação de um dos dois autores retratados.
-// Outros autores, se existirem, continuam acessíveis pelo diretório.
-if (!is_string($selecao) || $selecao === '') {
-    foreach ($primeirosAutores as $retrato) {
-        if (!empty($retrato['livros'])) {
-            $autorDestaque = $retrato;
-            break;
-        }
-    }
-}
-
-$retratoEditorial = imagemLocalAutores('editorial-retrato-exemplo.jpg');
-$texturaEditorial = imagemLocalAutores('editorial-textura.jpg');
-// O parâmetro ?autor=NOME seleciona a primeira chamada desse autor.
-// Sem filtro, começa pela publicação mais recente (ORDER BY id DESC).
+$autoresDestaque = array_slice($autores, 0, 2);
+$autoresRestantes = array_slice($autores, 2);
 $indiceChamadaInicial = 0;
+
+// Preserva a possibilidade de abrir o carrossel em uma chamada específica.
+$selecao = $_GET['autor'] ?? null;
 if (is_string($selecao) && $selecao !== '') {
+    $nomeSelecionado = $selecao;
+    foreach ($autores as $autor) {
+        if ($autor['slug'] === $selecao || $autor['nome'] === $selecao) {
+            $nomeSelecionado = $autor['nome'];
+            break;
+        }
+    }
     foreach ($chamadasEditoriais as $indice => $chamada) {
-        if ($chamada['autor'] === $selecao) {
+        if ($chamada['autor'] === $nomeSelecionado) {
             $indiceChamadaInicial = $indice;
             break;
         }
     }
 }
 $totalChamadas = count($chamadasEditoriais);
-$quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
 ?>
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -352,8 +245,8 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
     <!-- O mesmo header e footer usados em index.php. -->
-    <link rel="stylesheet" href="../../index.css">
-    <link rel="stylesheet" href="autores.css?v=5">
+    <link rel="stylesheet" href="../../index.css?v=8">
+    <link rel="stylesheet" href="autores.css?v=7">
     <script src="autores.js?v=1" defer></script>
 </head>
 <body id="topo">
@@ -368,8 +261,8 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
             <a href="../../index.php#livros">livros</a>
             <a href="../sobrenos/sobreNos.php">sobre</a>
             <a href="#contato">contato</a>
-            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
-            <a href="../autores/autores.php">autores</a>
+            <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+            <a href="autores.php" aria-current="page">autores</a>
         </nav>
 
         <div class="header-direita">
@@ -394,36 +287,49 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
             </div>
 
             <div class="autores-galeria" aria-label="Autores em destaque">
-                <?php foreach ($primeirosAutores as $indice => $autor): ?>
-                    <?php
-                        $selecionado = $autorDestaque !== null && $autorDestaque['nome'] === $autor['nome'];
-                        $apenasRetrato = !empty($autor['apenasRetrato']);
-                    ?>
-                    <?php if (!$apenasRetrato): ?>
-                        <a class="autor-retrato<?= $selecionado ? ' autor-retrato-ativo' : '' ?>"
-                           href="?autor=<?= rawurlencode($autor['nome']) ?>#destaque"
-                           aria-label="Ver obra de <?= escaparAutores($autor['nome']) ?>"
-                           <?= $selecionado ? 'aria-current="true"' : '' ?>>
-                    <?php else: ?>
-                        <div class="autor-retrato autor-retrato-breve">
-                    <?php endif; ?>
-                        <img src="<?= escaparAutores($autor['foto']) ?>"
-                             alt="Foto de <?= escaparAutores($autor['nome']) ?>"
-                             loading="eager" decoding="async">
+                <?php foreach ($autoresDestaque as $autor): ?>
+                    <a class="autor-retrato"
+                       href="<?= escaparAutores(linkPerfilAutor($autor)) ?>"
+                       aria-label="Conhecer <?= escaparAutores($autor['nome']) ?>">
+                        <?php if ($autor['tem_foto']): ?>
+                            <img src="../../Backend/fotoAutor.php?id=<?= (int) $autor['id'] ?>"
+                                 alt="Foto de <?= escaparAutores($autor['nome']) ?>"
+                                 loading="eager" decoding="async">
+                        <?php else: ?>
+                            <div class="autor-retrato-sem-foto" aria-hidden="true"><span><?= escaparAutores($autor['iniciais']) ?></span></div>
+                        <?php endif; ?>
                         <span class="autor-nome">
-                            <strong><?= escaparAutores($autor['nome']) ?><?= $apenasRetrato ? ' · em breve' : '' ?></strong>
-                            <span aria-hidden="true"><?= $apenasRetrato ? '✳' : '→' ?></span>
+                            <strong><?= escaparAutores($autor['nome']) ?></strong>
+                            <span aria-hidden="true">→</span>
                         </span>
-                    <?php if (!$apenasRetrato): ?>
-                        </a>
-                    <?php else: ?>
-                        </div>
-                    <?php endif; ?>
+                    </a>
                 <?php endforeach; ?>
 
-
+                <?php for ($vazio = count($autoresDestaque); $vazio < 2; $vazio++): ?>
+                    <div class="autor-retrato autor-retrato-vazio" aria-label="Próximos autores da editora">
+                        <span class="autor-retrato-vazio-texto"><?= $erroAutores ? 'autores indisponíveis' : 'novas vozes em breve' ?></span>
+                    </div>
+                <?php endfor; ?>
             </div>
         </section>
+
+        <?php if ($ehAdministrador && ($erroAutores || !$autores || $avisosEstruturaAutores)): ?>
+            <aside class="autores-diagnostico" aria-label="Diagnóstico da listagem de autores">
+                <strong>diagnóstico do cadastro de autores</strong>
+                <p><b>Banco selecionado:</b> <?= escaparAutores($bancoAtual) ?></p>
+                <?php if ($erroAutores): ?>
+                    <p>A consulta à tabela <code>autores</code> falhou:</p>
+                    <code class="autores-erro-sql"><?= escaparAutores($detalheErroAutores) ?></code>
+                    <p>Confira a existência da tabela e as colunas no phpMyAdmin. O erro completo também está no log do PHP.</p>
+                <?php elseif (!$autores): ?>
+                    <p>A consulta funcionou, mas não há autores cadastrados neste banco.</p>
+                <?php endif; ?>
+                <?php foreach ($avisosEstruturaAutores as $aviso): ?>
+                    <p><b>Estrutura incompleta:</b> <?= escaparAutores($aviso) ?></p>
+                <?php endforeach; ?>
+                <p class="autores-diagnostico-nota">Este diagnóstico é visível somente para administradores autenticados.</p>
+            </aside>
+        <?php endif; ?>
 
         <section class="autores-editorial" id="destaque" aria-label="Destaques editoriais dos livros">
             <div class="autores-trecho">
@@ -478,10 +384,10 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
                     </div>
                 <?php else: ?>
                     <h2 id="titulo-destaque" class="autores-sem-conteudo">
-                        <?= $erroConsulta ? 'Não foi possível carregar as chamadas editoriais agora.' : 'Toda grande história começa com uma voz.' ?>
+                        <?= $erroLivros ? 'Não foi possível carregar as chamadas editoriais agora.' : 'Toda grande história começa com uma voz.' ?>
                     </h2>
                     <p class="autores-credito">
-                        <?= $erroConsulta ? 'Tente novamente em alguns instantes.' : 'Em breve, novas chamadas editoriais por aqui.' ?>
+                        <?= $erroLivros ? 'Tente novamente em alguns instantes.' : 'Em breve, novas chamadas editoriais por aqui.' ?>
                     </p>
                     <a class="autores-conhecer" href="../../index.php#livros">explore nosso catálogo <span aria-hidden="true">→</span></a>
                 <?php endif; ?>
@@ -492,16 +398,23 @@ $quantidadeAutores = count($primeirosAutores); // Dois retratos fixos.
             </div>
         </section>
 
-        <?php if (count($autores) > 2): ?>
+        <?php if ($autoresRestantes): ?>
             <section class="autores-diretorio" aria-labelledby="titulo-diretorio">
                 <div class="autores-diretorio-cabecalho">
                     <span>vozes que publicamos</span>
                     <h2 id="titulo-diretorio">nosso elenco editorial<span>.</span></h2>
                 </div>
                 <div class="autores-diretorio-grade">
-                    <?php foreach ($autores as $autor): ?>
-                        <a href="?autor=<?= rawurlencode($autor['nome']) ?>#destaque" class="autores-diretorio-item">
-                            <span><?= escaparAutores($autor['nome']) ?></span>
+                    <?php foreach ($autoresRestantes as $autor): ?>
+                        <a href="<?= escaparAutores(linkPerfilAutor($autor)) ?>" class="autores-diretorio-item">
+                            <?php if ($autor['tem_foto']): ?>
+                                <img class="autores-diretorio-foto"
+                                     src="../../Backend/fotoAutor.php?id=<?= (int) $autor['id'] ?>"
+                                     alt="" loading="lazy" decoding="async">
+                            <?php else: ?>
+                                <span class="autores-diretorio-iniciais" aria-hidden="true"><?= escaparAutores($autor['iniciais']) ?></span>
+                            <?php endif; ?>
+                            <span class="autores-diretorio-nome"><?= escaparAutores($autor['nome']) ?></span>
                             <small><?= count($autor['livros']) ?> <?= count($autor['livros']) === 1 ? 'livro' : 'livros' ?></small>
                             <span aria-hidden="true">↗</span>
                         </a>

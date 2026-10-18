@@ -32,34 +32,57 @@ function mascararEmail(string $email): string
 
 include(__DIR__ . "/Backend/conexao.php");
 
+// Suporta tanto livros com id_autor quanto cadastros antigos cujo campo autor guarda o ID.
+$consultaColuna = $mysqli->query("SHOW COLUMNS FROM livro LIKE 'id_autor'");
+$temIdAutor = $consultaColuna && $consultaColuna->num_rows > 0;
+if ($consultaColuna) {
+    $consultaColuna->free();
+}
+
+$identificadorAutor = $temIdAutor
+    ? "CASE
+           WHEN l.id_autor IS NOT NULL AND l.id_autor > 0 THEN l.id_autor
+           WHEN TRIM(l.autor) REGEXP '^[0-9]+$' THEN CAST(l.autor AS UNSIGNED)
+           ELSE NULL
+       END"
+    : "CASE
+           WHEN TRIM(l.autor) REGEXP '^[0-9]+$' THEN CAST(l.autor AS UNSIGNED)
+           ELSE NULL
+       END";
+
+// Retorna o nome cadastrado em autores. Se livro.autor já contém um nome,
+// continua exibindo-o; se contém um ID inexistente, não exibe o número.
+$nomeAutorSql = "CASE
+    WHEN a.nome IS NOT NULL AND TRIM(a.nome) <> '' THEN a.nome
+    WHEN TRIM(l.autor) REGEXP '^[0-9]+$' THEN 'Autor não encontrado'
+    ELSE COALESCE(NULLIF(TRIM(l.autor), ''), 'Autoria não informada')
+END AS autor";
+
 $stmt = $mysqli->prepare("
-
-    SELECT id, titulo, autor, preco, descricao, chamadaEditorial
-
-    FROM livro
-
-    ORDER BY id DESC
-
+    SELECT l.id, l.titulo, $nomeAutorSql,
+           COALESCE(
+               a.slug,
+               (SELECT a2.slug FROM autores AS a2 WHERE a2.nome = TRIM(l.autor) ORDER BY a2.id ASC LIMIT 1)
+           ) AS autor_slug, l.preco, l.descricao, l.chamadaEditorial
+    FROM livro AS l
+    LEFT JOIN autores AS a ON a.id = $identificadorAutor
+    ORDER BY l.id DESC
 ");
-
 $stmt->execute();
-
 $resultadoLivros = $stmt->get_result();
 
 $stmtDestaques = $mysqli->prepare("
-
-    SELECT id, titulo, autor, preco, descricao
-
-    FROM livro
-
-    ORDER BY id DESC
-
+    SELECT l.id, l.titulo, $nomeAutorSql,
+           COALESCE(
+               a.slug,
+               (SELECT a2.slug FROM autores AS a2 WHERE a2.nome = TRIM(l.autor) ORDER BY a2.id ASC LIMIT 1)
+           ) AS autor_slug, l.preco, l.descricao
+    FROM livro AS l
+    LEFT JOIN autores AS a ON a.id = $identificadorAutor
+    ORDER BY l.id DESC
     LIMIT 2
-
 ");
-
 $stmtDestaques->execute();
-
 $destaques = $stmtDestaques->get_result();
 
 ?>
@@ -128,6 +151,18 @@ $destaques = $stmtDestaques->get_result();
 
     >
 
+    <style>
+        .autor .link-autor {
+            color: inherit;
+            text-decoration: none;
+        }
+        .autor .link-autor:hover,
+        .autor .link-autor:focus-visible {
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+    </style>
+
 </head>
 
 <body>
@@ -175,9 +210,9 @@ $destaques = $stmtDestaques->get_result();
         </a>
 
         <a href="./Frontend/autores/autores.php">
-            
+
             autores
-        
+
         </a>
 
     </nav>
@@ -410,16 +445,28 @@ $destaques = $stmtDestaques->get_result();
 
                         <strong>
 
-                            <?= htmlspecialchars($livro["autor"]) ?>
+                            <?php if (!empty($livro["autor_slug"])): ?>
+                                <a
+                                    class="link-autor"
+                                    href="Frontend/autores/autor.php?slug=<?= rawurlencode((string) $livro["autor_slug"]) ?>"
+                                    aria-label="Conhecer o autor <?= htmlspecialchars((string) $livro["autor"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                                ><?= htmlspecialchars((string) $livro["autor"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+                            <?php else: ?>
+                                <?= htmlspecialchars((string) $livro["autor"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                            <?php endif; ?>
 
                         </strong>
 
                     </div>
 
                     <?php if (trim((string) ($livro["chamadaEditorial"] ?? '')) !== ''): ?>
+
                         <p class="chamada-editorial">
+
                             <?= nl2br(htmlspecialchars((string) $livro["chamadaEditorial"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) ?>
+
                         </p>
+
                     <?php endif; ?>
 
                     <span class="etiqueta">
@@ -443,19 +490,31 @@ $destaques = $stmtDestaques->get_result();
                     <div class="acoes-livro">
 
                         <a
+
                             href="/Frontend/comprar/comprar.php?id=<?= (int) $livro["id"] ?>"
+
                             class="link-livro"
+
                         >
+
                             conheça o livro
+
                             <span>→</span>
+
                         </a>
 
                         <a
+
                             href="/Frontend/endereco/endereco.php?id=<?= (int) $livro["id"] ?>"
+
                             class="link-livro"
+
                         >
+
                             comprar agora
+
                             <span>→</span>
+
                         </a>
 
                     </div>
