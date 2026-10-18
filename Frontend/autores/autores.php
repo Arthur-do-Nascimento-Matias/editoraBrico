@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+
 /** Galeria da Editora Bricô — autores cadastrados no banco. */
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -298,9 +299,13 @@ try {
         $idAutor = $possuiIdAutor ? (int) ($livro['id_autor'] ?? 0) : 0;
 
         // Também reconhece registros antigos em que livro.autor guarda o ID numérico.
+
         if ($idAutor === 0 && $nomeLegado !== '' && ctype_digit($nomeLegado)) {
+
             $idAutor = (int) $nomeLegado;
+
         }
+
         $indiceAutor = $idAutor > 0 ? ($autoresPorId[$idAutor] ?? null) : null;
 
         // Só para livros antigos não relacionados: correspondência EXATA do nome.
@@ -430,12 +435,37 @@ $totalChamadas = count($chamadasEditoriais);
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
     <!-- O mesmo header e footer usados em index.php. -->
+
     <link rel="stylesheet" href="../../index.css?v=8">
 
     <link rel="stylesheet" href="autores.css?v=9">
 
     <script src="autores.js?v=9" defer></script>
 
+    <!-- Aspa de abertura na lateral, sem invadir a primeira linha da citação. -->
+    <style>
+        .autores-trecho blockquote.autores-citacao {
+            display: flex;
+            align-items: flex-start;
+            gap: .28em;
+            white-space: normal;
+        }
+
+        .autores-citacao-abertura {
+            flex: 0 0 auto;
+            line-height: inherit;
+            white-space: nowrap;
+        }
+
+        .autores-citacao-texto {
+            display: block;
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+            line-height: inherit;
+        }
+    </style>
 </head>
 
 <body id="topo">
@@ -622,7 +652,10 @@ $totalChamadas = count($chamadasEditoriais);
 
                                          <?= $indice === $indiceChamadaInicial ? '' : 'hidden' ?>>
 
-                                    <blockquote>“<?= escaparAutores($chamada['texto']) ?>”</blockquote>
+                                    <blockquote class="autores-citacao">
+                                    <span class="autores-citacao-abertura" aria-hidden="true">“</span>
+                                    <span class="autores-citacao-texto"><?= escaparAutores($chamada['texto']) ?>”</span>
+                                </blockquote>
 
                                     <p class="autores-credito">
 
@@ -767,15 +800,25 @@ $totalChamadas = count($chamadasEditoriais);
         <?php endif; ?>
 
         <section class="faixa" aria-label="Editora Bricô">
+
             <div class="faixa-conteudo" aria-hidden="true">
+
                 <?php for ($volta = 0; $volta < 2; $volta++): ?>
+
                     <div class="faixa-metade">
+
                         <?php for ($i = 0; $i < 12; $i++): ?>
+
                             <span>editora bricô</span><b>✹</b>
+
                         <?php endfor; ?>
+
                     </div>
+
                 <?php endfor; ?>
+
             </div>
+
         </section>
 
     </main>

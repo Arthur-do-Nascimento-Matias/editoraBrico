@@ -28,3 +28,24 @@
 @media(max-width:760px){.descontos-livro{grid-template-columns:80px minmax(0,1fr);gap:13px 16px;align-items:start;}.descontos-capa img{width:76px;}.descontos-form{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:center;}.descontos-form label{grid-column:1/-1;}.descontos-botoes{justify-content:flex-start;}}
 @media(max-width:430px){.descontos-form{display:flex;align-items:stretch;}.descontos-livro{padding:22px 0;}.descontos-botoes button{flex:1;}}
 @media(prefers-reduced-motion:reduce){.descontos-botoes button{transition:none;}}
+
+/* Identificação editorial da promoção */
+.descontos-motivo-atual {
+    display: inline-block; max-width: 100%; margin-top: 9px; padding: 5px 8px;
+    border: 1px solid #dbbc79; background: #fff4d7; color: #171820;
+    font: 700 10px/1.45 "Space Mono", monospace; overflow-wrap: anywhere;
+}
+.descontos-form .descontos-input-motivo {
+    width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #171820;
+    border-radius: 0; background: #fffdf8; color: #171820;
+    font: 12px/1.45 "Space Mono", monospace;
+}
+.descontos-form .descontos-input-motivo:focus-visible {outline: 2px solid #68002f; outline-offset: 2px;}
+.descontos-form .descontos-motivo-ajuda {
+    color: #6b6561; font: 10px/1.4 "Space Mono", monospace;
+}
+@media (max-width: 760px) {
+    .descontos-form .descontos-input-motivo,
+    .descontos-form .descontos-motivo-ajuda,
+    .descontos-form .descontos-botoes { grid-column: 1 / -1; }
+}

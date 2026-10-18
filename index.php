@@ -64,7 +64,7 @@ $stmt = $mysqli->prepare("
            COALESCE(
                a.slug,
                (SELECT a2.slug FROM autores AS a2 WHERE a2.nome = TRIM(l.autor) ORDER BY a2.id ASC LIMIT 1)
-           ) AS autor_slug, l.preco, l.desconto_percentual, l.descricao, l.chamadaEditorial
+           ) AS autor_slug, l.preco, l.desconto_percentual, l.motivo_desconto, l.descricao, l.chamadaEditorial
     FROM livro AS l
     LEFT JOIN autores AS a ON a.id = $identificadorAutor
     ORDER BY l.id DESC
@@ -77,7 +77,7 @@ $stmtDestaques = $mysqli->prepare("
            COALESCE(
                a.slug,
                (SELECT a2.slug FROM autores AS a2 WHERE a2.nome = TRIM(l.autor) ORDER BY a2.id ASC LIMIT 1)
-           ) AS autor_slug, l.preco, l.desconto_percentual, l.descricao
+           ) AS autor_slug, l.preco, l.desconto_percentual, l.motivo_desconto, l.descricao
     FROM livro AS l
     LEFT JOIN autores AS a ON a.id = $identificadorAutor
     ORDER BY l.id DESC
@@ -130,7 +130,7 @@ $destaques = $stmtDestaques->get_result();
 
     >
 
-    <link rel="stylesheet" href="index.css?v=carrossel2">
+    <link rel="stylesheet" href="index.css?v=motivo-desconto-1">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -377,8 +377,12 @@ $destaques = $stmtDestaques->get_result();
                 <div class="capa-livro">
 
                     <?php if (bricoTemDesconto($livro['preco'], $livro['desconto_percentual'])): ?>
-                        <span class="selo-desconto" aria-label="<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?> por cento de desconto">
-                            −<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>%
+                        <?php $motivoDesconto = trim((string) ($livro['motivo_desconto'] ?? '')); ?>
+                        <span class="selo-desconto" aria-label="<?= htmlspecialchars(($motivoDesconto !== '' ? $motivoDesconto . ': ' : '') . bricoTextoDesconto($livro['desconto_percentual']) . ' por cento de desconto', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                            <?php if ($motivoDesconto !== ''): ?>
+                                <span class="selo-desconto-motivo" title="<?= htmlspecialchars($motivoDesconto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($motivoDesconto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                            <strong class="selo-desconto-percentual">−<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>%</strong>
                         </span>
                     <?php endif; ?>
 
@@ -425,12 +429,6 @@ $destaques = $stmtDestaques->get_result();
                         </p>
 
                     <?php endif; ?>
-
-                    <span class="etiqueta">
-
-                        lançamento
-
-                    </span>
 
                     <h2>
 

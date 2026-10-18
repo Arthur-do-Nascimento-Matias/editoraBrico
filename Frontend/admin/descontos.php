@@ -37,6 +37,7 @@ if (empty($_SESSION['csrf_descontos'])) {
     $_SESSION['csrf_descontos'] = bin2hex(random_bytes(32));
 }
 $erro = '';
+$valoresEnviados = [];
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $token = (string) ($_POST['csrf_token'] ?? '');
     if (!hash_equals((string) $_SESSION['csrf_descontos'], $token)) {
@@ -47,11 +48,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $acao = (string) ($_POST['acao'] ?? 'salvar');
         $entrada = trim((string) ($_POST['percentual'] ?? ''));
         $entrada = str_replace(',', '.', $entrada);
-        if ($acao === 'remover') $entrada = '0';
+
+        // O motivo identifica a campanha na vitrine (ex.: Pré-venda, Black Friday).
+        $motivo = trim((string) ($_POST['motivo_desconto'] ?? ''));
+        $motivo = preg_replace('/\s+/u', ' ', $motivo) ?? $motivo;
+        if ($acao === 'remover') {
+            $entrada = '0';
+            $motivo = '';
+        }
+        if (is_int($idLivro)) {
+            $valoresEnviados[$idLivro] = ['percentual' => $entrada, 'motivo' => $motivo];
+        }
         if (!is_int($idLivro) || !in_array($acao, ['salvar', 'remover'], true)
             || !preg_match('/^(?:0|[1-9][0-9]?)(?:\.[0-9]{1,2})?$/D', $entrada)
             || (float) $entrada >= 100) {
             $erro = 'Informe um desconto de 0 a 99,99%, com até duas casas decimais.';
+        } elseif ((float) $entrada > 0 && $motivo === '') {
+            $erro = 'Informe o motivo do desconto, como Pré-venda ou Black Friday.';
+        } elseif ((function_exists('mb_strlen') ? mb_strlen($motivo, 'UTF-8') : count(preg_split('//u', $motivo, -1, PREG_SPLIT_NO_EMPTY) ?: [])) > 80) {
+            $erro = 'O motivo do desconto deve ter no máximo 80 caracteres.';
         } else {
             $percentual = round((float) $entrada, 2);
             $mysqli->begin_transaction();
@@ -65,8 +80,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 if ($percentual > 0 && bricoPrecoComDescontoCentavos($livro['preco'], $percentual) < 1) {
                     throw new RuntimeException('O desconto deixaria o preço abaixo de R$ 0,01.');
                 }
-                $stmt = $mysqli->prepare('UPDATE livro SET desconto_percentual = ? WHERE id = ?');
-                $stmt->bind_param('di', $percentual, $idLivro);
+                // Remover o desconto também remove a identificação da campanha.
+                $motivoGravar = $percentual > 0 ? $motivo : null;
+                $stmt = $mysqli->prepare('UPDATE livro SET desconto_percentual = ?, motivo_desconto = ? WHERE id = ?');
+                $stmt->bind_param('dsi', $percentual, $motivoGravar, $idLivro);
                 $stmt->execute();
                 $stmt->close();
                 $mysqli->commit();
@@ -86,12 +103,12 @@ $feedback = (string) ($_SESSION['feedback_descontos'] ?? '');
 unset($_SESSION['feedback_descontos']);
 $livros = [];
 try {
-    $resultado = $mysqli->query('SELECT id, titulo, autor, preco, desconto_percentual, estoque FROM livro ORDER BY id DESC');
+    $resultado = $mysqli->query('SELECT id, titulo, autor, preco, desconto_percentual, motivo_desconto, estoque FROM livro ORDER BY id DESC');
     while ($linha = $resultado->fetch_assoc()) $livros[] = $linha;
     $resultado->free();
 } catch (Throwable $ex) {
     error_log('Falha ao listar descontos: ' . $ex->getMessage());
-    $erro = 'Não foi possível carregar os livros. Execute Backend/migrar_descontos.sql antes de acessar esta página.';
+    $erro = 'Não foi possível carregar os livros. Execute Backend/migrar_motivo_desconto.sql no banco de dados.';
 }
 ?>
 <!DOCTYPE html>
@@ -138,7 +155,7 @@ try {
         <div class="intro-flex">
             <div>
                 <h1>gerenciar <em>descontos.</em></h1>
-                <p>Defina um percentual para cada livro. O selo aparecerá no site e o preço promocional será aplicado no checkout e no Pix.</p>
+                <p>Defina o percentual e identifique a campanha (pré-venda, Black Friday e outras). Ambos aparecerão no site; o preço promocional continua válido no checkout e no Pix.</p>
             </div>
             <span class="edicao" aria-hidden="true">BRICÔ. / OFERTAS</span>
         </div>
@@ -162,6 +179,9 @@ try {
                     <span class="descontos-id">LIVRO #<?= (int) $livro['id'] ?> · ESTOQUE <?= (int) $livro['estoque'] ?></span>
                     <h3><?= eDesconto($livro['titulo']) ?></h3>
                     <p><?= eDesconto($livro['autor']) ?></p>
+                    <?php if ($emOferta && trim((string) ($livro['motivo_desconto'] ?? '')) !== ''): ?>
+                        <span class="descontos-motivo-atual"><?= eDesconto($livro['motivo_desconto']) ?></span>
+                    <?php endif; ?>
                     <div class="descontos-precos">
                         <?php if ($emOferta): ?><s>R$ <?= number_format($preco, 2, ',', '.') ?></s><?php endif; ?>
                         <strong>R$ <?= number_format(bricoPrecoComDesconto($preco, $percent), 2, ',', '.') ?></strong>
@@ -172,9 +192,21 @@ try {
                     <input type="hidden" name="id_livro" value="<?= (int) $livro['id'] ?>">
                     <label for="percent_<?= (int) $livro['id'] ?>">desconto (%)</label>
                     <div class="descontos-campo">
-                        <input id="percent_<?= (int) $livro['id'] ?>" name="percentual" type="number" step="0.01" min="0" max="99.99" value="<?= eDesconto(number_format($percent, 2, '.', '')) ?>" required>
+                        <input id="percent_<?= (int) $livro['id'] ?>" name="percentual" type="number" step="0.01" min="0" max="99.99" value="<?= eDesconto($valoresEnviados[(int) $livro['id']]['percentual'] ?? number_format($percent, 2, '.', '')) ?>" required>
                         <span>%</span>
                     </div>
+                    <label for="motivo_<?= (int) $livro['id'] ?>">motivo do desconto</label>
+                    <input
+                        class="descontos-input-motivo"
+                        id="motivo_<?= (int) $livro['id'] ?>"
+                        name="motivo_desconto"
+                        type="text"
+                        maxlength="80"
+                        placeholder="Ex.: Pré-venda, Black Friday"
+                        value="<?= eDesconto($valoresEnviados[(int) $livro['id']]['motivo'] ?? ($livro['motivo_desconto'] ?? '')) ?>"
+                        aria-describedby="motivo_ajuda_<?= (int) $livro['id'] ?>"
+                    >
+                    <small class="descontos-motivo-ajuda" id="motivo_ajuda_<?= (int) $livro['id'] ?>">Obrigatório para uma promoção ativa.</small>
                     <div class="descontos-botoes">
                         <button type="submit" name="acao" value="salvar">salvar desconto ↗</button>
                         <?php if ($percent > 0): ?><button type="submit" name="acao" value="remover" class="descontos-remover" formnovalidate>remover</button><?php endif; ?>
