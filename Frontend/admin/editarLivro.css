@@ -1,0 +1,57 @@
+/* Edição de livros — segue a tipografia e os formulários do catálogo Bricô. */
+.pagina-editar-livro .editar-livro-container {
+    width: min(970px, calc(100% - 56px));
+    max-width: 970px;
+}
+.pagina-editar-livro .editar-ponto { color: var(--vinho); }
+.pagina-editar-livro .cadastro-intro p { max-width: 740px; }
+.pagina-editar-livro .editar-livro-form { width: 100%; }
+.pagina-editar-livro .campos-grade .campo select {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--tinta);
+    border-radius: 0;
+    background: transparent;
+    color: var(--tinta);
+    padding: 13px 0;
+    min-height: 49px;
+    font: 16px/1.5 var(--fonte);
+}
+.pagina-editar-livro .campos-grade .campo select:focus {
+    outline-offset: 4px;
+    border-bottom-color: var(--vinho);
+}
+.pagina-editar-livro .editar-capa-grade {
+    display: grid;
+    grid-template-columns: minmax(112px, 160px) minmax(0, 1fr);
+    align-items: center;
+    gap: 25px;
+    margin-top: 4px;
+}
+.pagina-editar-livro .editar-capa-atual {
+    width: 100%;
+    aspect-ratio: 0.71;
+    border: 1px solid var(--linha);
+    background: #e8e0d7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cinza);
+    font: 12px/1.5 var(--mono);
+}
+.pagina-editar-livro .editar-capa-atual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.pagina-editar-livro .form-rodape { margin-top: 24px; }
+.pagina-editar-livro .form-rodape > p { max-width: 470px; }
+@media (max-width: 650px) {
+    .pagina-editar-livro .editar-livro-container { width: calc(100% - 36px); }
+    .pagina-editar-livro .editar-capa-grade { grid-template-columns: minmax(0, 1fr); }
+    .pagina-editar-livro .editar-capa-atual { width: min(45vw, 170px); }
+    .pagina-editar-livro .form-rodape .acoes { flex-direction: column-reverse; }
+    .pagina-editar-livro .form-rodape .botao-cadastrar,
+    .pagina-editar-livro .form-rodape .botao-voltar { width: 100%; }
+}

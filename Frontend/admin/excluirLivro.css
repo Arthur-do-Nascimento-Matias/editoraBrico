@@ -575,3 +575,20 @@ body.pagina-admin {
     .livro-dados-grade { grid-template-columns: minmax(0, 1fr); }
     .livro-capa-area { width: min(58vw, 180px); }
 }
+
+/* Ações para editar, visualizar ou excluir sem esconder recursos existentes. */
+.livro-acoes-grupo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+.livro-acoes-grupo .botaoEditar {
+    min-width: 145px;
+    text-transform: lowercase;
+    white-space: nowrap;
+}
+@media (max-width: 650px) {
+    .livro-acoes-grupo { flex-direction: column; align-items: stretch; }
+    .livro-acoes-grupo .botaoEditar { width: 100%; }
+}

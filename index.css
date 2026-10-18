@@ -1,3 +1,9 @@
+
+
+
+
+
+
 * {
 
     box-sizing: border-box;
@@ -166,6 +172,12 @@ button {
 
 }
 
+
+
+
+
+
+
 .hero {
 
     width: 100%;
@@ -322,64 +334,50 @@ button {
 
 
 
+/* Faixa contínua: duas cópias idênticas do conteúdo, lado a lado. */
 .faixa {
-
     width: 100%;
-
     height: 32px;
-
-    background: #f39a00;
-
-    overflow: hidden;
-
     display: flex;
-
     align-items: center;
-
+    overflow: hidden;
+    background: #f39a00;
 }
 
-
+.faixa-trilho {
+    display: flex;
+    flex: 0 0 auto;
+    width: max-content;
+    align-items: center;
+    animation: brico-faixa-continua 28s linear infinite;
+    will-change: transform;
+}
 
 .faixa-conteudo {
-
     display: flex;
-
-    align-items: center;
-
-    gap: 18px;
-
-    white-space: nowrap;
-
+    flex: 0 0 auto;
     width: max-content;
-
-    animation: faixa 20s linear infinite;
-
+    align-items: center;
+    gap: 18px;
+    padding-right: 18px;
+    white-space: nowrap;
     font-family: "Space Mono", monospace;
-
     font-size: 11px;
-
     font-weight: 700;
-
     text-transform: lowercase;
-
 }
-
-
 
 .faixa-conteudo b {
-
     font-size: 14px;
-
 }
 
-
-
-@keyframes *faixa* {
-
+@keyframes brico-faixa-continua {
     from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+}
 
-    to { transform: translateX(-30%); }
-
+@media (prefers-reduced-motion: reduce) {
+    .faixa-trilho { animation: none; }
 }
 
 
@@ -1748,6 +1746,8 @@ footer {
         row-gap: 22px;
 
     }
+
+
 
     .footer-logo-marca {
 

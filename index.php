@@ -129,7 +129,7 @@ $destaques = $stmtDestaques->get_result();
 
     >
 
-    <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="index.css?v=carrossel2">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -317,68 +317,18 @@ $destaques = $stmtDestaques->get_result();
 
     </section>
 
-    <section class="faixa">
-
-        <div class="faixa-conteudo">
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-             <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
-            <span>editora bricô</span>
-
-            <b>✹</b>
-
+    <!-- Faixa editorial em movimento contínuo: duas cópias iguais, sem saltos. -->
+    <section class="faixa" aria-label="Editora Bricô">
+        <div class="faixa-trilho">
+            <?php for ($copia = 0; $copia < 2; $copia++): ?>
+                <div class="faixa-conteudo" <?= $copia === 1 ? 'aria-hidden="true"' : '' ?>>
+                    <?php for ($indice = 0; $indice < 14; $indice++): ?>
+                        <span>editora bricô</span>
+                        <b aria-hidden="true">✹</b>
+                    <?php endfor; ?>
+                </div>
+            <?php endfor; ?>
         </div>
-
     </section>
 
     <section
@@ -661,7 +611,7 @@ echo (
 
 </script>
 
-<script src="main.js"></script>
+<script src="main.js?v=carrossel2" defer></script>
 
 </body>
 

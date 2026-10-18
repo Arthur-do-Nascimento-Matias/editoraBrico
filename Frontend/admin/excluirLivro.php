@@ -650,7 +650,10 @@ function nomeCampoLivro(string $campo): string
                             <?php endif; ?>
 
                             <div class="livro-acoes">
-                                <a class="linkInicio" href="../comprar/comprar.php?id=<?= $idLivroAtual ?>">ver página do livro ↗</a>
+                                <div class="livro-acoes-grupo">
+                                    <a class="botao botaoEditar" href="editarLivro.php?id=<?= $idLivroAtual ?>">editar livro ↗</a>
+                                    <a class="linkInicio" href="../comprar/comprar.php?id=<?= $idLivroAtual ?>">ver página do livro ↗</a>
+                                </div>
                                 <form action="excluirLivro.php" method="POST" onsubmit="return confirmarExclusao();">
                                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                     <input type="hidden" name="id" value="<?= $idLivroAtual ?>">
