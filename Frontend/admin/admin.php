@@ -153,7 +153,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 <span class="admin-arrow" aria-hidden="true">↗</span>
             </a>
 
-            <a href="cancelamentos.php" class="admin-card">
+            <a href="cancelamentos.php?origem=admin" class="admin-card">
                 <span class="admin-number">04</span>
                 <div class="admin-card-content">
                     <h3>cancelamentos e reembolsos</h3>
@@ -198,7 +198,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
                 <a href="cadastrarAutor.php">cadastrar autores</a>
                 <a href="excluirLivro.php">gerenciar livros</a>
                 <a href="compras.php">compras</a>
-                <a href="cancelamentos.php">cancelamentos</a>
+                <a href="cancelamentos.php?origem=admin">cancelamentos</a>
             </div>
             <a href="#topo-pagina" class="rodape-voltar">voltar ao topo ↑</a>
         </div>

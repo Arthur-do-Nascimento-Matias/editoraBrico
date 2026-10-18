@@ -358,7 +358,7 @@ try {
 
         <div class="voltar"><a href="admin.php">← voltar ao painel administrativo</a>
 
-          &nbsp; · &nbsp; <a href="cancelamentos.php" style="font-weight:900">Ver solicitações de cancelamento →</a></div>
+          &nbsp; · &nbsp; <a href="cancelamentos.php?origem=compras" style="font-weight:900">Ver solicitações de cancelamento →</a></div>
 
         <section class="intro">
 
@@ -524,7 +524,7 @@ try {
 
                             <?php if ($bloqueadoCancelamento): ?>
 
-                                <p class="aviso">Pedido bloqueado: solicitação de cancelamento em análise ou reembolso. <a href="cancelamentos.php"><strong>Analisar solicitação →</strong></a></p>
+                                <p class="aviso">Pedido bloqueado: solicitação de cancelamento em análise ou reembolso. <a href="cancelamentos.php?origem=compras"><strong>Analisar solicitação →</strong></a></p>
 
                             <?php elseif (!$pago): ?>
 

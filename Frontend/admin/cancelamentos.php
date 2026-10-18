@@ -160,6 +160,31 @@ if (empty($_SESSION['csrf_compras_admin'])) {
 
 }
 
+// Preserva a página pela qual o administrador chegou aos cancelamentos.
+// Somente duas origens são admitidas: painel ou gerenciamento de compras.
+$origemRecebida = $_GET['origem'] ?? null;
+$origemCancelamentos = 'admin';
+
+if (is_string($origemRecebida) && in_array($origemRecebida, ['admin', 'compras'], true)) {
+    $origemCancelamentos = $origemRecebida;
+} else {
+    // Compatível com links antigos que ainda não incluem ?origem=...
+    $referencia = parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH);
+    $paginaAnterior = is_string($referencia) ? basename($referencia) : '';
+
+    if ($paginaAnterior === 'compras.php') {
+        $origemCancelamentos = 'compras';
+    } elseif (in_array($paginaAnterior, ['cancelamentos.php', 'processarCancelamento.php'], true)) {
+        // Preserva a origem ao retornar do processamento ou navegar em links antigos.
+        $origemSalva = $_SESSION['origem_cancelamentos'] ?? null;
+        if (in_array($origemSalva, ['admin', 'compras'], true)) {
+            $origemCancelamentos = $origemSalva;
+        }
+    }
+}
+
+$_SESSION['origem_cancelamentos'] = $origemCancelamentos;
+
 $csrf = $_SESSION['csrf_compras_admin'];
 
 
@@ -354,9 +379,13 @@ foreach ($pedidos as $pedido) {
 
     <div class="voltar">
 
-        <a href="compras.php">← voltar para gerenciar compras</a>
-
-        <a href="admin.php">painel administrativo</a>
+        <?php if ($origemCancelamentos === 'compras'): ?>
+            <a href="compras.php">← voltar para gerenciar compras</a>
+            <a href="admin.php">painel administrativo</a>
+        <?php else: ?>
+            <a href="admin.php">← voltar ao painel administrativo</a>
+            <a href="compras.php">gerenciar compras</a>
+        <?php endif; ?>
 
     </div>
 
@@ -428,13 +457,13 @@ foreach ($pedidos as $pedido) {
 
     <nav class="filtros" aria-label="Filtrar solicitações de cancelamento">
 
-        <a href="?filtro=abertos" class="<?= $filtro === 'abertos' ? 'ativo' : '' ?>" <?= $filtro === 'abertos' ? 'aria-current="page"' : '' ?>>
+        <a href="?filtro=abertos&amp;origem=<?= e($origemCancelamentos) ?>" class="<?= $filtro === 'abertos' ? 'ativo' : '' ?>" <?= $filtro === 'abertos' ? 'aria-current="page"' : '' ?>>
 
             Aguardando decisão / confirmação
 
         </a>
 
-        <a href="?filtro=todos" class="<?= $filtro === 'todos' ? 'ativo' : '' ?>" <?= $filtro === 'todos' ? 'aria-current="page"' : '' ?>>
+        <a href="?filtro=todos&amp;origem=<?= e($origemCancelamentos) ?>" class="<?= $filtro === 'todos' ? 'ativo' : '' ?>" <?= $filtro === 'todos' ? 'aria-current="page"' : '' ?>>
 
             Histórico completo
 

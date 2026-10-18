@@ -193,20 +193,36 @@ if (!is_array($order)) {
 }
 
 /**
- * 13. IDENTIFICAR A COMPRA
+ * 13. IDENTIFICAR A COMPRA DE FORMA INEQUÍVOCA.
+ * Novas Orders usam brico-ID-RANDOM e só podem ser associadas à referência
+ * persistida em tentativas_pix. Orders antigas numéricas SÓ são aceitas
+ * se o ID da própria Order já estiver vinculado em compras.id_order_mp.
  */
-$idCompra = $order["external_reference"] ?? null;
-if ($idCompra === null || $idCompra === "") {
-    error_log("Order " . $idOrder . " sem external_reference.");
+$referencia = trim((string) ($order['external_reference'] ?? ''));
+$legada = false;
+$idCompra = null;
+$idUsuarioTentativa = null;
+if (preg_match('/^brico-([1-9][0-9]*)-([a-f0-9]{32})$/D', $referencia, $match)) {
+    $idReferencia = (int) $match[1];
+    $stmtRef = $mysqli->prepare('SELECT id_compra, id_usuario FROM tentativas_pix WHERE referencia_externa = ? LIMIT 1');
+    $stmtRef->bind_param('s', $referencia);
+    $stmtRef->execute();
+    $tentativa = $stmtRef->get_result()->fetch_assoc();
+    $stmtRef->close();
+    if (!$tentativa || (int) $tentativa['id_compra'] !== $idReferencia) {
+        error_log('Webhook: referencia nao reconhecida; Order=' . $idOrder);
+        http_response_code(200);
+        exit('Order sem tentativa local correspondente.');
+    }
+    $idCompra = (int) $tentativa['id_compra'];
+    $idUsuarioTentativa = (int) $tentativa['id_usuario'];
+} elseif (preg_match('/^[1-9][0-9]*$/D', $referencia)) {
+    $idCompra = (int) $referencia;
+    $legada = true;
+} else {
+    error_log('Webhook: referencia desconhecida na Order ' . $idOrder);
     http_response_code(200);
-    exit("Order sem referência de compra.");
-}
-
-$idCompra = filter_var($idCompra, FILTER_VALIDATE_INT);
-if (!$idCompra || $idCompra < 1) {
-    error_log("ID de compra inválido na Order " . $idOrder);
-    http_response_code(200);
-    exit("Referência de compra inválida.");
+    exit('Referencia nao reconhecida.');
 }
 
 /**
@@ -219,26 +235,6 @@ if (!is_array($pagamento)) {
 }
 
 $statusPagamentoMP = strtolower((string) ($pagamento["status"] ?? ""));
-// A Order pode estar refunded antes do campo da transação refletir essa mudança.
-// Confirmação de processamento: evita declarar estorno quando ainda está pendente.
-$refundsOrder = $order['transactions']['refunds'] ?? [];
-$refundsProcessados = is_array($refundsOrder) && count($refundsOrder) > 0;
-$totalReembolsado = 0;
-foreach ($refundsOrder as $r) {
-    if (!is_array($r) || strtolower((string)($r['status'] ?? '')) !== 'processed') {
-        $refundsProcessados = false;
-        break;
-    }
-    $totalReembolsado += (int)round((float)($r['amount'] ?? 0) * 100);
-}
-$valorPago = (int)round((float)($order['total_paid_amount'] ?? $order['total_amount'] ?? 0) * 100);
-if ($refundsProcessados && $valorPago > 0 && $totalReembolsado >= $valorPago && strtolower((string)($order['status'] ?? '')) === 'refunded') {
-    $statusPagamentoMP = 'refunded';
-} elseif (strtolower((string)($order['status'] ?? '')) === 'refunded') {
-    // Evita que um webhook de reembolso ainda em processamento seja tratado como aprovação.
-    http_response_code(200);
-    exit('Reembolso aguardando processamento.');
-}
 $statusDetalheMP = strtolower((string) ($pagamento["status_detail"] ?? ""));
 $idPagamento = $pagamento["id"] ?? null;
 
@@ -289,73 +285,85 @@ switch ($statusPagamentoMP) {
 }
 
 /**
- * 16. ATUALIZAR A COMPRA NO BANCO
+ * 16. VALIDAR REFERÊNCIA, VALOR E VÍNCULO EM TRANSAÇÃO, ANTES DO UPDATE.
+ * Nunca atualizar compra apenas por coincidência do ID auto_increment.
  */
-// Nunca substituir um ID de Order pelo ID da transação do pagamento.
-// Também não aceitar eventos de outra Order na mesma compra.
+$idPagamentoString = trim((string) ($idPagamento ?? ''));
+if ($idPagamentoString === '') {
+    error_log('Webhook: pagamento sem ID na Order ' . $idOrder);
+    http_response_code(200);
+    exit('Pagamento sem identificador.');
+}
+$valorMp = $order['total_amount'] ?? null;
+$moeda = strtoupper((string) ($order['currency'] ?? 'BRL'));
+if (!is_numeric($valorMp) || $moeda !== 'BRL') {
+    error_log('Webhook: valor ou moeda inválidos na Order ' . $idOrder);
+    http_response_code(200);
+    exit('Valor ou moeda incompatível.');
+}
+
 try {
     $mysqli->begin_transaction();
-    $stmt = $mysqli->prepare(
-        "UPDATE compras
-         SET status_pagamento = CASE
-               WHEN UPPER(TRIM(status_pagamento)) = 'ESTORNADO' THEN status_pagamento
-               WHEN UPPER(TRIM(status_pagamento)) = 'APROVADO' AND ? = 'PENDENTE' THEN status_pagamento
-               ELSE ? END,
-             status = CASE
-               WHEN ? = 'ESTORNADO' AND status IN ('CATALOGADO','EM_PREPARACAO','PENDENTE','CANCELADO') THEN 'CANCELADO'
-               WHEN status IN ('EM_PREPARACAO','ENVIADO','ENTREGUE','CANCELADO') THEN status
-               WHEN status = 'CATALOGADO' AND ? = 'PENDENTE' THEN status
-               ELSE ? END,
-             id_order_mp = ?,
-             id_pagamento_mp = ?
-         WHERE id = ?
-           AND (id_order_mp IS NULL OR id_order_mp = '' OR id_order_mp = ?)
-         LIMIT 1"
-    );
-    $stmt->bind_param('sssssssis',
-        $novoStatusPagamento, $novoStatusPagamento,
-        $novoStatusPagamento, $novoStatusPagamento, $novoStatusEntrega,
-        $idOrder, $idOrder, $idCompra, $idOrder
-    );
-    $stmt->execute();
-    $linhasAlteradas = $stmt->affected_rows;
-    $stmt->close();
-    if ($novoStatusPagamento === 'ESTORNADO') {
-        $stmt = $mysqli->prepare(
-            "UPDATE solicitacoes_cancelamento
-             SET status='REEMBOLSADO', reembolsado_em=COALESCE(reembolsado_em,NOW()), ultimo_erro=NULL
-             WHERE id_compra=? AND status='PROCESSANDO'
-               AND EXISTS (SELECT 1 FROM compras c WHERE c.id=? AND c.id_order_mp=?)"
-        );
-        $stmt->bind_param('iis', $idCompra, $idCompra, $idOrder);
-        $stmt->execute();
-        $stmt->close();
+    $stmtCompra = $mysqli->prepare('SELECT id, id_user, total, status_pagamento,
+        id_order_mp, id_pagamento_mp FROM compras WHERE id = ? LIMIT 1 FOR UPDATE');
+    $stmtCompra->bind_param('i', $idCompra);
+    $stmtCompra->execute();
+    $compra = $stmtCompra->get_result()->fetch_assoc();
+    $stmtCompra->close();
+
+    if (!$compra) {
+        $mysqli->rollback();
+        error_log('Webhook: compra ausente; Order=' . $idOrder);
+        http_response_code(200);
+        exit('Compra inexistente.');
     }
+
+    $orderAtual = trim((string) ($compra['id_order_mp'] ?? ''));
+    $pagamentoAtual = trim((string) ($compra['id_pagamento_mp'] ?? ''));
+    $valorLocal = (int) round((float) $compra['total'] * 100);
+    $valorRemoto = (int) round((float) $valorMp * 100);
+    $usuarioCorreto = $idUsuarioTentativa === null || (int) $compra['id_user'] === $idUsuarioTentativa;
+    $vinculoValido = $legada
+        ? $orderAtual === $idOrder
+        : ($orderAtual === '' || $orderAtual === $idOrder);
+    $pagamentoCompativel = $pagamentoAtual === ''
+        || $pagamentoAtual === $idPagamentoString
+        || $pagamentoAtual === $idOrder; // Formato legado, que salvava ORD no campo pagamento.
+
+    if (!$usuarioCorreto || !$vinculoValido || !$pagamentoCompativel || $valorLocal !== $valorRemoto) {
+        $mysqli->rollback();
+        error_log('Webhook: Order nao corresponde a compra atual. Order=' . $idOrder
+            . ' compra=' . $idCompra . ' legado=' . ($legada ? 'sim' : 'nao')
+            . ' valor_local=' . $compra['total'] . ' valor_mp=' . $valorMp);
+        http_response_code(200);
+        exit('Order divergente ignorada.');
+    }
+
+    // Nunca transformar uma compra já aprovada em pendente por evento atrasado.
+    $statusAnterior = strtoupper(trim((string) $compra['status_pagamento']));
+    if ($statusAnterior === 'APROVADO' && $novoStatusPagamento === 'PENDENTE') {
+        $mysqli->commit();
+        http_response_code(200);
+        exit('Evento antigo ignorado.');
+    }
+
+    $stmtAtualizar = $mysqli->prepare('UPDATE compras
+        SET status_pagamento = ?, status = ?, id_pagamento_mp = ?, id_order_mp = ?
+        WHERE id = ? LIMIT 1');
+    $stmtAtualizar->bind_param('ssssi', $novoStatusPagamento, $novoStatusEntrega,
+        $idPagamentoString, $idOrder, $idCompra);
+    $stmtAtualizar->execute();
+    $linhasAlteradas = $stmtAtualizar->affected_rows;
+    $stmtAtualizar->close();
     $mysqli->commit();
-} catch (Throwable $ex) {
+} catch (Throwable $erro) {
     try { $mysqli->rollback(); } catch (Throwable $ignored) {}
-    error_log('Webhook Mercado Pago UPDATE: ' . $ex->getMessage());
+    error_log('Webhook: falha ao atualizar compra ' . $idCompra . ': ' . $erro->getMessage());
     http_response_code(500);
-    exit('Erro ao atualizar compra.');
+    exit('Erro ao processar a notificação.');
 }
-$idPagamentoString = $idOrder;
 
-/**
- * 17. REGISTRAR LOG
- */
-error_log(
-    "Webhook Mercado Pago processado."
-    . " | Order: " . $idOrder
-    . " | Compra: " . $idCompra
-    . " | Pagamento: " . $idPagamentoString
-    . " | Status MP: " . $statusPagamentoMP
-    . " | Detalhe: " . $statusDetalheMP
-    . " | Status pagamento recebido: " . $novoStatusPagamento
-    . " | Linhas alteradas: " . $linhasAlteradas
-);
-
-/**
- * 18. RESPONDER AO MERCADO PAGO
- */
+error_log('Webhook Order conciliada: order=' . $idOrder . ' compra=' . $idCompra
+    . ' status=' . $novoStatusPagamento . ' linhas=' . $linhasAlteradas);
 http_response_code(200);
-echo "OK";
+echo 'OK';
