@@ -526,9 +526,9 @@ try {
 
     <title>Cadastrar autores — Editora Bricô</title>
 
-    <link rel="icon" href="../../faviconPreto.png" type="image/png" media="(prefers-color-scheme: light)">
+    <link rel="icon" href="../imgs/faviconPreto.png" type="image/png" media="(prefers-color-scheme: light)">
 
-    <link rel="icon" href="../../faviconBranco.png" type="image/png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="../imgs/faviconBranco.png" type="image/png" media="(prefers-color-scheme: dark)">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -550,7 +550,7 @@ try {
 <header class="header">
     <div class="logo-header">
         <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
-            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
     </div>
 

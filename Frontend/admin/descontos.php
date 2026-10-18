@@ -101,8 +101,8 @@ try {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#faf6ec">
 <title>Gerenciar descontos — Editora Bricô</title>
-<link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -114,7 +114,7 @@ try {
 <header class="header">
     <div class="logo-header">
         <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
-            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
     </div>
 

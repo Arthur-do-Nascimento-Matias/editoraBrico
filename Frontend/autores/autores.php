@@ -419,9 +419,9 @@ $totalChamadas = count($chamadasEditoriais);
 
     <title>Autores | Bricô Editora</title>
 
-    <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
 
-    <link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -446,7 +446,7 @@ $totalChamadas = count($chamadasEditoriais);
 
             <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
 
-                <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+                <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
 
             </a>
 
@@ -712,7 +712,7 @@ $totalChamadas = count($chamadasEditoriais);
 
                 <div class="autores-visual-filtro"></div>
 
-                <img class="autores-visual-logo" src="../../isotipoBranco.png" alt="Editora Bricô" loading="lazy" decoding="async">
+                <img class="autores-visual-logo" src="../imgs/isotipoBranco.png" alt="Editora Bricô" loading="lazy" decoding="async">
 
             </div>
 
@@ -822,7 +822,7 @@ $totalChamadas = count($chamadasEditoriais);
 
                 <div class="footer-logo-marca">
 
-                    <img src="../../logoBranco.png" alt="Bricô Editora" draggable="false" loading="lazy">
+                    <img src="../imgs/logoBranco.png" alt="Bricô Editora" draggable="false" loading="lazy">
 
                 </div>
 

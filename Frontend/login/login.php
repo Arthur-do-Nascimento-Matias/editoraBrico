@@ -1298,7 +1298,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -1310,7 +1310,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -1325,7 +1325,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
  <header class="header">
     <div class="logo-header">
         <a href="../../index.php">
-            <img src="../../isotipoPreto.png" alt="Editora Brico" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
         </a>
     </div>
 

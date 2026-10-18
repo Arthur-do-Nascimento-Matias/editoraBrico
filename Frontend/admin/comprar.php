@@ -150,7 +150,7 @@ if (!$livro) {
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -162,7 +162,7 @@ if (!$livro) {
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -186,7 +186,7 @@ if (!$livro) {
 
             <img
 
-                src="isotipoPreto.png"
+                src="../imgs/isotipoPreto.png"
 
                 alt="Editora Brico"
 
@@ -216,7 +216,7 @@ if (!$livro) {
 
         <a href="Frontend/pedidos/meusPedidos.php">
 
-            Meus pedidos
+            meus pedidos
 
         </a>
 

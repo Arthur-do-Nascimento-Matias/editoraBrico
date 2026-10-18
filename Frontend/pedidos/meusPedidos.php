@@ -371,7 +371,7 @@ $nomesFiltros = [
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -383,7 +383,7 @@ $nomesFiltros = [
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -399,7 +399,7 @@ $nomesFiltros = [
     <header class="header">
         <div class="logo-header">
             <a href="../../index.php">
-                <img src="../../isotipoPreto.png" alt="Editora Brico" draggable="false">
+                <img src="../imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
             </a>
         </div>
 
@@ -645,7 +645,7 @@ $nomesFiltros = [
 
             <div class="footer-logo">
                 <div class="footer-logo-marca">
-                    <img src="../../logoBranco.png" alt="Bricô Editora" draggable="false">
+                    <img src="../imgs/logoBranco.png" alt="Bricô Editora" draggable="false">
                 </div>
             </div>
         </div>

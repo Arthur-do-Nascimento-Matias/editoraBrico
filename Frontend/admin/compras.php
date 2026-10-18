@@ -306,7 +306,7 @@ try {
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -318,7 +318,7 @@ try {
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -334,7 +334,7 @@ try {
 <header class="header">
     <div class="logo-header">
         <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
-            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
     </div>
 

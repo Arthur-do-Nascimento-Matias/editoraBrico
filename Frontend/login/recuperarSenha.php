@@ -172,9 +172,9 @@ function enviarLinkRecuperacao(string $destinatario, string $token): bool
 
         $logos = [
 
-            ['arquivo' => __DIR__ . '/../../logoPreto.png', 'cid' => 'logo_brico_preta', 'nome' => 'logoPreto.png'],
+            ['arquivo' => __DIR__ . '/../imgs/logoPreto.png', 'cid' => 'logo_brico_preta', 'nome' => 'logoPreto.png'],
 
-            ['arquivo' => __DIR__ . '/../../logoBranco.png', 'cid' => 'logo_brico_branca', 'nome' => 'logoBranco.png']
+            ['arquivo' => __DIR__ . '/../imgs/logoBranco.png', 'cid' => 'logo_brico_branca', 'nome' => 'logoBranco.png']
 
         ];
 
@@ -1137,7 +1137,7 @@ if ($temToken && !$mostrarFormularioNovaSenha && $erro === '') {
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -1149,7 +1149,7 @@ if ($temToken && !$mostrarFormularioNovaSenha && $erro === '') {
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -1162,7 +1162,7 @@ if ($temToken && !$mostrarFormularioNovaSenha && $erro === '') {
     <header class="header">
     <div class="logo-header">
         <a href="../../index.php">
-            <img src="../../isotipoPreto.png" alt="Editora Brico" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
         </a>
     </div>
 

@@ -62,8 +62,8 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
 
     <title>Painel administrativo — Editora Brico</title>
 
-    <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
-    <link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +79,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
     <header class="header">
     <div class="logo-header">
         <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
-            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
     </div>
 

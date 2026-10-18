@@ -345,9 +345,9 @@ foreach ($pedidos as $pedido) {
 
 
 
-    <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
 
-    <link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 
     <link rel="stylesheet" href="header-index-admin.css?v=3">
 </head>
@@ -357,7 +357,7 @@ foreach ($pedidos as $pedido) {
 <header class="header">
     <div class="logo-header">
         <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
-            <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
         </a>
     </div>
 

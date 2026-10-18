@@ -29,8 +29,8 @@ function mascararEmail(string $email): string
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sobre nós | Bricô Editora</title>
 
-    <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
-    <link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 
     <!-- Usa o CSS original da página inicial para header, footer e responsividade. -->
     <link rel="stylesheet" href="../../index.css">
@@ -46,7 +46,7 @@ function mascararEmail(string $email): string
     <header class="header">
         <div class="logo-header">
             <a href="../../index.php">
-                <img src="../../isotipoPreto.png" alt="Editora Brico" draggable="false">
+                <img src="../imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
             </a>
         </div>
 
@@ -132,7 +132,7 @@ function mascararEmail(string $email): string
 
             <div class="footer-logo">
                 <div class="footer-logo-marca">
-                    <img src="../../logoBranco.png" alt="Bricô Editora" draggable="false">
+                    <img src="../imgs/logoBranco.png" alt="Bricô Editora" draggable="false">
                 </div>
             </div>
         </div>

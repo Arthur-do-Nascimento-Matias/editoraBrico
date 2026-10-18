@@ -113,8 +113,8 @@ if ($bio === '') $bio = 'Biografia em breve.';
     <meta name="theme-color" content="#faf6ec">
     <meta name="description" content="Conheça <?= escaparPerfil($perfil['nome']) ?> e suas obras na Editora Bricô.">
     <title><?= escaparPerfil($perfil['nome']) ?> | Autores — Bricô Editora</title>
-    <link rel="icon" type="image/png" href="../../faviconPreto.png" media="(prefers-color-scheme: light)">
-    <link rel="icon" type="image/png" href="../../faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -126,7 +126,7 @@ if ($bio === '') $bio = 'Biografia em breve.';
     <header class="header">
         <div class="logo-header">
             <a href="../../index.php" aria-label="Ir para o início da Editora Bricô">
-                <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+                <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
             </a>
         </div>
         <nav class="menu-principal" aria-label="Navegação principal">
@@ -238,7 +238,7 @@ if ($bio === '') $bio = 'Biografia em breve.';
             <a href="#topo" class="voltar-topo">voltar ao topo ↑</a>
             <div class="footer-logo">
                 <div class="footer-logo-marca">
-                    <img src="../../logoBranco.png" alt="Bricô Editora" draggable="false" loading="lazy">
+                    <img src="../imgs/logoBranco.png" alt="Bricô Editora" draggable="false" loading="lazy">
                 </div>
             </div>
         </div>

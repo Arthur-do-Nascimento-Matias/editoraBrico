@@ -392,8 +392,8 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#faf6ec">
     <title>Editar <?= eEditar($livro['titulo']) ?> — Editora Bricô</title>
-    <link rel="icon" href="../../faviconPreto.png" type="image/png" media="(prefers-color-scheme: light)">
-    <link rel="icon" href="../../faviconBranco.png" type="image/png" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="../imgs/faviconPreto.png" type="image/png" media="(prefers-color-scheme: light)">
+    <link rel="icon" href="../imgs/faviconBranco.png" type="image/png" media="(prefers-color-scheme: dark)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -403,7 +403,7 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 </head>
 <body id="topo-pagina" class="pagina-admin pagina-editar-livro">
 <header class="header">
-    <div class="logo-header"><a href="../../index.php" aria-label="Editora Bricô — início"><img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false"></a></div>
+    <div class="logo-header"><a href="../../index.php" aria-label="Editora Bricô — início"><img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false"></a></div>
     <nav class="menu-principal" aria-label="Navegação principal">
         <a href="../../index.php#livros">livros</a>
         <a href="../sobrenos/sobreNos.php">sobre</a>

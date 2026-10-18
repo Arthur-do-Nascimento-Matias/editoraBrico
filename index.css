@@ -392,6 +392,19 @@ button {
 
 }
 
+/* Centraliza o conjunto editorial sem ocupar toda a largura do monitor. */
+.secao-livros > .titulo-secao,
+.secao-livros > .linha-separadora,
+.secao-livros > .livro-item {
+
+    width: 100%;
+
+    max-width: 1100px;
+
+    margin-inline: auto;
+
+}
+
 
 
 .titulo-secao {
@@ -468,9 +481,9 @@ button {
 
     display: grid;
 
-    grid-template-columns: 270px 1fr;
+    grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
 
-    gap: 40px;
+    gap: clamp(25px, 3.5vw, 42px);
 
     padding: 30px 0;
 
@@ -484,7 +497,11 @@ button {
 
     align-items: flex-start;
 
-    justify-content: flex-start;
+    justify-content: center;
+
+    justify-self: center;
+
+    width: fit-content;
 
 }
 
@@ -744,7 +761,7 @@ button {
 
 .livro-invertido {
 
-    grid-template-columns: 1fr 270px;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 250px);
 
 }
 
@@ -754,7 +771,7 @@ button {
 
     grid-column: 2;
 
-    justify-content: flex-end;
+    justify-content: center;
 
 }
 
@@ -1523,7 +1540,13 @@ footer {
 
         order: 0;
 
-        justify-content: flex-start;
+        justify-content: center;
+
+    }
+
+    .livro-item .capa-livro {
+
+        align-self: center;
 
     }
 
@@ -1554,6 +1577,12 @@ footer {
         flex-direction: column;
 
         gap: 10px;
+
+        width: 100%;
+
+        max-width: 500px;
+
+        margin-inline: auto;
 
     }
 

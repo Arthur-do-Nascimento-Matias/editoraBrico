@@ -112,7 +112,7 @@ $destaques = $stmtDestaques->get_result();
 
         type="image/png"
 
-        href="faviconPreto.png"
+        href="/Frontend/imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -124,7 +124,7 @@ $destaques = $stmtDestaques->get_result();
 
         type="image/png"
 
-        href="faviconBranco.png"
+        href="/Frontend/imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -176,7 +176,7 @@ $destaques = $stmtDestaques->get_result();
 
             <img
 
-                src="isotipoPreto.png"
+                src="/Frontend/imgs/isotipoPreto.png"
 
                 alt="Editora Brico"
 
@@ -288,7 +288,7 @@ $destaques = $stmtDestaques->get_result();
 
                 <img
 
-                    src="logoBranco.png"
+                    src="/Frontend/imgs/logoBranco.png"
 
                     alt=""
 

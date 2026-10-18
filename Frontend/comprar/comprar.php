@@ -42,26 +42,54 @@ if (!$idLivro || !is_numeric($idLivro)) {
 
 }
 
+// A coluna id_autor pode não existir em instalações mais antigas.
+// Quando disponível, prioriza a relação com autores.id; caso contrário,
+// um ID numérico salvo em livro.autor também é reconhecido.
+$consultaColunaAutor = $mysqli->query("SHOW COLUMNS FROM livro LIKE 'id_autor'");
+$possuiIdAutor = $consultaColunaAutor && $consultaColunaAutor->num_rows > 0;
+if ($consultaColunaAutor) {
+    $consultaColunaAutor->free();
+}
+
+$identificadorAutorSql = $possuiIdAutor
+    ? "CASE
+        WHEN l.id_autor IS NOT NULL AND l.id_autor > 0 THEN l.id_autor
+        WHEN TRIM(l.autor) REGEXP '^[0-9]+$' THEN CAST(TRIM(l.autor) AS UNSIGNED)
+        ELSE NULL
+    END"
+    : "CASE
+        WHEN TRIM(l.autor) REGEXP '^[0-9]+$' THEN CAST(TRIM(l.autor) AS UNSIGNED)
+        ELSE NULL
+    END";
+
+// Fallback para livros antigos que armazenavam o nome, não o ID.
+$autorPeloNomeSql = "(SELECT a3.id FROM autores AS a3
+                     WHERE a3.nome = TRIM(l.autor)
+                     ORDER BY a3.id ASC LIMIT 1)";
+
 $stmt = $mysqli->prepare("
-
     SELECT
-
-        id,
-
-        titulo,
-
-        autor,
-
-        preco,
-
-        desconto_percentual,
-
-        descricao
-
-    FROM livro
-
-    WHERE id = ?
-
+        l.id,
+        l.titulo,
+        l.autor,
+        l.preco,
+        l.desconto_percentual,
+        l.descricao,
+        COALESCE(
+            NULLIF(TRIM(a.nome), ''),
+            NULLIF(TRIM(a_nome.nome), ''),
+            CASE
+                WHEN TRIM(l.autor) REGEXP '^[0-9]+$' THEN 'Autor não encontrado'
+                ELSE COALESCE(NULLIF(TRIM(l.autor), ''), 'Autoria não informada')
+            END
+        ) AS nome_autor,
+        COALESCE(NULLIF(a.slug, ''), NULLIF(a_nome.slug, '')) AS autor_slug,
+        COALESCE(a.id, a_nome.id) AS autor_id
+    FROM livro AS l
+    LEFT JOIN autores AS a ON a.id = $identificadorAutorSql
+    LEFT JOIN autores AS a_nome ON a_nome.id = $autorPeloNomeSql
+    WHERE l.id = ?
+    LIMIT 1
 ");
 
 $stmt->bind_param("i", $idLivro);
@@ -76,6 +104,20 @@ if (!$livro) {
 
     die("Livro não encontrado.");
 
+}
+
+// O slug leva diretamente ao perfil do autor. Se estiver vazio, usa o ID.
+// Caso o cadastro não exista, permite navegar à página geral de autores.
+$nomeAutor = (string) ($livro['nome_autor'] ?? 'Autoria não informada');
+$slugAutor = trim((string) ($livro['autor_slug'] ?? ''));
+$idAutor = (int) ($livro['autor_id'] ?? 0);
+
+if ($slugAutor !== '') {
+    $linkAutor = '../autores/autor.php?slug=' . rawurlencode($slugAutor);
+} elseif ($idAutor > 0) {
+    $linkAutor = '../autores/autor.php?id=' . $idAutor;
+} else {
+    $linkAutor = '../autores/autores.php';
 }
 
 $temDesconto = bricoTemDesconto($livro['preco'], $livro['desconto_percentual']);
@@ -146,7 +188,7 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -158,7 +200,7 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -167,6 +209,8 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 <style>
 .desconto-preco-original {margin:8px 0 4px;color:#777;text-decoration:line-through;font:13px "Space Mono",monospace;}
 .desconto-selo-comprar {display:inline-block;width:fit-content;margin:0 0 9px;padding:6px 10px;background:#f39a00;color:#171820;font:700 11px "Space Mono",monospace;}
+.autor .link-autor {color:inherit;text-decoration:none;text-underline-offset:4px;}
+.autor .link-autor:hover, .autor .link-autor:focus-visible {text-decoration:underline;}
 </style>
 </head>
 
@@ -180,7 +224,7 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 
             <img
 
-                src="../../isotipoPreto.png"
+                src="../imgs/isotipoPreto.png"
 
                 alt="Editora Brico"
 
@@ -214,13 +258,7 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 
         <a href="../pedidos/meusPedidos.php">
 
-            meus pedidos
-
-        </a>
-
-        <a href="../autores/autores.php">
-
-            autores
+            Meus pedidos
 
         </a>
 
@@ -348,7 +386,11 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 
                 <strong>
 
-                    <?= htmlspecialchars($livro["autor"]) ?>
+                    <a
+                        class="link-autor"
+                        href="<?= htmlspecialchars($linkAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                        aria-label="Conhecer <?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                    ><?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
 
                 </strong>
 
@@ -585,7 +627,7 @@ $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual
 
             <img
 
-                src="../../logoBranco.png"
+                src="../imgs/logoBranco.png"
 
                 alt=""
 

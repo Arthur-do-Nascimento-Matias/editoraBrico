@@ -76,7 +76,7 @@ unset($_SESSION['cotacao_frete']);
 
         type="image/png"
 
-        href="../../faviconPreto.png"
+        href="../imgs/faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -90,7 +90,7 @@ unset($_SESSION['cotacao_frete']);
 
         type="image/png"
 
-        href="../../faviconBranco.png"
+        href="../imgs/faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
