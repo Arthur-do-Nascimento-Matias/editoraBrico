@@ -8,6 +8,20 @@ error_reporting(E_ALL);
 
 session_start();
 
+// Usuários autenticados não devem acessar login, cadastro nem recuperação.
+// A checagem ocorre antes de qualquer envio de e-mail ou operação no banco.
+if (!empty($_SESSION['id'])) {
+    header('Cache-Control: no-store, private');
+    header(
+        'Location: ' . (!empty($_SESSION['checkout_pendente'])
+            ? '../endereco/retomarCheckout.php' : '../../index.php'),
+        true,
+        ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? 303 : 302
+    );
+    exit;
+}
+
+
 // Mesma máscara de e-mail usada no cabeçalho da página inicial.
 function mascararEmail(string $email): string
 {
@@ -301,146 +315,19 @@ function enviarCodigoEmail($email, $codigo): bool
 
         $mail->addAddress($email);
 
-        // Logo incorporada ao e-mail, como na recuperação de senha.
-        // Os caminhos usados no recuperarSenha.php têm prioridade. Em instalações
-        // antigas, a logo também pode estar na raiz do projeto.
-        $localizarLogo = static function (string $nome): ?string {
-            $caminhos = [
-                __DIR__ . '/../imgs/' . $nome,
-                __DIR__ . '/../../' . $nome
-            ];
-            foreach ($caminhos as $caminho) {
-                if (is_file($caminho) && is_readable($caminho)) {
-                    return $caminho;
-                }
-            }
-            return null;
-        };
+        $mail->isHTML(false);
 
-        $logoPreta = $localizarLogo('logoPreto.png');
-        $logoBranca = $localizarLogo('logoBranco.png');
+        $mail->Subject = 'Código de verificação - Editora Brico';
 
-        if ($logoPreta !== null) {
-            $mail->addEmbeddedImage(
-                $logoPreta,
-                'brico_cadastro_logo_preta',
-                'logoPreto.png',
-                'base64',
-                'image/png'
-            );
-        }
-        if ($logoPreta !== null && $logoBranca !== null) {
-            $mail->addEmbeddedImage(
-                $logoBranca,
-                'brico_cadastro_logo_branca',
-                'logoBranco.png',
-                'base64',
-                'image/png'
-            );
-        }
+        $mail->Body = "Olá!\n\n"
 
-        // Sem dependência de imagem externa: se não houver logo, mostra a marca em texto.
-        $marcaHtml = $logoPreta !== null
-            ? '<img class="email-logo-preta" src="cid:brico_cadastro_logo_preta" '
-                . 'alt="Editora Bricô" width="320" '
-                . 'style="display:block;width:100%;max-width:320px;height:auto;border:0;">'
-            : '<span style="font-family:Arial,Helvetica,sans-serif;color:#171820;'
-                . 'font-size:30px;line-height:1.1;font-weight:800;">editora bricô.</span>';
+            . "Seu código de verificação da Editora Brico é:\n\n"
 
-        if ($logoPreta !== null && $logoBranca !== null) {
-            $marcaHtml .= '<img class="email-logo-branca" src="cid:brico_cadastro_logo_branca" '
-                . 'alt="" width="320" aria-hidden="true" '
-                . 'style="display:none;max-height:0;overflow:hidden;mso-hide:all;'
-                . 'width:100%;max-width:320px;height:auto;border:0;">';
-        }
+            . $codigo . "\n\n"
 
-        // O código é gerado no servidor (6 dígitos), mas também é escapado
-        // ao ser interpolado no HTML.
-        $codigoHtml = htmlspecialchars((string) $codigo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            . "Esse código é válido por 10 minutos.\n\n"
 
-        $mail->isHTML(true);
-        $mail->Subject = 'Verifique seu e-mail - Editora Bricô';
-
-        $mail->Body = <<<HTML
-<!doctype html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light only">
-    <meta name="supported-color-schemes" content="light dark">
-    <meta name="x-apple-disable-message-reformatting">
-    <title>Verifique seu e-mail — Editora Bricô</title>
-    <style type="text/css">
-        /* Clientes compatíveis podem alternar a logo no modo escuro.
-           No Gmail, a logo preta sobre o fundo claro é o fallback. */
-        .email-logo-preta { display:block !important; }
-        .email-logo-branca { display:none !important; max-height:0 !important; overflow:hidden !important; }
-        @media screen and (max-width:480px) {
-            .email-externo { padding:12px 8px !important; }
-            .email-cabecalho { padding:26px 20px 18px !important; }
-            .email-conteudo { padding:8px 20px 30px !important; }
-            .email-titulo { font-size:26px !important; }
-            .email-codigo { font-size:32px !important; letter-spacing:5px !important; }
-            .email-rodape { padding:18px 20px !important; }
-        }
-        @media (prefers-color-scheme:dark) {
-            .email-cabecalho { background-color:#202128 !important; }
-            .email-logo-preta { display:none !important; max-height:0 !important; }
-            .email-logo-branca { display:block !important; max-height:none !important; height:auto !important; }
-            .email-marca-texto { color:#faf6ec !important; }
-        }
-        [data-ogsc] .email-cabecalho { background-color:#202128 !important; }
-        [data-ogsc] .email-logo-preta { display:none !important; max-height:0 !important; }
-        [data-ogsc] .email-logo-branca { display:block !important; max-height:none !important; height:auto !important; }
-    </style>
-</head>
-<body bgcolor="#f4f0e9" style="margin:0;padding:0;width:100%;background-color:#f4f0e9;color:#171820;font-family:Arial,Helvetica,sans-serif;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f4f0e9" style="width:100%;border-collapse:collapse;background-color:#f4f0e9;">
-    <tr>
-        <td class="email-externo" align="center" bgcolor="#f4f0e9" style="padding:32px 12px;background-color:#f4f0e9;">
-            <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#faf6ec" style="width:100%;max-width:560px;border-collapse:collapse;background-color:#faf6ec;table-layout:fixed;">
-                <tr>
-                    <td class="email-cabecalho" bgcolor="#faf6ec" style="padding:36px 34px 22px;background-color:#faf6ec;">
-                        {$marcaHtml}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="email-conteudo" bgcolor="#faf6ec" style="padding:10px 34px 40px;background-color:#faf6ec;word-wrap:break-word;overflow-wrap:break-word;">
-                        <div style="height:3px;line-height:3px;font-size:0;background-color:#171820;margin:0 0 30px;">&nbsp;</div>
-                        <p style="font-size:11px;line-height:1.5;letter-spacing:1.8px;text-transform:uppercase;font-weight:700;color:#6d6b70;margin:0 0 14px;">CADASTRO / VERIFICAÇÃO</p>
-                        <h1 class="email-titulo" style="font-family:Arial,Helvetica,sans-serif;font-size:29px;line-height:1.2;letter-spacing:-1px;margin:0 0 20px;color:#171820;">Seu próximo capítulo começa aqui.</h1>
-                        <p style="font-size:16px;line-height:1.7;margin:0 0 15px;color:#171820;">Olá!</p>
-                        <p style="font-size:16px;line-height:1.7;margin:0 0 24px;color:#171820;">Recebemos sua solicitação de cadastro na Editora Bricô. Para confirmar seu endereço de e-mail, informe o código abaixo na tela de verificação.</p>
-                        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#eee7dd" style="width:100%;border-collapse:collapse;background-color:#eee7dd;">
-                            <tr>
-                                <td align="center" bgcolor="#eee7dd" style="padding:26px 12px 24px;background-color:#eee7dd;">
-                                    <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.4;letter-spacing:1.5px;font-weight:700;color:#55545a;margin:0 0 12px;">SEU CÓDIGO DE VERIFICAÇÃO</p>
-                                    <div class="email-codigo" style="font-family:Arial,Helvetica,sans-serif;font-size:38px;line-height:1.2;letter-spacing:8px;font-weight:800;color:#171820;white-space:nowrap;">{$codigoHtml}</div>
-                                </td>
-                            </tr>
-                        </table>
-                        <p style="font-size:14px;line-height:1.7;margin:25px 0 0;color:#55545a;">Este código é válido por <strong style="color:#171820;">10 minutos</strong>. Não compartilhe o código com outras pessoas.</p>
-                        <p style="font-size:14px;line-height:1.7;margin:12px 0 0;color:#55545a;">Se você não tentou criar uma conta, pode ignorar esta mensagem.</p>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="email-rodape" bgcolor="#202128" style="padding:18px 34px;background-color:#202128;color:#faf6ec;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;">
-                        © Editora Bricô. Esta é uma mensagem automática.
-                    </td>
-                </tr>
-            </table>
-        </td>
-    </tr>
-</table>
-</body>
-</html>
-HTML;
-
-        $mail->AltBody = "Olá!\n\n"
-            . "Seu código de verificação da Editora Bricô é: {$codigo}\n\n"
-            . "O código é válido por 10 minutos. Não o compartilhe.\n\n"
-            . "Se você não tentou criar uma conta, ignore esta mensagem.";
+            . "Se você não realizou esse cadastro, ignore este email.";
 
         $mail->send();
 
@@ -574,7 +461,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     header(
 
-                        "Location: ../../index.php"
+                        'Location: ' . (!empty($_SESSION['checkout_pendente'])
+                            ? '../endereco/retomarCheckout.php' : '../../index.php')
 
                     );
 
@@ -1413,11 +1301,11 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
         rel="stylesheet"
 
-        href="login.css?v=header-index-1"
+        href="login.css?v=header-5-1"
 
     >
 
-    <link rel="stylesheet" href="header-index.css?v=1">
+    <link rel="stylesheet" href="header-index.css?v=header-5-1">
 
     <link
 
@@ -1425,7 +1313,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
         type="image/png"
 
-        href="../imgs/faviconPreto.png"
+        href="../../faviconPreto.png"
 
         media="(prefers-color-scheme: light)"
 
@@ -1437,7 +1325,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
         type="image/png"
 
-        href="../imgs/faviconBranco.png"
+        href="../../faviconBranco.png"
 
         media="(prefers-color-scheme: dark)"
 
@@ -1460,9 +1348,8 @@ if (($_GET["senha"] ?? "") === "alterada") {
         <a href="../../index.php#livros">livros</a>
         <a href="../sobrenos/sobreNos.php">sobre</a>
         <a href="../../index.php#contato">contato</a>
-        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
-
-            <a href="../autores/autores.php">autores</a>
+        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+        <a href="../autores/autores.php">autores</a>
     </nav>
 
     <div class="header-direita">
@@ -1533,7 +1420,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
                 ) { ?>
 
-                    <h2>criar conta</h2>
+                    <h2>Criar conta</h2>
 
                     <?php if (
 
@@ -1671,7 +1558,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
                     <!-- TROCA -->
 
-                    <div class="troca"><h2>já tem<br>conta?</h2><p>entre com seu e-mail e senha.</p><a class="troca-login" role="button" tabindex="0">entrar</a></div>
+                    <div class="troca"><h2>Já tem<br>conta?</h2><p>Entre com seu e-mail e senha.</p><a class="troca-login" role="button" tabindex="0">entrar</a></div>
 
                 <?php } else { ?>
 
@@ -1851,7 +1738,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
             >
 
-                <h2>entrar</h2>
+                <h2>Entrar</h2>
 
                 <!-- MENSAGEM -->
 
@@ -1963,7 +1850,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
                 <!-- TROCA -->
 
-                <div class="troca"><h2>seu próximo<br>capítulo.</h2><p>crie sua conta e descubra novas histórias.</p><a class="troca-cadastro" role="button" tabindex="0">criar conta</a></div>
+                <div class="troca"><h2>Seu próximo<br>capítulo.</h2><p>"O orgulho é um professor severo" <br> -Luciano Rosa</p><a class="troca-cadastro" role="button" tabindex="0">criar conta</a></div>
 
             </div>
 

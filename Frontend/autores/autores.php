@@ -809,7 +809,7 @@ $totalChamadas = count($chamadasEditoriais);
 
                         <?php for ($i = 0; $i < 12; $i++): ?>
 
-                            <span>editora bricô</span><b>✹</b>
+                            <span>bricô editora</span><b>✹</b>
 
                         <?php endfor; ?>
 

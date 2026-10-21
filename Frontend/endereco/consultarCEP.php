@@ -1,118 +1,137 @@
 <?php
 
-session_start();
+header('Content-Type: application/json; charset=UTF-8');
+header('Cache-Control: no-store');
 
-if (!isset($_SESSION['id'])) {
+function responder(int $status, array $dados): void
+{
+    http_response_code($status);
 
-    header("Location: ../login/login.php");
+    echo json_encode(
+        $dados,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
 
     exit;
 }
 
-header("Content-Type: application/json; charset=UTF-8");
+// Consulta pública: não exige login ou sessão.
 
-$cep = $_GET["cep"] ?? "";
-
-$cep = preg_replace("/\D/", "", $cep);
-
-if (!preg_match("/^\d{8}$/", $cep)) {
-    echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "CEP inválido."
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+    responder(405, [
+        'sucesso' => false,
+        'mensagem' => 'Método não permitido.'
     ]);
-
-    exit;
 }
 
+// Obtém e valida o CEP.
+$cepInformado = $_GET['cep'] ?? '';
 
-$url = "https://viacep.com.br/ws/" . $cep . "/json/";
+$cep = is_string($cepInformado)
+    ? preg_replace('/\D/', '', $cepInformado)
+    : '';
+
+if (!preg_match('/^\d{8}$/', $cep)) {
+    responder(400, [
+        'sucesso' => false,
+        'mensagem' => 'CEP inválido.'
+    ]);
+}
+
+// URL correta do ViaCEP.
+$url = 'https://viacep.com.br/ws/' . $cep . '/json/';
+
+if (!function_exists('curl_init')) {
+    responder(500, [
+        'sucesso' => false,
+        'mensagem' => 'A extensão cURL não está habilitada.'
+    ]);
+}
 
 $ch = curl_init();
 
-curl_setopt_array($ch, [
+if ($ch === false) {
+    responder(500, [
+        'sucesso' => false,
+        'mensagem' => 'Não foi possível iniciar a consulta.'
+    ]);
+}
+
+$configuracoes = [
     CURLOPT_URL => $url,
     CURLOPT_RETURNTRANSFER => true,
-
     CURLOPT_TIMEOUT => 10,
     CURLOPT_CONNECTTIMEOUT => 5,
-    CURLOPT_FOLLOWLOCATION => true,
-
+    CURLOPT_FOLLOWLOCATION => false,
     CURLOPT_SSL_VERIFYPEER => true,
     CURLOPT_SSL_VERIFYHOST => 2,
+    CURLOPT_USERAGENT => 'EditoraBrico/1.0',
+];
 
-    CURLOPT_CAINFO => __DIR__ . "/../../certificados/cacert.pem",
+// Usa certificado personalizado somente se existir.
+$certificado = __DIR__ . '/../../certificados/cacert.pem';
 
-    CURLOPT_USERAGENT => "EditoraBrico/1.0"
-]);
+if (is_file($certificado) && is_readable($certificado)) {
+    $configuracoes[CURLOPT_CAINFO] = $certificado;
+}
 
+curl_setopt_array($ch, $configuracoes);
+
+// Executa a consulta.
 $resposta = curl_exec($ch);
 
-
-// IMPORTANTE:
-// não usamos curl_close() no PHP 8.5
-
-
 if ($resposta === false) {
-
     $erro = curl_error($ch);
     $codigoErro = curl_errno($ch);
 
-    echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "Erro ao consultar o ViaCEP.",
-        "codigo_curl" => $codigoErro,
-        "erro_curl" => $erro
-    ], JSON_UNESCAPED_UNICODE);
+    error_log(
+        "Erro ViaCEP (cURL {$codigoErro}): {$erro}"
+    );
 
-    exit;
+    responder(502, [
+        'sucesso' => false,
+        'mensagem' => 'Não foi possível consultar o ViaCEP.'
+    ]);
 }
 
-
-$statusHTTP = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
+// Verifica o status HTTP.
+$statusHTTP = curl_getinfo(
+    $ch,
+    CURLINFO_HTTP_CODE
+);
 
 if ($statusHTTP !== 200) {
-
-    echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "O ViaCEP retornou um erro.",
-        "http" => $statusHTTP
-    ], JSON_UNESCAPED_UNICODE);
-
-    exit;
+    responder(502, [
+        'sucesso' => false,
+        'mensagem' => 'O ViaCEP retornou um erro.',
+        'http' => $statusHTTP
+    ]);
 }
 
-
+// Decodifica a resposta.
 $dados = json_decode($resposta, true);
 
-
 if (!is_array($dados)) {
-
-    echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "A resposta do ViaCEP não é um JSON válido."
-    ], JSON_UNESCAPED_UNICODE);
-
-    exit;
+    responder(502, [
+        'sucesso' => false,
+        'mensagem' => 'Resposta inválida do ViaCEP.'
+    ]);
 }
 
-
-if (isset($dados["erro"]) && $dados["erro"] === true) {
-
-    echo json_encode([
-        "sucesso" => false,
-        "mensagem" => "CEP não encontrado."
-    ], JSON_UNESCAPED_UNICODE);
-
-    exit;
+// Verifica se o CEP foi encontrado.
+if (!empty($dados['erro'])) {
+    responder(404, [
+        'sucesso' => false,
+        'mensagem' => 'CEP não encontrado.'
+    ]);
 }
 
-
-echo json_encode([
-    "sucesso" => true,
-    "cep" => $dados["cep"] ?? "",
-    "logradouro" => $dados["logradouro"] ?? "",
-    "bairro" => $dados["bairro"] ?? "",
-    "localidade" => $dados["localidade"] ?? "",
-    "uf" => $dados["uf"] ?? ""
-], JSON_UNESCAPED_UNICODE);
+// Retorna os dados do endereço.
+responder(200, [
+    'sucesso' => true,
+    'cep' => $dados['cep'] ?? '',
+    'logradouro' => $dados['logradouro'] ?? '',
+    'bairro' => $dados['bairro'] ?? '',
+    'localidade' => $dados['localidade'] ?? '',
+    'uf' => $dados['uf'] ?? ''
+]);

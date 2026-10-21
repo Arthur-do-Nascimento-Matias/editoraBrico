@@ -209,7 +209,7 @@ if ($bio === '') $bio = 'Biografia em breve.';
                 <?php for ($volta = 0; $volta < 2; $volta++): ?>
                     <div class="faixa-metade">
                         <?php for ($i = 0; $i < 24; $i++): ?>
-                            <span>editora bricô</span><b>✹</b>
+                            <span>bricô editora</span><b>✹</b>
                         <?php endfor; ?>
                     </div>
                 <?php endfor; ?>

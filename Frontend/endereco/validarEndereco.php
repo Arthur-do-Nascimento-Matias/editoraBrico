@@ -1,23 +1,30 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['id'])) {
-    header('Location: ../login/login.php');
-    exit;
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
 }
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+$retomandoCheckout = defined('BRICO_RETOMANDO_CHECKOUT') && BRICO_RETOMANDO_CHECKOUT === true;
+if (!$retomandoCheckout && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Location: endereco.php');
     exit;
 }
+if ($retomandoCheckout) {
+    // Dados originados de uma sessão validada no retomarCheckout.php.
+    $pendente = $_SESSION['checkout_pendente'] ?? null;
+    if (empty($_SESSION['id']) || !is_array($pendente)
+        || !is_array($pendente['dados'] ?? null)) {
+        http_response_code(403);
+        exit('Não há checkout pendente para continuar.');
+    }
+    $_POST = $pendente['dados'];
+}
 
 require_once __DIR__ . '/../../Backend/conexao.php';
-require_once __DIR__ . '/../../Backend/descontos.php';
 require_once __DIR__ . '/../../Backend/freteMelhorEnvio.php';
+require_once __DIR__ . '/../../Backend/descontos.php';
 
-$idUsuario = (int) $_SESSION['id'];
-$idLivro = filter_input(INPUT_POST, 'id_livro', FILTER_VALIDATE_INT);
-$servicoEscolhido = filter_input(INPUT_POST, 'servico_frete_id', FILTER_VALIDATE_INT);
-$precoExibidoCentavos = filter_input(INPUT_POST, 'preco_exibido_centavos', FILTER_VALIDATE_INT);
+$idUsuario = (int) ($_SESSION['id'] ?? 0);
+$idLivro = filter_var($_POST['id_livro'] ?? null, FILTER_VALIDATE_INT);
+$servicoEscolhido = filter_var($_POST['servico_frete_id'] ?? null, FILTER_VALIDATE_INT);
 $csrf = (string) ($_POST['csrf_token'] ?? '');
 if ($csrf === '' || !hash_equals((string) ($_SESSION['csrf_checkout'] ?? ''), $csrf)) {
     http_response_code(403);
@@ -110,13 +117,21 @@ try {
     exit(htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 }
 
-// Exige uma cotação recente desta sessão, deste usuário e para o mesmo livro/CEP.
+// Valida a cotação da sessão mesmo quando ela foi feita antes do login.
 $cotacao = $_SESSION['cotacao_frete'] ?? null;
+$usuarioDaCotacao = is_array($cotacao) ? ($cotacao['usuario'] ?? null) : null;
+$usuarioCompativel = ($usuarioDaCotacao === null)
+    || ($idUsuario > 0 && (int) $usuarioDaCotacao === $idUsuario);
 if (!$servicoEscolhido || !is_array($cotacao)
-    || ($cotacao['usuario'] ?? 0) !== $idUsuario
+    || !$usuarioCompativel
     || ($cotacao['livro'] ?? 0) !== (int) $idLivro
     || ($cotacao['cep'] ?? '') !== $cep
     || time() - (int) ($cotacao['criado_em'] ?? 0) > 600) {
+    if ($retomandoCheckout && $idLivro) {
+        unset($_SESSION['cotacao_frete']);
+        header('Location: endereco.php?id=' . (int) $idLivro . '&retomar=1', true, 303);
+        exit;
+    }
     http_response_code(409);
     exit('O cálculo de frete expirou ou o CEP foi alterado. Volte e consulte novamente.');
 }
@@ -131,6 +146,33 @@ foreach ($cotacao['opcoes'] as $opcao) {
 if (!$opcaoOferecida) {
     http_response_code(422);
     exit('Escolha um serviço de entrega válido.');
+}
+
+// Só exige autenticação depois de validar os dados e a cotação.
+// Os dados nunca são enviados na URL nem guardados em localStorage.
+if ($idUsuario < 1) {
+    $camposPermitidos = [
+        'csrf_token', 'id_livro', 'servico_frete_id', 'cpf', 'cep',
+        'rua', 'bairro', 'cidade', 'estado', 'numero', 'complemento',
+        'nome', 'telefone',
+    ];
+    $dadosParaRetomar = [];
+    foreach ($camposPermitidos as $campo) {
+        $valor = $_POST[$campo] ?? '';
+        if (!is_scalar($valor) || strlen((string) $valor) > 512) {
+            http_response_code(422);
+            exit('Dados de endereço inválidos.');
+        }
+        $dadosParaRetomar[$campo] = (string) $valor;
+    }
+    $_SESSION['checkout_pendente'] = [
+        'id_livro' => (int) $idLivro,
+        'criado_em' => time(),
+        'dados' => $dadosParaRetomar,
+    ];
+    session_write_close();
+    header('Location: ../login/login.php', true, 303);
+    exit;
 }
 try {
     // A cotação é refeita NO SERVIDOR antes de criar a compra.
@@ -149,21 +191,30 @@ foreach ($opcoesAtuais as $opcao) {
 }
 if (!$opcaoAtual || $opcaoAtual['valor_centavos'] !== $opcaoOferecida['valor_centavos']) {
     unset($_SESSION['cotacao_frete']);
+    if ($retomandoCheckout) {
+        header('Location: endereco.php?id=' . (int) $idLivro . '&retomar=1', true, 303);
+        exit;
+    }
     http_response_code(409);
     exit('O preço do frete mudou ou o serviço ficou indisponível. Volte e refaça a cotação.');
 }
 
-$stmtDesconto = $mysqli->prepare('SELECT preco, desconto_percentual FROM livro WHERE id = ? LIMIT 1');
-$stmtDesconto->bind_param('i', $idLivro);
-$stmtDesconto->execute();
-$valoresLivro = $stmtDesconto->get_result()->fetch_assoc();
-$stmtDesconto->close();
-if (!$valoresLivro) { http_response_code(404); exit('Livro não encontrado.'); }
-$subtotalCentavos = bricoPrecoComDescontoCentavos($valoresLivro['preco'], $valoresLivro['desconto_percentual']);
-if ($precoExibidoCentavos === false || $precoExibidoCentavos === null || $subtotalCentavos !== (int) $precoExibidoCentavos) {
-    http_response_code(409);
-    exit('O preço do livro mudou. Volte à página de entrega, confira o novo valor e faça uma nova cotação antes de pagar.');
+// Consulta o preço e o desconto atuais no banco (nunca no formulário).
+$stmtPreco = $mysqli->prepare(
+    'SELECT preco, desconto_percentual FROM livro WHERE id = ? LIMIT 1'
+);
+$stmtPreco->bind_param('i', $idLivro);
+$stmtPreco->execute();
+$dadosPreco = $stmtPreco->get_result()->fetch_assoc();
+$stmtPreco->close();
+if (!$dadosPreco) {
+    http_response_code(404);
+    exit('Livro não encontrado.');
 }
+$subtotalCentavos = bricoPrecoComDescontoCentavos(
+    $dadosPreco['preco'],
+    $dadosPreco['desconto_percentual']
+);
 $freteCentavos = (int) $opcaoAtual['valor_centavos'];
 $subtotalLivro = $subtotalCentavos / 100;
 $freteValor = $freteCentavos / 100;
@@ -179,17 +230,6 @@ try {
     // É importante que compras e enderecos_pedidos utilizem InnoDB.
     // Se o endereço falhar, a compra também deve ser desfeita.
     $mysqli->begin_transaction();
-
-    // Trava o preço durante o registro, impedindo que o desconto mude
-    // entre a conferência visual e a criação do pedido.
-    $stmtPreco = $mysqli->prepare('SELECT preco, desconto_percentual FROM livro WHERE id = ? FOR UPDATE');
-    $stmtPreco->bind_param('i', $idLivro);
-    $stmtPreco->execute();
-    $precoTravado = $stmtPreco->get_result()->fetch_assoc();
-    $stmtPreco->close();
-    if (!$precoTravado || bricoPrecoComDescontoCentavos($precoTravado['preco'], $precoTravado['desconto_percentual']) !== $subtotalCentavos) {
-        throw new RuntimeException('O preço do livro mudou durante o checkout.');
-    }
 
     $stmtCompra = $mysqli->prepare(
         'INSERT INTO compras
@@ -233,10 +273,6 @@ try {
     $mysqli->commit();
 } catch (Throwable $erro) {
     try { $mysqli->rollback(); } catch (Throwable $ignorado) {}
-    if ($erro->getMessage() === 'O preço do livro mudou durante o checkout.') {
-        http_response_code(409);
-        exit('O desconto mudou enquanto você preenchia o pedido. Reabra a página de entrega para conferir o valor.');
-    }
     error_log('Falha ao registrar compra e endereço: ' . $erro->getMessage());
     http_response_code(500);
     exit('Não foi possível registrar o pedido. Confira a configuração do banco e tente novamente.');
@@ -244,7 +280,7 @@ try {
 
 // O CPF é guardado temporariamente para criar o Pix.
 // O ID da compra fica APENAS na sessão e não é incluído na URL de criação.
-unset($_SESSION['cotacao_frete']);
+unset($_SESSION['cotacao_frete'], $_SESSION['checkout_pendente']);
 $_SESSION['cpf_pagamento'] = $cpf;
 $_SESSION['brico_compra_pagamento_id'] = $idCompra;
 

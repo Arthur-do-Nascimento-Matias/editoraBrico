@@ -324,7 +324,7 @@ $destaques = $stmtDestaques->get_result();
             <?php for ($copia = 0; $copia < 2; $copia++): ?>
                 <div class="faixa-conteudo" <?= $copia === 1 ? 'aria-hidden="true"' : '' ?>>
                     <?php for ($indice = 0; $indice < 14; $indice++): ?>
-                        <span>editora bricô</span>
+                        <span>bricô editora</span>
                         <b aria-hidden="true">✹</b>
                     <?php endfor; ?>
                 </div>
@@ -344,7 +344,7 @@ $destaques = $stmtDestaques->get_result();
 
             <div>
 
-                <h1>livros</h1>
+                <h1>Livros</h1>
 
                 <span class="contador-livros">
 
@@ -573,7 +573,7 @@ $destaques = $stmtDestaques->get_result();
 
                 <img
 
-                    src="logoBranco.png"
+                    src="/Frontend/imgs/logoBranco.png"
 
                     alt="Bricô Editora"
 
