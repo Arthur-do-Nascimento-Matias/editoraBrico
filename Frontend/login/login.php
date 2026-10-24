@@ -9,33 +9,54 @@ error_reporting(E_ALL);
 session_start();
 
 // Usuários autenticados não devem acessar login, cadastro nem recuperação.
-// A checagem ocorre antes de qualquer envio de e-mail ou operação no banco.
-if (!empty($_SESSION['id'])) {
-    header('Cache-Control: no-store, private');
-    header(
-        'Location: ' . (!empty($_SESSION['checkout_pendente'])
-            ? '../endereco/retomarCheckout.php' : '../../index.php'),
-        true,
-        ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? 303 : 302
-    );
-    exit;
-}
 
+// A checagem ocorre antes de qualquer envio de e-mail ou operação no banco.
+
+if (!empty($_SESSION['id'])) {
+
+    header('Cache-Control: no-store, private');
+
+    header(
+
+        'Location: ' . (!empty($_SESSION['checkout_pendente'])
+
+            ? '../endereco/retomarCheckout.php' : '../../index.php'),
+
+        true,
+
+        ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? 303 : 302
+
+    );
+
+    exit;
+
+}
 
 // Mesma máscara de e-mail usada no cabeçalho da página inicial.
-function mascararEmail(string $email): string
-{
-    $partes = explode('@', trim($email), 2);
-    if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
-        return '***';
-    }
-    [$nome, $dominio] = $partes;
-    $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
-    if (!$caracteres) return '***';
-    $visiveis = min(4, (int) floor(count($caracteres) / 2));
-    return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
-}
 
+function mascararEmail(string $email): string
+
+{
+
+    $partes = explode('@', trim($email), 2);
+
+    if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
+
+        return '***';
+
+    }
+
+    [$nome, $dominio] = $partes;
+
+    $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
+
+    if (!$caracteres) return '***';
+
+    $visiveis = min(4, (int) floor(count($caracteres) / 2));
+
+    return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
+
+}
 
 require_once __DIR__ . "/../../vendor/autoload.php";
 
@@ -57,8 +78,6 @@ $mensagemVerificacao = "";
 
 $acao = $_POST["acao"] ?? "";
 
-
-
 // Somente o cadastro via JavaScript recebe JSON; login e verificacao seguem normalmente.
 
 $cadastroAjax = (
@@ -71,8 +90,6 @@ $cadastroAjax = (
 
 );
 
-
-
 if ($cadastroAjax) {
 
     // Impede que notices de desenvolvimento quebrem a resposta JSON.
@@ -80,8 +97,6 @@ if ($cadastroAjax) {
     ini_set('display_errors', '0');
 
 }
-
-
 
 // =====================================================
 
@@ -218,13 +233,17 @@ if ($acao === "reenviar_codigo") {
     }
 
 }
+
 /*
-*=================================*
 
-*ENVIO DO EMAIL*
+**=================================**
 
-*=================================*
+**ENVIO DO EMAIL**
+
+**=================================**
+
 */
+
 function enviarCodigoEmail($email, $codigo): bool
 
 {
@@ -301,8 +320,6 @@ function enviarCodigoEmail($email, $codigo): bool
 
         );
 
-
-
         $mail->addReplyTo(
 
             'contato@bricoeditora.com.br',
@@ -310,8 +327,6 @@ function enviarCodigoEmail($email, $codigo): bool
             'Editora Brico'
 
         );
-
-
 
         $mail->addAddress($email);
 
@@ -344,23 +359,31 @@ function enviarCodigoEmail($email, $codigo): bool
     }
 
 }
+
 /*
-*=================================*
 
-POST
+**=================================**
 
-*=================================*
+*POST*
+
+**=================================**
+
 */
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $acao = $_POST["acao"] ?? "";
+
 /*
-*    =================================*
 
-*    LOGIN*
+**    =================================**
 
-*    =================================*
+**    LOGIN**
+
+**    =================================**
+
 */
+
     if ($acao === "login") {
 
         $email = trim($_POST["email"] ?? "");
@@ -390,13 +413,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $mensagemLogin = "A senha deve ter pelo menos 8 caracteres.";
 
         } else {
+
 /*
-*            =================================*
 
-*            BUSCA USUÁRIO*
+**            =================================**
 
-*            =================================*
+**            BUSCA USUÁRIO**
+
+**            =================================**
+
 */
+
             $stmt = $mysqli->prepare(
 
                 "SELECT id, email, senha, adm
@@ -426,13 +453,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $usuario =
 
                     $resultado->fetch_assoc();
+
 /*
-*                =================================*
 
-*                VERIFICA SENHA*
+**                =================================**
 
-*                =================================*
+**                VERIFICA SENHA**
+
+**                =================================**
+
 */
+
                 if (
 
                     password_verify(
@@ -462,6 +493,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     header(
 
                         'Location: ' . (!empty($_SESSION['checkout_pendente'])
+
                             ? '../endereco/retomarCheckout.php' : '../../index.php')
 
                     );
@@ -489,13 +521,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
     }
+
 /*
-*    =================================*
 
-*    CADASTRO*
+**    =================================**
 
-*    =================================*
+**    CADASTRO**
+
+**    =================================**
+
 */
+
     if ($acao === "cadastro") {
 
         $email =
@@ -509,13 +545,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $senha2 =
 
             $_POST["senha2"] ?? "";
+
+        // Consentimento opcional: uma caixa desmarcada sempre significa NÃO.
+        $newsletterOptIn = (($_POST['receber_newsletter'] ?? '') === '1') ? 1 : 0;
+
 /*
-*        =================================*
 
-*        VALIDAÇÕES*
+**        =================================**
 
-*        =================================*
+**        VALIDAÇÕES**
+
+**        =================================**
+
 */
+
         if (empty($email)) {
 
             $mensagemCadastro =
@@ -559,13 +602,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         "As senhas são diferentes.";
 
         } else {
+
 /*
-*            =================================*
 
-*            VERIFICA SE EMAIL JÁ EXISTE*
+**            =================================**
 
-*            =================================*
+**            VERIFICA SE EMAIL JÁ EXISTE**
+
+**            =================================**
+
 */
+
             $stmt = $mysqli->prepare(
 
                 "SELECT id
@@ -601,13 +648,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     "Este email já está cadastrado.";
 
             } else {
+
 /*
-*                =================================*
 
-*                GERA CÓDIGO*
+**                =================================**
 
-*                =================================*
+**                GERA CÓDIGO**
+
+**                =================================**
+
 */
+
                 $codigo =
 
                     (string) random_int(
@@ -617,13 +668,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         999999
 
                     );
+
 /*
-*                =================================*
 
-*                HASH DA SENHA*
+**                =================================**
 
-*                =================================*
+**                HASH DA SENHA**
+
+**                =================================**
+
 */
+
                 $senhaHash =
 
                     password_hash(
@@ -633,13 +688,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         PASSWORD_DEFAULT
 
                     );
+
 /*
-*                =================================*
 
-*                HASH DO CÓDIGO*
+**                =================================**
 
-*                =================================*
+**                HASH DO CÓDIGO**
+
+**                =================================**
+
 */
+
                 $codigoHash =
 
                     password_hash(
@@ -649,15 +708,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         PASSWORD_DEFAULT
 
                     );
+
 /*
-*                =================================*
 
-*                DATA DE EXPIRAÇÃO*
+**                =================================**
 
-*                10 MINUTOS*
+**                DATA DE EXPIRAÇÃO**
 
-*                =================================*
+**                10 MINUTOS**
+
+**                =================================**
+
 */
+
                 $expiraEm =
 
                     date(
@@ -667,15 +730,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         time() + 600
 
                     );
+
 /*
-*                =================================*
 
-*                REMOVE VERIFICAÇÃO ANTIGA*
+**                =================================**
 
-*                DESSE EMAIL*
+**                REMOVE VERIFICAÇÃO ANTIGA**
 
-*                =================================*
+**                DESSE EMAIL**
+
+**                =================================**
+
 */
+
                 $stmt =
 
                     $mysqli->prepare(
@@ -697,13 +764,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $stmt->execute();
 
                 $stmt->close();
+
 /*
-*                =================================*
 
-*                INSERE NOVA VERIFICAÇÃO*
+**                =================================**
 
-*                =================================*
+**                INSERE NOVA VERIFICAÇÃO**
+
+**                =================================**
+
 */
+
                 $tentativas = 0;
 
                 $stmt = $mysqli->prepare(
@@ -720,17 +791,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                         expira_em,
 
-                        tentativas
+                        tentativas,
+
+                        newsletter_opt_in
 
                     )
 
-                    VALUES (?, ?, ?, ?, ?)"
+                    VALUES (?, ?, ?, ?, ?, ?)"
 
                 );
 
                 $stmt->bind_param(
 
-                    "ssssi",
+                    "ssssii",
 
                     $email,
 
@@ -740,20 +813,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $expiraEm,
 
-                    $tentativas
+                    $tentativas,
+
+                    $newsletterOptIn
 
                 );
 
                 if ($stmt->execute()) {
 
                     $stmt->close();
+
 /*
-*                    =================================*
 
-*                    ENVIA EMAIL*
+**                    =================================**
 
-*                    =================================*
+**                    ENVIA EMAIL**
+
+**                    =================================**
+
 */
+
                     if (
 
                         enviarCodigoEmail(
@@ -765,29 +844,37 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         )
 
                     ) {
+
 /*
-*                        =================================*
 
-*                        GUARDA SOMENTE O EMAIL*
+**                        =================================**
 
-*                        NA SESSÃO*
+**                        GUARDA SOMENTE O EMAIL**
 
-*                        =================================*
+**                        NA SESSÃO**
+
+**                        =================================**
+
 */
+
                         $_SESSION[
 
                             "email_verificacao"
 
                         ] = $email;
+
 /*
-*                        =================================*
 
-*                        REDIRECIONA*
+**                        =================================**
 
-*                        EVITA REENVIO AO ATUALIZAR*
+**                        REDIRECIONA**
 
-*                        =================================*
+**                        EVITA REENVIO AO ATUALIZAR**
+
+**                        =================================**
+
 */
+
                         if ($cadastroAjax) {
 
                             header('Content-Type: application/json; charset=utf-8');
@@ -804,8 +891,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                         }
 
-
-
                         header(
 
                             "Location: login.php"
@@ -815,15 +900,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         exit();
 
                     } else {
+
 /*
-*                        =================================*
 
-*                        EMAIL NÃO FOI ENVIADO*
+**                        =================================**
 
-*                        REMOVE A VERIFICAÇÃO*
+**                        EMAIL NÃO FOI ENVIADO**
 
-*                        =================================*
+**                        REMOVE A VERIFICAÇÃO**
+
+**                        =================================**
+
 */
+
                         $stmt =
 
                             $mysqli->prepare(
@@ -869,13 +958,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
     }
+
 /*
-*    =================================*
 
-*    VERIFICAÇÃO DO EMAIL*
+**    =================================**
 
-*    =================================*
+**    VERIFICAÇÃO DO EMAIL**
+
+**    =================================**
+
 */
+
     // Em caso de erro no cadastro, devolve a mensagem sem recarregar a pagina.
 
     if ($cadastroAjax) {
@@ -896,22 +989,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
-
-
     if ($acao === "verificar_email") {
 
         $codigo =
 
             trim($_POST["codigo"] ?? "");
+
 /*
-*        =================================*
 
-*        VERIFICA SE EXISTE EMAIL*
+**        =================================**
 
-*        AGUARDANDO VERIFICAÇÃO*
+**        VERIFICA SE EXISTE EMAIL**
 
-*        =================================*
+**        AGUARDANDO VERIFICAÇÃO**
+
+**        =================================**
+
 */
+
         if (
 
             empty(
@@ -947,13 +1042,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $email =
 
                 $_SESSION["email_verificacao"];
+
 /*
-*            =================================*
 
-*            BUSCA A VERIFICAÇÃO*
+**            =================================**
 
-*            =================================*
+**            BUSCA A VERIFICAÇÃO**
+
+**            =================================**
+
 */
+
             $stmt = $mysqli->prepare(
 
                 "SELECT
@@ -964,7 +1063,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     expira_em,
 
-                    tentativas
+                    tentativas,
+
+                    newsletter_opt_in
 
                  FROM verificacoes_email
 
@@ -987,13 +1088,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $resultado =
 
                 $stmt->get_result();
+
 /*
-*            =================================*
 
-*            VERIFICA SE ENCONTROU*
+**            =================================**
 
-*            =================================*
+**            VERIFICA SE ENCONTROU**
+
+**            =================================**
+
 */
+
             if ($resultado->num_rows === 0) {
 
                 $stmt->close();
@@ -1009,13 +1114,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $resultado->fetch_assoc();
 
                 $stmt->close();
+
 /*
-*                =================================*
 
-*                LIMITE DE TENTATIVAS*
+**                =================================**
 
-*                =================================*
+**                LIMITE DE TENTATIVAS**
+
+**                =================================**
+
 */
+
                 if (
 
                     (int) $dados["tentativas"] >= 5
@@ -1035,13 +1144,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     ) < time()
 
                 ) {
+
 /*
-*                    =================================*
 
-*                    CÓDIGO EXPIRADO*
+**                    =================================**
 
-*                    =================================*
+**                    CÓDIGO EXPIRADO**
+
+**                    =================================**
+
 */
+
                     $stmt =
 
                         $mysqli->prepare(
@@ -1089,20 +1202,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     )
 
                 ) {
+
 /*
-*                    =================================*
 
-*                    CÓDIGO CORRETO*
+**                    =================================**
 
-*                    =================================*
+**                    CÓDIGO CORRETO**
+
+**                    =================================**
+
 */
+
 /*
-*                    =================================*
 
-*                    CRIA USUÁRIO*
+**                    =================================**
 
-*                    =================================*
+**                    CRIA USUÁRIO**
+
+**                    =================================**
+
 */
+
                     $stmt = $mysqli->prepare(
 
                         "INSERT INTO usuarios
@@ -1111,34 +1231,48 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                             email,
 
-                            senha
+                            senha,
+
+                            newsletter_opt_in,
+
+                            newsletter_consentido_em
 
                         )
 
-                        VALUES (?, ?)"
+                        VALUES (?, ?, ?, IF(? = 1, NOW(), NULL))"
 
                     );
 
+                    $newsletterConfirmado = ((int) ($dados['newsletter_opt_in'] ?? 0) === 1) ? 1 : 0;
+
                     $stmt->bind_param(
 
-                        "ss",
+                        "ssii",
 
                         $email,
 
-                        $dados["senha_hash"]
+                        $dados["senha_hash"],
+
+                        $newsletterConfirmado,
+
+                        $newsletterConfirmado
 
                     );
 
                     if ($stmt->execute()) {
 
                         $stmt->close();
+
 /*
-*                        =================================*
 
-*                        REMOVE VERIFICAÇÃO*
+**                        =================================**
 
-*                        =================================*
+**                        REMOVE VERIFICAÇÃO**
+
+**                        =================================**
+
 */
+
                         $stmt =
 
                             $mysqli->prepare(
@@ -1160,13 +1294,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $stmt->execute();
 
                         $stmt->close();
+
 /*
-*                        =================================*
 
-*                        REMOVE EMAIL DA SESSÃO*
+**                        =================================**
 
-*                        =================================*
+**                        REMOVE EMAIL DA SESSÃO**
+
+**                        =================================**
+
 */
+
                         unset(
 
                             $_SESSION[
@@ -1176,13 +1314,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             ]
 
                         );
+
 /*
-*                        =================================*
 
-*                        CADASTRO CONCLUÍDO*
+**                        =================================**
 
-*                        =================================*
+**                        CADASTRO CONCLUÍDO**
+
+**                        =================================**
+
 */
+
                         header(
 
                             "Location: login.php?cadastro=sucesso"
@@ -1204,13 +1346,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     }
 
                 } else {
+
 /*
-*                    =================================*
 
-*                    CÓDIGO INCORRETO*
+**                    =================================**
 
-*                    =================================*
+**                    CÓDIGO INCORRETO**
+
+**                    =================================**
+
 */
+
                     $stmt =
 
                         $mysqli->prepare(
@@ -1250,13 +1396,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
 }
+
 /*
-*=================================*
 
-*CADASTRO CONCLUÍDO*
+**=================================**
 
-*=================================*
+**CADASTRO CONCLUÍDO**
+
+**=================================**
+
 */
+
 if (
 
     isset($_GET["cadastro"]) &&
@@ -1307,6 +1457,43 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
     <link rel="stylesheet" href="header-index.css?v=header-5-1">
 
+    <style>
+        /* Consentimento separado dos campos obrigatórios do cadastro. */
+        .cadastrar .newsletter-opcao {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin: 8px 0 24px;
+            cursor: pointer;
+        }
+
+        .cadastrar .newsletter-opcao input[type="checkbox"] {
+            appearance: auto !important;
+            -webkit-appearance: checkbox !important;
+            width: 18px !important;
+            height: 18px !important;
+            min-width: 18px;
+            flex: 0 0 18px;
+            padding: 0 !important;
+            margin: 2px 0 0;
+            accent-color: #68002f;
+            cursor: pointer;
+        }
+
+        .cadastrar .newsletter-texto {
+            display: block;
+            color: #171820;
+            font: 600 13px/1.5 "Archivo", Arial, sans-serif;
+        }
+
+        .cadastrar .newsletter-ajuda {
+            display: block;
+            margin-top: 4px;
+            color: #665f5d;
+            font: 400 11px/1.55 "Archivo", Arial, sans-serif;
+        }
+    </style>
+
     <link
 
         rel="icon"
@@ -1338,32 +1525,55 @@ if (($_GET["senha"] ?? "") === "alterada") {
 <body>
 
  <header class="header">
+
     <div class="logo-header">
+
         <a href="../../index.php">
+
             <img src="../imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
+
         </a>
+
     </div>
 
     <nav class="menu-principal" aria-label="Navegação principal">
+
         <a href="../../index.php#livros">livros</a>
+
         <a href="../sobrenos/sobreNos.php">sobre</a>
+
         <a href="../../index.php#contato">contato</a>
+
         <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+
         <a href="../autores/autores.php">autores</a>
+
     </nav>
 
     <div class="header-direita">
+
         <?php if (!isset($_SESSION["id"])): ?>
+
             <a href="login.php" class="login-header">entrar</a>
+
         <?php else: ?>
+
             <span class="login-header">
+
                 olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+
             </span>
+
             <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+
                 <a href="../admin/admin.php" class="login-header">painel</a>
+
             <?php endif; ?>
+
         <?php endif; ?>
+
     </div>
+
 </header>
 
 <div class="container">
@@ -1447,8 +1657,6 @@ if (($_GET["senha"] ?? "") === "alterada") {
                     <!-- Exibido pelo JavaScript sem recarregar a pagina -->
 
                     <p id="erro-cadastro-ajax" class="erro" role="alert" aria-live="polite" style="display:none"></p>
-
-
 
                     <!-- EMAIL -->
 
@@ -1541,6 +1749,27 @@ if (($_GET["senha"] ?? "") === "alterada") {
                         >
 
                     </div>
+
+                    <!-- NEWSLETTER: participação opcional e desmarcada por padrão -->
+                    <label class="newsletter-opcao" for="receber-newsletter">
+                        <input
+                            type="checkbox"
+                            id="receber-newsletter"
+                            name="receber_newsletter"
+                            value="1"
+                            <?= ($_POST['receber_newsletter'] ?? '') === '1' ? 'checked' : '' ?>
+                        >
+                        <span>
+                            <span class="newsletter-texto">
+                                Quero receber newsletters da Editora Bricô por e-mail,
+                                com novidades, lançamentos e promoções.
+                            </span>
+                            <small class="newsletter-ajuda">
+                                Opcional. Sua escolha não afeta o cadastro
+                                nem os e-mails sobre seus pedidos.
+                            </small>
+                        </span>
+                    </label>
 
                     <!-- BOTÃO -->
 
@@ -1672,11 +1901,7 @@ if (($_GET["senha"] ?? "") === "alterada") {
 
                     </button>
 
-
-
                     <p>Não recebeu o email?</p>
-
-
 
                     <button
 
@@ -1902,6 +2127,8 @@ const senhaCadastro2 =
 
     document.querySelector("#cadastro-senha2");
 
+const receberNewsletter = document.querySelector('#receber-newsletter');
+
 function atualizarRequired() {
 
     const loginAtivo =
@@ -1956,6 +2183,12 @@ function atualizarRequired() {
 
     );
 
+    // Checkbox opcional nunca é obrigatório; desativa-o na tela de login.
+    if (receberNewsletter) {
+        receberNewsletter.required = false;
+        receberNewsletter.disabled = !cadastroAtivo;
+    }
+
     // Desativa os botões de envio da tela oculta
 
     login.querySelectorAll('button[type="submit"]')
@@ -1997,21 +2230,29 @@ observador.observe(cadastro, {
     attributeFilter: ["class"]
 
 });
+
 /*
-**=================================**
 
-**ATUALIZA INICIALMENTE**
+***=================================***
 
-**=================================**
+***ATUALIZA INICIALMENTE***
+
+***=================================***
+
 */
+
 atualizarRequired();
+
 /*
-**=================================**
 
-**BOTÃO CADASTRAR**
+***=================================***
 
-**=================================**
+***BOTÃO CADASTRAR***
+
+***=================================***
+
 */
+
 const trocaCadastro =
 
     document.querySelector(".troca-cadastro");
@@ -2037,13 +2278,17 @@ if (trocaCadastro) {
     );
 
 }
+
 /*
-**=================================**
 
-**BOTÃO LOGIN**
+***=================================***
 
-**=================================**
+***BOTÃO LOGIN***
+
+***=================================***
+
 */
+
 const trocaLogin =
 
     document.querySelector(".troca-login");
@@ -2070,21 +2315,15 @@ if (trocaLogin) {
 
 }
 
-
-
 // CADASTRO SEM RECARREGAMENTO EM CASO DE ERRO
 
 const erroCadastroAjax = document.getElementById('erro-cadastro-ajax');
-
-
 
 function mostrarErroCadastro(mensagem, campo = null) {
 
     erroCadastroAjax.textContent = mensagem;
 
     erroCadastroAjax.style.display = 'block';
-
-
 
     if (campo) {
 
@@ -2096,15 +2335,11 @@ function mostrarErroCadastro(mensagem, campo = null) {
 
 }
 
-
-
 function limparErroCadastro() {
 
     erroCadastroAjax.textContent = '';
 
     erroCadastroAjax.style.display = 'none';
-
-
 
     [emailCadastro, senhaCadastro, senhaCadastro2].forEach(campo => {
 
@@ -2114,21 +2349,15 @@ function limparErroCadastro() {
 
 }
 
-
-
 [emailCadastro, senhaCadastro, senhaCadastro2].forEach(campo => {
 
     campo.addEventListener('input', limparErroCadastro);
 
 });
 
-
-
 formulario.addEventListener('submit', async (evento) => {
 
     const botao = evento.submitter;
-
-
 
     // O login, a verificacao, o reenvio e a troca de email nao sao alterados.
 
@@ -2138,13 +2367,9 @@ formulario.addEventListener('submit', async (evento) => {
 
     }
 
-
-
     evento.preventDefault();
 
     limparErroCadastro();
-
-
 
     const email = emailCadastro.value.trim();
 
@@ -2154,8 +2379,6 @@ formulario.addEventListener('submit', async (evento) => {
 
     const tamanhoSenha = new TextEncoder().encode(senha).length;
 
-
-
     if (!email) {
 
         mostrarErroCadastro('Preencha seu email.', emailCadastro);
@@ -2163,8 +2386,6 @@ formulario.addEventListener('submit', async (evento) => {
         return;
 
     }
-
-
 
     if (!senha) {
 
@@ -2174,8 +2395,6 @@ formulario.addEventListener('submit', async (evento) => {
 
     }
 
-
-
     if (!confirmacao) {
 
         mostrarErroCadastro('Confirme sua senha.', senhaCadastro2);
@@ -2183,8 +2402,6 @@ formulario.addEventListener('submit', async (evento) => {
         return;
 
     }
-
-
 
     if (!emailCadastro.checkValidity()) {
 
@@ -2194,8 +2411,6 @@ formulario.addEventListener('submit', async (evento) => {
 
     }
 
-
-
     if (tamanhoSenha < 8) {
 
         mostrarErroCadastro('A senha deve ter pelo menos 8 caracteres.', senhaCadastro);
@@ -2203,8 +2418,6 @@ formulario.addEventListener('submit', async (evento) => {
         return;
 
     }
-
-
 
     if (tamanhoSenha > 72) {
 
@@ -2214,8 +2427,6 @@ formulario.addEventListener('submit', async (evento) => {
 
     }
 
-
-
     if (senha !== confirmacao) {
 
         mostrarErroCadastro('As senhas são diferentes.', senhaCadastro2);
@@ -2224,15 +2435,11 @@ formulario.addEventListener('submit', async (evento) => {
 
     }
 
-
-
     botao.disabled = true;
 
     const textoOriginal = botao.innerHTML;
 
     botao.textContent = 'enviando...';
-
-
 
     try {
 
@@ -2241,8 +2448,6 @@ formulario.addEventListener('submit', async (evento) => {
         const dados = new FormData(formulario);
 
         dados.set('acao', 'cadastro');
-
-
 
         const resposta = await fetch(window.location.pathname, {
 
@@ -2262,11 +2467,7 @@ formulario.addEventListener('submit', async (evento) => {
 
         });
 
-
-
         const resultado = await resposta.json();
-
-
 
         if (!resposta.ok || !resultado.sucesso) {
 
@@ -2275,8 +2476,6 @@ formulario.addEventListener('submit', async (evento) => {
             return;
 
         }
-
-
 
         // Apenas no sucesso avanca para a verificacao do email.
 
@@ -2295,8 +2494,6 @@ formulario.addEventListener('submit', async (evento) => {
     }
 
 });
-
-
 
 </script>
 
