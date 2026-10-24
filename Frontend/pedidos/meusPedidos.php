@@ -138,6 +138,22 @@ function dadosEntrega($status): array
 
 }
 
+/** O botão só é mostrado para pedidos ainda não encaminhados ao transporte. */
+function podeAlterarEnderecoPedido(array $pedido): bool
+{
+    $status = normalizarStatus($pedido['status_entrega'] ?? '');
+    $pagamento = normalizarStatus($pedido['status_pagamento'] ?? '');
+    $cancelamento = normalizarStatus($pedido['status_cancelamento'] ?? '');
+    $statusPermitidos = ['PENDENTE', 'CATALOGADO', 'EM_PREPARACAO', 'EM PREPARACAO', 'PREPARANDO', 'CONFIRMADO'];
+
+    return in_array($status, $statusPermitidos, true)
+        && !in_array($pagamento, ['CANCELADO', 'ESTORNADO', 'REJEITADO', 'REEMBOLSADO'], true)
+        && ($cancelamento === '' || $cancelamento === 'RECUSADO')
+        && empty($pedido['enviado_em'])
+        && empty($pedido['entregue_em'])
+        && trim((string) ($pedido['codigo_rastreio'] ?? '')) === '';
+}
+
 function formatarData($data): string
 
 {
@@ -181,6 +197,9 @@ if (empty($_SESSION['csrf_cancelamento'])) $_SESSION['csrf_cancelamento'] = bin2
 $csrfCancelamento = $_SESSION['csrf_cancelamento'];
 
 $flashCancelamento = $_SESSION['flash_cancelamento'] ?? null;
+
+$flashEnderecoPedido = (string) ($_SESSION['flash_endereco_pedido'] ?? '');
+unset($_SESSION['flash_endereco_pedido']);
 
 unset($_SESSION['flash_cancelamento']);
 
@@ -288,7 +307,13 @@ try {
 
             LEFT JOIN livro l ON l.id = c.id_livro
 
-            LEFT JOIN solicitacoes_cancelamento sc ON sc.id_compra = c.id
+            LEFT JOIN solicitacoes_cancelamento sc ON sc.id = (
+                  SELECT sc_mais_recente.id
+                  FROM solicitacoes_cancelamento AS sc_mais_recente
+                  WHERE sc_mais_recente.id_compra = c.id
+                  ORDER BY sc_mais_recente.id DESC
+                  LIMIT 1
+              )
 
             WHERE c.id_user = ?{$condicao}
 
@@ -363,6 +388,7 @@ $nomesFiltros = [
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="../../index.css?v=header-5-20261017">
+
     <link rel="stylesheet" href="meusPedidos.css?v=2">
 
     <link
@@ -396,33 +422,57 @@ $nomesFiltros = [
 <body>
 
     <!-- Cabeçalho original do index.php, com links relativos à página Meus Pedidos. -->
+
     <header class="header">
+
         <div class="logo-header">
+
             <a href="../../index.php">
+
                 <img src="../imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
+
             </a>
+
         </div>
 
         <nav class="menu-principal" aria-label="Navegação principal">
+
             <a href="../../index.php#livros">livros</a>
+
             <a href="../sobrenos/sobreNos.php">sobre</a>
+
             <a href="#contato">contato</a>
+
             <a href="meusPedidos.php">Meus pedidos</a>
+
             <a href="../autores/autores.php">autores</a>
+
         </nav>
 
         <div class="header-direita">
+
             <?php if (!isset($_SESSION["id"])): ?>
+
                 <a href="../login/login.php" class="login-header">entrar</a>
+
             <?php else: ?>
+
                 <span class="login-header">
+
                     olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+
                 </span>
+
                 <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+
                     <a href="../admin/admin.php" class="login-header">painel</a>
+
                 <?php endif; ?>
+
             <?php endif; ?>
+
         </div>
+
     </header>
 
     <main class="pagina">
@@ -461,6 +511,10 @@ $nomesFiltros = [
 
             <div class="flash-cancelamento" role="status"><?= escapar($flashCancelamento['mensagem']) ?></div>
 
+        <?php endif; ?>
+
+        <?php if ($flashEnderecoPedido !== ''): ?>
+            <div class="flash-cancelamento" role="status"><?= escapar($flashEnderecoPedido) ?></div>
         <?php endif; ?>
 
         <section class="historico" aria-labelledby="titulo-historico">
@@ -583,6 +637,10 @@ $nomesFiltros = [
 
                         <?php endif; ?>
 
+                        <?php if (podeAlterarEnderecoPedido($pedido)): ?>
+                            <a class="botao-comprovante" href="editarEnderecoPedido.php?id=<?= (int) $pedido['id'] ?>">Alterar endereço de entrega ↗</a>
+                        <?php endif; ?>
+
                         <?php if (normalizarStatus($pedido['status_pagamento']) === 'APROVADO'): ?>
 
                             <a class="botao-comprovante" href="comprovante.php?id=<?= (int) $pedido['id'] ?>" target="_blank" rel="noopener noreferrer">Ver comprovante da compra ↗</a>
@@ -615,45 +673,68 @@ $nomesFiltros = [
 
         </section>
 
-        <aside class="ajuda"><div><span class="sobretitulo">PRECISA DE AJUDA?</span><h2>Uma boa história merece um bom atendimento.</h2><p>Se tiver alguma dúvida sobre a compra ou o pagamento, entre em contato pelo canal de atendimento da loja.</p></div><span class="ajuda-ornamento" aria-hidden="true">B.</span></aside>
-
     </main>
 
-    <!-- Rodapé original do index.php, com links relativos à página Meus Pedidos. -->
+    *<!-- Rodapé original do index.php, com links relativos à página Meus Pedidos. -->*
+
     <footer id="contato">
+
         <div class="footer-superior">
+
             <div class="footer-coluna footer-navegacao">
+
                 <span class="footer-titulo">navegue</span>
+
                 <a href="../../index.php#livros">livros</a>
+
                 <a href="../sobrenos/sobreNos.php">sobre</a>
+
                 <a href="../autores/autores.php">autores</a>
+
                 <a href="meusPedidos.php">meus pedidos</a>
+
             </div>
 
             <div class="footer-coluna footer-atendimento">
+
                 <span class="footer-titulo">atendimento</span>
+
                 <a href="mailto:contato@bricoeditora.com.br">contato@bricoeditora.com.br</a>
+
                 <a href="#">[telefone]</a>
+
             </div>
 
             <div class="footer-coluna footer-redes">
+
                 <span class="footer-titulo">redes</span>
+
                 <a href="#">instagram</a>
+
             </div>
 
             <a href="#" class="voltar-topo">voltar ao topo ↑</a>
 
             <div class="footer-logo">
+
                 <div class="footer-logo-marca">
+
                     <img src="../imgs/logoBranco.png" alt="Bricô Editora" draggable="false">
+
                 </div>
+
             </div>
+
         </div>
 
         <div class="footer-final">
+
             <span>© 2026 bricô. editora</span>
+
             <span>todos os direitos reservados</span>
+
         </div>
+
     </footer>
 
 </body>

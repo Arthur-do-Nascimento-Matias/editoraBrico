@@ -1,5 +1,3 @@
-
-
 * {
 
     box-sizing: border-box;
@@ -273,9 +271,7 @@ button {
     line-height: 1.6;
 
 }
-
-/* Faixa contínua: duas cópias idênticas do conteúdo, lado a lado. */*
-
+/* Faixa contínua: duas cópias idênticas do conteúdo, lado a lado. */
 .faixa {
 
     width: 100%;
@@ -361,9 +357,7 @@ button {
     padding: 30px 25px 80px;
 
 }
-
-/* Centraliza o conjunto editorial sem ocupar toda a largura do monitor. */*
-
+/* Centraliza o conjunto editorial sem ocupar toda a largura do monitor. */
 .secao-livros > .titulo-secao,
 
 .secao-livros > .linha-separadora,
@@ -548,6 +542,96 @@ button {
 
 }
 
+.autor .link-autor {
+
+        color: inherit;
+
+        text-decoration: none;
+
+}
+
+.autor .link-autor:hover,
+
+.autor .link-autor:focus-visible {
+
+    text-decoration: underline;
+
+    text-underline-offset: 4px;
+
+}
+/* Pré-lançamento: informa a data, sem exibir uma ação de compra. */
+.livro-pre-lancamento .capa-livro {
+
+    position: relative;
+
+}
+
+.selo-pre-lancamento {
+
+    position: absolute;
+
+    z-index: 3;
+
+    top: 16px;
+
+    left: 16px;
+
+    display: inline-block;
+
+    max-width: calc(100% - 32px);
+
+    padding: 10px 14px;
+
+    background: #68002f;
+
+    color: #faf6ec;
+
+    font: 700 12px/1.3 "Space Mono", monospace;
+
+    text-transform: uppercase;
+
+    letter-spacing: .04em;
+
+}
+
+.aviso-lancamento {
+
+    margin: 0;
+    width: 100%;
+    max-width: 360px;
+
+    padding: 10px 14px;
+
+    border-left: 3px solid #68002f;
+
+    background: #f3eee5;
+
+    color: #171820;
+
+    font: 500 14px/1.5 "Archivo", sans-serif;
+
+}
+
+.aviso-lancamento strong {
+
+    display: block;
+
+    color: #68002f;
+
+    font-weight: 800;
+
+}
+
+.acoes-livro .link-livro-indisponivel {
+
+    opacity: .62;
+
+    cursor: not-allowed;
+
+    pointer-events: none;
+
+}
+
 .dados-livro h2 {
 
     grid-column: 3;
@@ -655,9 +739,6 @@ button {
     transform: translateX(5px);
 
 }
-
-
-
 
 footer {
 
@@ -930,7 +1011,6 @@ footer {
     }
 
     /* Navegação com cinco links: uma linha completa no tablet.
-
        Páginas antigas com quatro links mantêm sua grade original. */
 
     .menu-principal:has(> a:nth-child(5)) {
@@ -1004,7 +1084,6 @@ footer {
         gap: 25px;
 
     }
-
 
     .capa-livro img {
 
@@ -1201,7 +1280,6 @@ footer {
     }
 
     /* Cinco opções no celular: 3 links na primeira linha e 2 na segunda.
-
        As colunas continuam proporcionais até mesmo a 320px. */
 
     .menu-principal:has(> a:nth-child(5)) {
@@ -1302,13 +1380,11 @@ footer {
 
     }
 
-
     .livro-item .capa-livro {
 
         align-self: center;
 
     }
-
 
     .capa-livro img {
 
@@ -1487,9 +1563,7 @@ footer {
     }
 
 }
-
 /* Descontos — selo sobre a capa e preco especial na vitrine. */
-
 .capa-livro { position: relative; }
 
 .selo-desconto {
