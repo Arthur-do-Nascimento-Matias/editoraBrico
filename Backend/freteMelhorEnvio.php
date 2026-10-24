@@ -126,6 +126,12 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
 
     $servicos = [];
     foreach ($dados as $servico) {
+        // Ignora qualquer modalidade SEDEX
+        $nomeServico = (string) ($servico['name'] ?? '');
+
+        if (stripos($nomeServico, 'SEDEX') !== false) {
+            continue;
+        }
         if (!is_array($servico) || !isset($servico['id']) || !empty($servico['error'])) {
             continue;
         }
@@ -160,6 +166,12 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
             'prazo_dias' => is_numeric($prazo) ? max(0, (int) $prazo) : null,
         ];
     }
-    uasort($servicos, fn($a, $b) => $a['valor_centavos'] <=> $b['valor_centavos']);
-    return array_values($servicos);
+    // Ordena os serviços pelo menor preço
+    uasort(
+        $servicos,
+        fn($a, $b) => $a['valor_centavos'] <=> $b['valor_centavos']
+    );
+
+    // Retorna apenas o serviço mais barato
+    return array_slice(array_values($servicos), 0, 1);
 }

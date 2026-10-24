@@ -1220,9 +1220,9 @@ if ($temToken && !$mostrarFormularioNovaSenha && $erro === '') {
 
             <div class="recuperacao-aside">
 
-                <h2>Um novo<br>começo.</h2>
+                <h2>Recuperar<br>senha.</h2>
 
-                <p>Recupere seu acesso e continue<br>sua próxima história.</p>
+                <p>Redefina sua senha</p>
 
                 <a href="login.php">voltar ao login</a>
 

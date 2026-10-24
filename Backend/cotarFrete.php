@@ -78,7 +78,32 @@ require_once __DIR__ . '/freteMelhorEnvio.php';
 try {
     $livro = bricoLivroParaFrete($mysqli, $idLivro);
 
+    
     $opcoes = bricoCotarFrete($livro, $cep);
+
+    // Mantém apenas serviços dos Correios, exceto SEDEX
+    $opcoes = array_values(array_filter(
+        $opcoes,
+        static function (array $servico): bool {
+            return stripos(
+                (string) ($servico['transportadora'] ?? ''),
+                'Correios'
+            ) !== false
+            && stripos(
+                (string) ($servico['nome'] ?? ''),
+                'SEDEX'
+            ) === false;
+        }
+    ));
+
+    // Ordena do mais barato para o mais caro
+    usort($opcoes, static fn($a, $b) =>
+        $a['valor_centavos'] <=> $b['valor_centavos']
+    );
+
+    // Seleciona somente o mais barato
+    $opcoes = array_slice($opcoes, 0, 1);
+
 
     if ($opcoes === []) {
         unset($_SESSION['cotacao_frete']);
