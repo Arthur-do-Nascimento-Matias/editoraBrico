@@ -430,7 +430,7 @@ if (isset($_SESSION['cotacao_frete'])
 
    const cep = cepInput.value.replace(/\D/g, '');
 
-   invalidarFrete('Consultando opções de entrega…');
+   invalidarFrete('Consultando PAC dos Correios…');
 
    const atual = sequencia;
 
@@ -496,79 +496,82 @@ if (isset($_SESSION['cotacao_frete'])
 
      });
 
-     const dados = await resposta.json();
+     // Lê o corpo também quando a API devolve um erro HTTP.
+     const corpo = await resposta.text();
+     let dados;
+     try {
+       dados = JSON.parse(corpo);
+     } catch (_) {
+       console.error('[BRICO FRETE] Resposta não JSON:', resposta.status, corpo.slice(0, 500));
+       throw new Error('O servidor de frete retornou uma resposta inválida. Consulte o log do PHP.');
+     }
 
      if (atual !== sequencia) return;
-
-     if (!resposta.ok || !dados.sucesso) throw new Error(dados.mensagem || 'Não foi possível cotar o frete.');
-
-     // Mantém o preço com desconto exibido nesta sessão.
-
-     // O total é recalculado e validado no servidor antes da criação do Pix.
+     if (!resposta.ok || dados.sucesso !== true) {
+       throw new Error(dados.mensagem || 'Não foi possível cotar o frete.');
+     }
+     if (!Array.isArray(dados.opcoes) || dados.opcoes.length === 0) {
+       throw new Error('Não foi possível calcular o PAC para este livro e CEP. Confira as medidas do pacote e tente novamente.');
+     }
 
      servicosFrete.replaceChildren();
-
      for (const opcao of dados.opcoes) {
-
+       if (!Number.isFinite(Number(opcao.valor)) || Number(opcao.valor) <= 0) {
+         throw new Error('O serviço de frete retornou um valor inválido.');
+       }
        const label = document.createElement('label');
-
        label.className = 'servico-frete';
-
        const radio = document.createElement('input');
-
-       radio.type = 'radio'; radio.name = 'servico_frete_id'; radio.value = String(opcao.id); radio.required = true;
+       radio.type = 'radio';
+       radio.name = 'servico_frete_id';
+       radio.value = String(opcao.id);
+       radio.required = true;
 
        const info = document.createElement('span');
-
        info.className = 'frete-opcao-info';
-
        const titulo = document.createElement('strong');
-
        titulo.textContent = opcao.transportadora + ' — ' + opcao.nome;
-
        const subtitulo = document.createElement('small');
-
-       subtitulo.textContent = opcao.prazo_dias === null ? 'Prazo indisponível' : 'Previsão: ' + opcao.prazo_dias + ' dias';
-
+       subtitulo.textContent = opcao.prazo_dias == null
+         ? 'Prazo indisponível'
+         : 'Previsão: ' + opcao.prazo_dias + ' dias';
        info.append(titulo, subtitulo);
 
        const preco = document.createElement('strong');
-
        preco.className = 'frete-opcao-preco';
-
        preco.textContent = moeda(Number(opcao.valor));
-
        label.append(radio, info, preco);
 
        radio.addEventListener('change', () => {
-
          const frete = Number(opcao.valor);
-
          valorFrete.textContent = moeda(frete);
-
          valorTotal.textContent = moeda(subtotal + frete);
-
          avancar.disabled = false;
-
          mensagemFrete.textContent = 'O valor será conferido novamente no servidor antes do Pix.';
-
        });
-
        servicosFrete.append(label);
-
      }
 
-     mensagemFrete.textContent = dados.opcoes.length > 0
-
-       ? 'Selecione uma modalidade de entrega dos Correios.'
-
-       : 'Os Correios não possuem opções disponíveis para este CEP.';
+     // O backend fornece somente o PAC dos Correios.
+     // Seleciona automaticamente a opção para o preço e o total aparecerem.
+     const primeiraOpcao = servicosFrete.querySelector('input[name="servico_frete_id"]');
+     if (primeiraOpcao) {
+       primeiraOpcao.checked = true;
+       primeiraOpcao.dispatchEvent(new Event('change'));
+     }
 
    } catch (erro) {
 
      if (atual !== sequencia) return;
 
-     mensagemFrete.textContent = erro.message || 'Não foi possível cotar o frete.';
+     console.error('[BRICO FRETE] Erro ao calcular:', erro);
+     const mensagem = erro.message || 'Não foi possível cotar o frete.';
+     const aviso = document.createElement('p');
+     aviso.className = 'frete-msg';
+     aviso.setAttribute('role', 'alert');
+     aviso.textContent = mensagem;
+     servicosFrete.replaceChildren(aviso);
+     mensagemFrete.textContent = '';
 
    }
 

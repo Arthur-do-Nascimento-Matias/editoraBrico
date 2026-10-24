@@ -4,8 +4,6 @@ session_start();
 
 header('Cache-Control: private, no-store');
 
-
-
 // Exibe o e-mail parcialmente, sem alterar o valor armazenado na sessão.
 
 function mascararEmail(string $email): string
@@ -20,8 +18,6 @@ function mascararEmail(string $email): string
 
     }
 
-
-
     [$nome, $dominio] = $partes;
 
     $caracteres = preg_split('//u', $nome, -1, PREG_SPLIT_NO_EMPTY);
@@ -32,15 +28,11 @@ function mascararEmail(string $email): string
 
     }
 
-
-
     $visiveis = min(4, (int) floor(count($caracteres) / 2));
 
     return implode('', array_slice($caracteres, 0, $visiveis)) . '***@' . $dominio;
 
 }
-
-
 
 function escapar(string $valor): string
 
@@ -50,8 +42,6 @@ function escapar(string $valor): string
 
 }
 
-
-
 function comprimentoTexto(string $valor): int
 
 {
@@ -60,21 +50,17 @@ function comprimentoTexto(string $valor): int
 
 }
 
-
-
 // Verifica se o decimal cabe no tipo DECIMAL do banco (sem arredondamento silencioso).
 
 function decimalValido(string $valor, int $inteiros, int $decimais): bool
 
 {
 
-    $padrao = '/^[0-9]{1,' . $inteiros . '}(?:\\\\.[0-9]{1,' . $decimais . '})?$/D';
+    $padrao = '/^[0-9]{1,' . $inteiros . '}(?:\.[0-9]{1,' . $decimais . '})?$/D';
 
     return preg_match($padrao, $valor) === 1;
 
 }
-
-
 
 // ==========================================================
 
@@ -90,13 +76,9 @@ if (empty($_SESSION['id'])) {
 
 }
 
-
-
 require_once __DIR__ . '/../../Backend/conexao.php';
 
 $idUsuario = (int) $_SESSION['id'];
-
-
 
 $stmtUsuario = $mysqli->prepare('SELECT adm FROM usuarios WHERE id = ? LIMIT 1');
 
@@ -108,8 +90,6 @@ $usuario = $stmtUsuario->get_result()->fetch_assoc();
 
 $stmtUsuario->close();
 
-
-
 if (!$usuario || (int) $usuario['adm'] !== 1) {
 
     http_response_code(403);
@@ -117,8 +97,6 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
     exit('Acesso negado.');
 
 }
-
-
 
 if (empty($_SESSION['csrf_cadastro_livro'])) {
 
@@ -128,15 +106,48 @@ if (empty($_SESSION['csrf_cadastro_livro'])) {
 
 $csrf = $_SESSION['csrf_cadastro_livro'];
 
-
-
 $sucesso = $_SESSION['flash_cadastro_livro'] ?? '';
 
 unset($_SESSION['flash_cadastro_livro']);
 
 $mensagemErro = '';
 
+// Apenas autores existentes no cadastro podem ser selecionados.
+$autoresCadastrados = [];
+$autoresPorId = [];
+$erroAutores = '';
 
+try {
+    $stmtAutores = $mysqli->prepare('SELECT id, nome FROM autores ORDER BY nome ASC, id ASC');
+    if (!$stmtAutores) {
+        throw new RuntimeException('Falha ao consultar autores.');
+    }
+    $stmtAutores->execute();
+    $resultadoAutores = $stmtAutores->get_result();
+
+    while ($registro = $resultadoAutores->fetch_assoc()) {
+        $idAutor = (int) $registro['id'];
+        $nomeAutor = trim((string) $registro['nome']);
+        if ($idAutor < 1 || $nomeAutor === '') continue;
+
+        $autoresCadastrados[] = ['id' => $idAutor, 'nome' => $nomeAutor];
+        $autoresPorId[$idAutor] = $nomeAutor;
+    }
+    $stmtAutores->close();
+} catch (Throwable $erro) {
+    error_log('Erro ao carregar autores no cadastro de livros: ' . $erro->getMessage());
+    $erroAutores = 'Não foi possível carregar os autores cadastrados.';
+}
+
+// Se a tabela já possuir id_autor, salva também a relação pelo ID.
+$possuiIdAutor = false;
+try {
+    $colunaAutor = $mysqli->query("SHOW COLUMNS FROM livro LIKE 'id_autor'");
+    $possuiIdAutor = $colunaAutor !== false && $colunaAutor->num_rows > 0;
+    if ($colunaAutor) $colunaAutor->free();
+} catch (Throwable $erro) {
+    error_log('Não foi possível verificar livro.id_autor: ' . $erro->getMessage());
+}
 
 $campos = [
 
@@ -145,6 +156,7 @@ $campos = [
     'autor' => '',
 
     'data_lancamento' => '',
+    'lancamento_em_breve' => '',
 
     'estoque' => '',
 
@@ -164,8 +176,6 @@ $campos = [
 
 ];
 
-
-
 // ==========================================================
 
 // CADASTRO DO LIVRO — CAMPOS DA TABELA `livro`
@@ -182,13 +192,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     }
 
-
-
     $titulo = $campos['titulo'];
 
-    $autor = $campos['autor'];
+    // O campo livro.autor é uma chave estrangeira para autores.id.
+    // Portanto, o valor salvo deve ser o ID inteiro, nunca o nome.
+    $idAutorSelecionado = filter_var($campos['autor'], FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1]
+    ]);
+    $autor = $idAutorSelecionado !== false
+        && isset($autoresPorId[(int) $idAutorSelecionado])
+        ? (int) $idAutorSelecionado
+        : 0;
 
     $dataLancamento = $campos['data_lancamento'];
+    $lancamentoEmBreve = $campos['lancamento_em_breve'] === '1' ? 1 : 0;
 
     $estoque = $campos['estoque'];
 
@@ -206,8 +223,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $comprimentoCm = $campos['comprimento_cm'];
 
-
-
     $tokenRecebido = $_POST['csrf_token'] ?? '';
 
     if (!is_string($tokenRecebido) || !hash_equals($csrf, $tokenRecebido)) {
@@ -218,9 +233,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $mensagemErro = 'Informe um título com até 100 caracteres.';
 
-    } elseif ($autor === '' || comprimentoTexto($autor) > 50) {
+    } elseif ($autor < 1) {
 
-        $mensagemErro = 'Informe o autor com até 50 caracteres.';
+        $mensagemErro = 'Selecione um autor já cadastrado.';
 
     } elseif ($descricao === '') {
 
@@ -249,6 +264,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     )) {
 
         $mensagemErro = 'Informe uma data de lançamento válida.';
+
+    } elseif ($lancamentoEmBreve === 1 && $dataLancamento === '') {
+
+        $mensagemErro = 'Informe a data prevista para o lançamento.';
+
+    } elseif ($lancamentoEmBreve === 1 && $dataLancamento <= (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d')) {
+
+        $mensagemErro = 'O lançamento em breve precisa ter uma data futura.';
 
     } elseif ($estoque !== '' && (
 
@@ -290,8 +313,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $tmp = $arquivo['tmp_name'];
 
-
-
         if (!is_uploaded_file($tmp) || $arquivo['size'] <= 0 || $arquivo['size'] > $tamanhoMaximo) {
 
             $mensagemErro = 'A capa deve ser uma imagem válida de até 5 MB.';
@@ -303,8 +324,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
 
             $dimensoesCapa = @getimagesize($tmp);
-
-
 
             if (!in_array($tipo, $tiposPermitidos, true) || $dimensoesCapa === false) {
 
@@ -326,27 +345,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $comprimentoCm = $comprimentoCm !== '' ? $comprimentoCm : null;
 
-
-
                 $stmtLivro = null;
 
                 $stream = null;
 
                 try {
 
+                    $colunas = 'titulo, autor, data_lancamento, estoque, preco, descricao, chamadaEditorial,
+                        capa, capa_tipo, peso_kg, altura_cm, largura_cm, comprimento_cm, lancamento_em_breve';
+                    $marcadores = '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?';
+
+                    if ($possuiIdAutor) {
+                        $colunas .= ', id_autor';
+                        $marcadores .= ', ?';
+                    }
+
                     $stmtLivro = $mysqli->prepare(
-
-                        'INSERT INTO livro (
-
-                            titulo, autor, data_lancamento, estoque, preco, descricao, chamadaEditorial,
-
-                            capa, capa_tipo, peso_kg, altura_cm, largura_cm, comprimento_cm
-
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-
+                        "INSERT INTO livro ($colunas) VALUES ($marcadores)"
                     );
-
-
 
                     if (!$stmtLivro) {
 
@@ -354,45 +370,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     }
 
-
-
                     $blob = null;
 
                     // b = BLOB; posição 7 corresponde à capa (índice iniciado em zero).
 
-                    $stmtLivro->bind_param(
-
-                        'sssisssbsssss',
-
-                        $titulo,
-
-                        $autor,
-
-                        $dataLancamento,
-
-                        $estoque,
-
-                        $preco,
-
-                        $descricao,
-
-                        $chamadaEditorial,
-
-                        $blob,
-
-                        $tipo,
-
-                        $pesoKg,
-
-                        $alturaCm,
-
-                        $larguraCm,
-
-                        $comprimentoCm
-
-                    );
-
-
+                    // livro.autor referencia autores.id: gravar IDs inteiros.
+                    // Se houver id_autor, também registra a mesma referência.
+                    if ($possuiIdAutor) {
+                        $stmtLivro->bind_param(
+                            'sisisssbsssssii',
+                            $titulo, $autor, $dataLancamento, $estoque, $preco,
+                            $descricao, $chamadaEditorial, $blob, $tipo, $pesoKg,
+                            $alturaCm, $larguraCm, $comprimentoCm,
+                            $lancamentoEmBreve, $autor
+                        );
+                    } else {
+                        $stmtLivro->bind_param(
+                            'sisisssbsssssi',
+                            $titulo, $autor, $dataLancamento, $estoque, $preco,
+                            $descricao, $chamadaEditorial, $blob, $tipo, $pesoKg,
+                            $alturaCm, $larguraCm, $comprimentoCm,
+                            $lancamentoEmBreve
+                        );
+                    }
 
                     $stream = fopen($tmp, 'rb');
 
@@ -401,8 +401,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         throw new RuntimeException('Não foi possível ler a capa enviada.');
 
                     }
-
-
 
                     // Envio da imagem em blocos para não montar um único pacote SQL enorme.
 
@@ -424,19 +422,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     }
 
-
-
                     if (!$stmtLivro->execute()) {
 
                         throw new RuntimeException('Falha ao executar INSERT de livro.');
 
                     }
 
-
-
                     // Redirecionamento evita cadastrar duas vezes ao atualizar a página.
 
-                    $_SESSION['flash_cadastro_livro'] = 'Livro cadastrado com sucesso!';
+                    $_SESSION['flash_cadastro_livro'] = $lancamentoEmBreve === 1
+                            ? 'Livro cadastrado como lançamento em breve!'
+                            : 'Livro cadastrado com sucesso!';
 
                     header('Location: cadastrarLivro.php');
 
@@ -501,38 +497,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 
     <link rel="stylesheet" href="header-index-admin.css?v=3">
+    <style>
+        .marcador-lancamento {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid #ded3cf;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #fffdf8;
+        }
+        .marcador-lancamento input[type="checkbox"] {
+            appearance: auto;
+            -webkit-appearance: checkbox;
+            width: 19px !important;
+            height: 19px !important;
+            min-width: 19px;
+            margin: 2px 0 0 !important;
+            padding: 0 !important;
+            box-shadow: none;
+            accent-color: #68002f;
+        }
+        #autor {
+            width: 100%;
+            min-height: 48px;
+            padding: 12px 14px;
+            border: 1px solid #d4c6bd;
+            border-radius: 8px;
+            background: #fffdf8;
+            color: #171820;
+            font: inherit;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+        #autor:focus-visible {
+            outline: 2px solid #68002f;
+            outline-offset: 2px;
+        }
+        .marcador-lancamento strong { display: block; margin-bottom: 4px; }
+        .marcador-lancamento small { display: block; }
+    </style>
+
 </head>
 
 <body id="topo-pagina" class="pagina-admin">
 
 <header class="header">
+
     <div class="logo-header">
+
         <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
+
             <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
+
         </a>
+
     </div>
 
     <nav class="menu-principal" aria-label="Navegação principal">
+
         <a href="../../index.php#livros">livros</a>
+
         <a href="../sobrenos/sobreNos.php">sobre</a>
+
         <a href="../../index.php#contato">contato</a>
+
         <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
+
         <a href="../autores/autores.php">autores</a>
+
     </nav>
 
     <div class="header-direita">
+
         <span class="login-header">olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION['email'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+
         <a href="admin.php" class="login-header">painel</a>
+
     </div>
+
 </header>
-
-
 
     <main class="cadastro-container admin-conteudo">
 
         <div class="admin-retorno"><a href="admin.php" class="voltar-header">← voltar ao painel</a></div>
-
-
 
         <section class="cadastro-intro" aria-labelledby="titulo-cadastro">
 
@@ -544,15 +593,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         </section>
 
-
-
         <?php if ($sucesso !== ''): ?>
 
             <div class="mensagem sucesso" role="status"><?= escapar($sucesso) ?></div>
 
         <?php endif; ?>
-
-
 
         <?php if ($mensagemErro !== ''): ?>
 
@@ -560,13 +605,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <?php endif; ?>
 
-
-
         <form method="POST" enctype="multipart/form-data" class="formulario" id="form-cadastro">
 
             <input type="hidden" name="csrf_token" value="<?= escapar($csrf) ?>">
-
-
 
             <section class="form-secao" aria-labelledby="secao-dados">
 
@@ -592,7 +633,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <label for="autor">Autor <span aria-hidden="true">*</span></label>
 
-                        <input type="text" id="autor" name="autor" maxlength="50" required placeholder="Nome do autor" value="<?= escapar($campos['autor']) ?>">
+                        <select id="autor" name="autor" required <?= !$autoresCadastrados ? 'disabled' : '' ?>>
+                            <option value="">Selecione um autor cadastrado</option>
+                            <?php foreach ($autoresCadastrados as $autorCadastrado): ?>
+                                <option value="<?= (int) $autorCadastrado['id'] ?>"
+                                    <?= (string) $autorCadastrado['id'] === $campos['autor'] ? 'selected' : '' ?>>
+                                    <?= escapar($autorCadastrado['nome']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if ($erroAutores !== ''): ?>
+                            <small class="campo-ajuda" role="alert"><?= escapar($erroAutores) ?></small>
+                        <?php elseif (!$autoresCadastrados): ?>
+                            <small class="campo-ajuda" role="status">Cadastre um autor antes de cadastrar livros.</small>
+                        <?php else: ?>
+                            <small class="campo-ajuda">Somente autores cadastrados podem ser selecionados.</small>
+                        <?php endif; ?>
 
                     </div>
 
@@ -602,13 +658,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <input type="date" id="data_lancamento" name="data_lancamento" value="<?= escapar($campos['data_lancamento']) ?>">
 
+                        <small class="campo-ajuda">Para lançamentos futuros, marque a opção abaixo e escolha a data prevista.</small>
+
+                    </div>
+
+                    <div class="campo campo-largo">
+
+                        <label class="marcador-lancamento" for="lancamento_em_breve">
+                            <input type="checkbox" id="lancamento_em_breve" name="lancamento_em_breve" value="1" <?= $campos['lancamento_em_breve'] === '1' ? 'checked' : '' ?>>
+                            <span>
+                                <strong>Lançamento em breve</strong>
+                                <small class="campo-ajuda">Marque para anunciar a publicação antes da data prevista de lançamento.</small>
+                            </span>
+                        </label>
+
                     </div>
 
                 </div>
 
             </section>
-
-
 
             <section class="form-secao" aria-labelledby="secao-comercial">
 
@@ -649,8 +717,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
             </section>
-
-
 
             <section class="form-secao" aria-labelledby="secao-logistica">
 
@@ -699,8 +765,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
             </section>
-
-
 
             <section class="form-secao" aria-labelledby="secao-apresentacao">
 
@@ -772,8 +836,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             </section>
 
-
-
             <div class="form-rodape">
 
                 <p>O código <strong>ID</strong> do livro é gerado automaticamente pelo banco de dados.</p>
@@ -792,9 +854,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     </main>
 
-
-
     <script>
+
+        const lancamentoCheckbox = document.getElementById('lancamento_em_breve');
+        const dataLancamentoInput = document.getElementById('data_lancamento');
+
+        function atualizarLancamento() {
+            const futuro = new Date();
+            futuro.setDate(futuro.getDate() + 1);
+            const dataMinima = [
+                futuro.getFullYear(),
+                String(futuro.getMonth() + 1).padStart(2, '0'),
+                String(futuro.getDate()).padStart(2, '0')
+            ].join('-');
+
+            dataLancamentoInput.required = lancamentoCheckbox.checked;
+            if (lancamentoCheckbox.checked) {
+                dataLancamentoInput.min = dataMinima;
+            } else {
+                dataLancamentoInput.removeAttribute('min');
+            }
+        }
+
+        lancamentoCheckbox.addEventListener('change', atualizarLancamento);
+        atualizarLancamento();
 
         const descricao = document.getElementById('descricao');
 
@@ -806,7 +889,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         });
 
-        document.getElementById('capa').addEventListener('change', (*event*) => {
+        document.getElementById('capa').addEventListener('change', (event) => {
 
             const arquivo = event.target.files[0];
 

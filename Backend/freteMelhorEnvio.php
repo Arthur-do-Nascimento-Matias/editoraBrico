@@ -1,5 +1,5 @@
 <?php
-/** Cotação de frete. Nenhuma informação de preço/dimensões vem do navegador. */
+/** Cotação de frete. Preço e dimensões vêm apenas do banco. */
 declare(strict_types=1);
 
 function bricoConfigFrete(): array
@@ -49,6 +49,29 @@ function bricoLivroParaFrete(mysqli $mysqli, int $idLivro): array
     return $livro;
 }
 
+/**
+ * Normaliza a cotação do Melhor Envio para uma lista de serviços.
+ * Quando apenas um serviço é solicitado, o JSON pode vir como objeto
+ * direto: {"id":1,"name":"PAC","price":"...","company":{...}}.
+ * Não percorra os campos desse objeto como se fossem serviços.
+ */
+function bricoNormalizarServicosCotacao(array $resposta): array
+{
+    if (isset($resposta['id']) && (
+        array_key_exists('name', $resposta)
+        || array_key_exists('price', $resposta)
+        || array_key_exists('error', $resposta)
+    )) {
+        return [$resposta];
+    }
+
+    if (isset($resposta['data']) && is_array($resposta['data'])) {
+        return bricoNormalizarServicosCotacao($resposta['data']);
+    }
+
+    return $resposta;
+}
+
 /** @return array<int,array{id:int,nome:string,transportadora:string,valor_centavos:int,prazo_dias:?int}> */
 function bricoCotarFrete(array $livro, string $cepDestino): array
 {
@@ -56,19 +79,40 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
     if (!preg_match('/^\d{8}$/', $cepDestino)) {
         throw new InvalidArgumentException('Digite um CEP de destino válido.');
     }
+
     $config = bricoConfigFrete();
     $host = !empty($config['sandbox'])
         ? 'https://sandbox.melhorenvio.com.br'
         : 'https://melhorenvio.com.br';
 
+    // PAC dos Correios é o serviço 1 no Melhor Envio (API v2).
+    // As três medidas cadastradas são dimensões físicas da embalagem.
+    // A orientação é indiferente: o menor lado é a altura (espessura),
+    // o intermediário é a largura, o maior é o comprimento.
+    // Ex.: 24 x 16 x 3 cm => altura 3, largura 16, comprimento 24.
+    $dimensoes = [
+        (float) $livro['altura_cm'],
+        (float) $livro['largura_cm'],
+        (float) $livro['comprimento_cm'],
+    ];
+    sort($dimensoes, SORT_NUMERIC);
+    [$altura, $largura, $comprimento] = $dimensoes;
+
+    error_log('[BRICO PAC] Cotação solicitada: origem=' . $config['cep_origem']
+        . ' destino=' . $cepDestino
+        . ' livro=' . (int) $livro['id']
+        . ' dimensões=' . json_encode(['altura' => $altura, 'largura' => $largura, 'comprimento' => $comprimento])
+        . ' peso_kg=' . (float) $livro['peso_kg']);
+
     $payload = [
         'from' => ['postal_code' => $config['cep_origem']],
         'to' => ['postal_code' => $cepDestino],
+        'services' => '1',
         'products' => [[
             'id' => (string) $livro['id'],
-            'width' => (float) $livro['largura_cm'],
-            'height' => (float) $livro['altura_cm'],
-            'length' => (float) $livro['comprimento_cm'],
+            'width' => $largura,
+            'height' => $altura,
+            'length' => $comprimento,
             'weight' => (float) $livro['peso_kg'],
             'insurance_value' => round((float) $livro['preco'], 2),
             'quantity' => 1,
@@ -76,14 +120,14 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
         'options' => ['receipt' => false, 'own_hand' => false],
     ];
 
-    $json = json_encode($payload, JSON_THROW_ON_ERROR);
     $curl = curl_init($host . '/api/v2/me/shipment/calculate');
     if ($curl === false) {
         throw new RuntimeException('Não foi possível iniciar a consulta de frete.');
     }
-    $opcoes = [
+
+    $opcoesCurl = [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $json,
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => [
             'Authorization: Bearer ' . $config['token'],
@@ -99,57 +143,74 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
     ];
     $cert = __DIR__ . '/../certificados/cacert.pem';
     if (is_file($cert)) {
-        $opcoes[CURLOPT_CAINFO] = $cert;
+        $opcoesCurl[CURLOPT_CAINFO] = $cert;
     }
-    curl_setopt_array($curl, $opcoes);
+    curl_setopt_array($curl, $opcoesCurl);
     $resposta = curl_exec($curl);
-    $erro = curl_error($curl);
+    $erroCurl = curl_error($curl);
     $http = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
     curl_close($curl);
 
     if ($resposta === false) {
-        error_log('Melhor Envio: erro de conexão: ' . $erro);
+        error_log('[BRICO PAC] Falha de conexão: ' . $erroCurl);
         throw new RuntimeException('Não foi possível conectar ao serviço de frete.');
     }
     if ($http === 401 || $http === 403) {
-        error_log('Melhor Envio: token sem acesso à cotação. HTTP ' . $http);
+        error_log('[BRICO PAC] Autorização recusada. HTTP ' . $http);
         throw new RuntimeException('A integração de frete precisa de autorização. Confira o token e o ambiente.');
     }
     if ($http < 200 || $http >= 300) {
-        error_log('Melhor Envio: falha ao cotar. HTTP ' . $http . ' | resposta ' . substr($resposta, 0, 300));
-        throw new RuntimeException('Não foi possível calcular frete para este CEP. Confira os dados e tente novamente.');
+        error_log('[BRICO PAC] HTTP ' . $http . ' | ' . substr($resposta, 0, 1200));
+        throw new RuntimeException('O Melhor Envio não conseguiu calcular o PAC. Confira o peso, as dimensões e a configuração do envio.');
     }
+
     $dados = json_decode($resposta, true);
     if (!is_array($dados)) {
         throw new RuntimeException('Resposta inválida da transportadora.');
     }
 
-    $servicos = [];
-    foreach ($dados as $servico) {
-        // Ignora qualquer modalidade SEDEX
-        $nomeServico = (string) ($servico['name'] ?? '');
+    // A API pode retornar mensagem/erro de validação mesmo sem lista de serviços.
+    if (isset($dados['message']) || isset($dados['errors'])) {
+        error_log('[BRICO PAC] Retorno de validação: '
+            . substr(json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), 0, 1800));
+    }
 
-        if (stripos($nomeServico, 'SEDEX') !== false) {
+    // A cotação de um único PAC pode vir como OBJETO e não como lista.
+    // Sem esta normalização, o foreach interpreta company/packges como serviços.
+    $dados = bricoNormalizarServicosCotacao($dados);
+
+    $servicos = [];
+    $diagnostico = [];
+    foreach ($dados as $servico) {
+        if (!is_array($servico)) {
             continue;
         }
-        if (!is_array($servico) || !isset($servico['id']) || !empty($servico['error'])) {
-            continue;
-        }
-        // Somente Correios (empresa 1 na API do Melhor Envio).
-        // A filtragem no backend protege também o checkout de IDs adulterados.
+        $id = filter_var($servico['id'] ?? null, FILTER_VALIDATE_INT);
         $empresa = $servico['company'] ?? null;
-        if (!is_array($empresa)
-            || (int) ($empresa['id'] ?? 0) !== 1
-            || strcasecmp(trim((string) ($empresa['name'] ?? '')), 'Correios') !== 0) {
+        $nome = trim((string) ($servico['name'] ?? ''));
+        $erroServico = $servico['error'] ?? null;
+        $diagnostico[] = [
+            'id' => $id ?: null,
+            'nome' => $nome,
+            'empresa' => is_array($empresa) ? ($empresa['name'] ?? null) : null,
+            'preco' => $servico['price'] ?? null,
+            'preco_customizado' => $servico['custom_price'] ?? null,
+            'erro' => $erroServico,
+        ];
+
+        if ($id !== 1 || !empty($erroServico)) {
             continue;
         }
-        // Preços customizados refletem descontos/acréscimos configurados na conta.
-        $preco = $servico['custom_price'] ?? $servico['price'] ?? null;
+        // ID de serviço 1 identifica PAC. Se a API trouxer company.id,
+        // verifica também a transportadora; não depende de traduções de nomes.
+        if (is_array($empresa) && isset($empresa['id']) && (int) $empresa['id'] !== 1) {
+            continue;
+        }
+        $preco = $servico['custom_price'] ?? null;
         if (!is_numeric($preco) || (float) $preco <= 0) {
-            continue;
+            $preco = $servico['price'] ?? null;
         }
-        $id = filter_var($servico['id'], FILTER_VALIDATE_INT);
-        if (!$id || $id < 1) {
+        if (!is_numeric($preco) || (float) $preco <= 0) {
             continue;
         }
         $centavos = (int) round((float) $preco * 100);
@@ -157,21 +218,25 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
             continue;
         }
         $prazo = $servico['custom_delivery_time'] ?? $servico['delivery_time'] ?? null;
-        $companhia = 'Correios';
         $servicos[$id] = [
             'id' => $id,
-            'nome' => substr((string) ($servico['name'] ?? 'Entrega'), 0, 100),
-            'transportadora' => substr((string) $companhia, 0, 100),
+            'nome' => 'PAC',
+            'transportadora' => 'Correios',
             'valor_centavos' => $centavos,
             'prazo_dias' => is_numeric($prazo) ? max(0, (int) $prazo) : null,
         ];
     }
-    // Ordena os serviços pelo menor preço
-    uasort(
-        $servicos,
-        fn($a, $b) => $a['valor_centavos'] <=> $b['valor_centavos']
-    );
 
-    // Retorna apenas o serviço mais barato
-    return array_slice(array_values($servicos), 0, 1);
+    if ($servicos === []) {
+        error_log('[BRICO PAC] Sem cotação válida. Resposta detalhada: '
+            . substr(json_encode($diagnostico, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), 0, 2500));
+        throw new RuntimeException(
+            'Não foi possível obter uma cotação PAC agora. Confira as medidas e o peso da embalagem, o CEP de origem e as condições do serviço.'
+        );
+    }
+
+    // Somente uma modalidade foi solicitada; conserva formato usado no checkout.
+    error_log('[BRICO PAC] PAC encontrado: preço em centavos=' . $servicos[1]['valor_centavos']
+        . ', prazo=' . ($servicos[1]['prazo_dias'] ?? 'indisponível'));
+    return array_values($servicos);
 }

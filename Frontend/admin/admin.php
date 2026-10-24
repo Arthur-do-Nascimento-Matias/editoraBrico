@@ -110,7 +110,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
 
             <div class="intro-flex">
                 <div>
-                    <h1 id="titulo-admin">painel <em>administrativo.</em></h1>
+                    <h1 id="titulo-admin">Painel <em>administrativo.</em></h1>
                     <p>
                         Organize autores, publicações e descontos, acompanhe as compras e gerencie
                         as solicitações de cancelamento da Editora Brico.
@@ -121,7 +121,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
         </section>
 
         <div class="menu-cabecalho">
-            <h2>áreas de gerenciamento</h2>
+            <h2>Áreas de gerenciamento</h2>
             <span>SELECIONE UMA OPÇÃO / 01—06</span>
         </div>
 
