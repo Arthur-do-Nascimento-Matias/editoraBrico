@@ -56,7 +56,7 @@ function decimalValido(string $valor, int $inteiros, int $decimais): bool
 
 {
 
-    $padrao = '/^[0-9]{1,' . $inteiros . '}(?:\.[0-9]{1,' . $decimais . '})?$/D';
+    $padrao = '/^[0-9]{1,' . $inteiros . '}(?:\\.[0-9]{1,' . $decimais . '})?$/D';
 
     return preg_match($padrao, $valor) === 1;
 
@@ -77,6 +77,7 @@ if (empty($_SESSION['id'])) {
 }
 
 require_once __DIR__ . '/../../Backend/conexao.php';
+require_once __DIR__ . '/../../Backend/newsletterLivros.php';
 
 $idUsuario = (int) $_SESSION['id'];
 
@@ -113,40 +114,67 @@ unset($_SESSION['flash_cadastro_livro']);
 $mensagemErro = '';
 
 // Apenas autores existentes no cadastro podem ser selecionados.
+
 $autoresCadastrados = [];
+
 $autoresPorId = [];
+
 $erroAutores = '';
 
 try {
+
     $stmtAutores = $mysqli->prepare('SELECT id, nome FROM autores ORDER BY nome ASC, id ASC');
+
     if (!$stmtAutores) {
+
         throw new RuntimeException('Falha ao consultar autores.');
+
     }
+
     $stmtAutores->execute();
+
     $resultadoAutores = $stmtAutores->get_result();
 
     while ($registro = $resultadoAutores->fetch_assoc()) {
+
         $idAutor = (int) $registro['id'];
+
         $nomeAutor = trim((string) $registro['nome']);
+
         if ($idAutor < 1 || $nomeAutor === '') continue;
 
         $autoresCadastrados[] = ['id' => $idAutor, 'nome' => $nomeAutor];
+
         $autoresPorId[$idAutor] = $nomeAutor;
+
     }
+
     $stmtAutores->close();
+
 } catch (Throwable $erro) {
+
     error_log('Erro ao carregar autores no cadastro de livros: ' . $erro->getMessage());
+
     $erroAutores = 'Não foi possível carregar os autores cadastrados.';
+
 }
 
 // Se a tabela já possuir id_autor, salva também a relação pelo ID.
+
 $possuiIdAutor = false;
+
 try {
+
     $colunaAutor = $mysqli->query("SHOW COLUMNS FROM livro LIKE 'id_autor'");
+
     $possuiIdAutor = $colunaAutor !== false && $colunaAutor->num_rows > 0;
+
     if ($colunaAutor) $colunaAutor->free();
+
 } catch (Throwable $erro) {
+
     error_log('Não foi possível verificar livro.id_autor: ' . $erro->getMessage());
+
 }
 
 $campos = [
@@ -156,6 +184,7 @@ $campos = [
     'autor' => '',
 
     'data_lancamento' => '',
+
     'lancamento_em_breve' => '',
 
     'estoque' => '',
@@ -195,16 +224,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $titulo = $campos['titulo'];
 
     // O campo livro.autor é uma chave estrangeira para autores.id.
+
     // Portanto, o valor salvo deve ser o ID inteiro, nunca o nome.
+
     $idAutorSelecionado = filter_var($campos['autor'], FILTER_VALIDATE_INT, [
+
         'options' => ['min_range' => 1]
+
     ]);
+
     $autor = $idAutorSelecionado !== false
+
         && isset($autoresPorId[(int) $idAutorSelecionado])
+
         ? (int) $idAutorSelecionado
+
         : 0;
 
     $dataLancamento = $campos['data_lancamento'];
+
     $lancamentoEmBreve = $campos['lancamento_em_breve'] === '1' ? 1 : 0;
 
     $estoque = $campos['estoque'];
@@ -349,19 +387,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $stream = null;
 
+                $transacaoCadastroLivro = false;
                 try {
+                    $mysqli->begin_transaction();
+                    $transacaoCadastroLivro = true;
 
                     $colunas = 'titulo, autor, data_lancamento, estoque, preco, descricao, chamadaEditorial,
+
                         capa, capa_tipo, peso_kg, altura_cm, largura_cm, comprimento_cm, lancamento_em_breve';
+
                     $marcadores = '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?';
 
                     if ($possuiIdAutor) {
+
                         $colunas .= ', id_autor';
+
                         $marcadores .= ', ?';
+
                     }
 
                     $stmtLivro = $mysqli->prepare(
+
                         "INSERT INTO livro ($colunas) VALUES ($marcadores)"
+
                     );
 
                     if (!$stmtLivro) {
@@ -375,23 +423,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // b = BLOB; posição 7 corresponde à capa (índice iniciado em zero).
 
                     // livro.autor referencia autores.id: gravar IDs inteiros.
+
                     // Se houver id_autor, também registra a mesma referência.
+
                     if ($possuiIdAutor) {
+
                         $stmtLivro->bind_param(
+
                             'sisisssbsssssii',
+
                             $titulo, $autor, $dataLancamento, $estoque, $preco,
+
                             $descricao, $chamadaEditorial, $blob, $tipo, $pesoKg,
+
                             $alturaCm, $larguraCm, $comprimentoCm,
+
                             $lancamentoEmBreve, $autor
+
                         );
+
                     } else {
+
                         $stmtLivro->bind_param(
+
                             'sisisssbsssssi',
+
                             $titulo, $autor, $dataLancamento, $estoque, $preco,
+
                             $descricao, $chamadaEditorial, $blob, $tipo, $pesoKg,
+
                             $alturaCm, $larguraCm, $comprimentoCm,
+
                             $lancamentoEmBreve
+
                         );
+
                     }
 
                     $stream = fopen($tmp, 'rb');
@@ -428,18 +494,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     }
 
-                    // Redirecionamento evita cadastrar duas vezes ao atualizar a página.
+                    // A newsletter compartilha a transação com o cadastro do livro.
+                    // Se a fila falhar, nenhum cadastro incompleto é confirmado.
+                    $novoLivroId = (int) $mysqli->insert_id;
+                    $inscritosAgendados = agendarNewsletterNovoLivro($mysqli, $novoLivroId);
+                    $mysqli->commit();
+                    $transacaoCadastroLivro = false;
 
-                    $_SESSION['flash_cadastro_livro'] = $lancamentoEmBreve === 1
+                    // Redirecionamento evita cadastrar duas vezes ao atualizar a página.
+                    $_SESSION['flash_cadastro_livro'] = (
+                        $lancamentoEmBreve === 1
                             ? 'Livro cadastrado como lançamento em breve!'
-                            : 'Livro cadastrado com sucesso!';
+                            : 'Livro cadastrado com sucesso!'
+                    ) . ' Newsletter agendada para ' . $inscritosAgendados . ' inscrito(s).';
 
                     header('Location: cadastrarLivro.php');
 
                     exit();
 
                 } catch (Throwable $ex) {
-
+                    if ($transacaoCadastroLivro) {
+                        try { $mysqli->rollback(); } catch (Throwable $ignorado) {}
+                    }
                     error_log('Erro ao cadastrar livro: ' . $ex->getMessage());
 
                     $mensagemErro = 'Não foi possível cadastrar o livro. Confira a conexão e a estrutura da tabela.';
@@ -497,46 +573,87 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
 
     <link rel="stylesheet" href="header-index-admin.css?v=3">
+
     <style>
+
         .marcador-lancamento {
+
             display: flex;
+
             align-items: flex-start;
+
             gap: 12px;
+
             padding: 16px;
+
             border: 1px solid #ded3cf;
+
             border-radius: 10px;
+
             cursor: pointer;
+
             background: #fffdf8;
+
         }
+
         .marcador-lancamento input[type="checkbox"] {
+
             appearance: auto;
+
             -webkit-appearance: checkbox;
+
             width: 19px !important;
+
             height: 19px !important;
+
             min-width: 19px;
+
             margin: 2px 0 0 !important;
+
             padding: 0 !important;
+
             box-shadow: none;
+
             accent-color: #68002f;
+
         }
+
         #autor {
+
             width: 100%;
+
             min-height: 48px;
+
             padding: 12px 14px;
+
             border: 1px solid #d4c6bd;
+
             border-radius: 8px;
+
             background: #fffdf8;
+
             color: #171820;
+
             font: inherit;
+
             box-sizing: border-box;
+
             cursor: pointer;
+
         }
+
         #autor:focus-visible {
+
             outline: 2px solid #68002f;
+
             outline-offset: 2px;
+
         }
+
         .marcador-lancamento strong { display: block; margin-bottom: 4px; }
+
         .marcador-lancamento small { display: block; }
+
     </style>
 
 </head>
@@ -634,20 +751,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label for="autor">Autor <span aria-hidden="true">*</span></label>
 
                         <select id="autor" name="autor" required <?= !$autoresCadastrados ? 'disabled' : '' ?>>
+
                             <option value="">Selecione um autor cadastrado</option>
+
                             <?php foreach ($autoresCadastrados as $autorCadastrado): ?>
+
                                 <option value="<?= (int) $autorCadastrado['id'] ?>"
+
                                     <?= (string) $autorCadastrado['id'] === $campos['autor'] ? 'selected' : '' ?>>
+
                                     <?= escapar($autorCadastrado['nome']) ?>
+
                                 </option>
+
                             <?php endforeach; ?>
+
                         </select>
+
                         <?php if ($erroAutores !== ''): ?>
+
                             <small class="campo-ajuda" role="alert"><?= escapar($erroAutores) ?></small>
+
                         <?php elseif (!$autoresCadastrados): ?>
+
                             <small class="campo-ajuda" role="status">Cadastre um autor antes de cadastrar livros.</small>
+
                         <?php else: ?>
+
                             <small class="campo-ajuda">Somente autores cadastrados podem ser selecionados.</small>
+
                         <?php endif; ?>
 
                     </div>
@@ -665,11 +797,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="campo campo-largo">
 
                         <label class="marcador-lancamento" for="lancamento_em_breve">
+
                             <input type="checkbox" id="lancamento_em_breve" name="lancamento_em_breve" value="1" <?= $campos['lancamento_em_breve'] === '1' ? 'checked' : '' ?>>
+
                             <span>
+
                                 <strong>Lançamento em breve</strong>
+
                                 <small class="campo-ajuda">Marque para anunciar a publicação antes da data prevista de lançamento.</small>
+
                             </span>
+
                         </label>
 
                     </div>
@@ -857,26 +995,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
 
         const lancamentoCheckbox = document.getElementById('lancamento_em_breve');
+
         const dataLancamentoInput = document.getElementById('data_lancamento');
 
         function atualizarLancamento() {
+
             const futuro = new Date();
+
             futuro.setDate(futuro.getDate() + 1);
+
             const dataMinima = [
+
                 futuro.getFullYear(),
+
                 String(futuro.getMonth() + 1).padStart(2, '0'),
+
                 String(futuro.getDate()).padStart(2, '0')
+
             ].join('-');
 
             dataLancamentoInput.required = lancamentoCheckbox.checked;
+
             if (lancamentoCheckbox.checked) {
+
                 dataLancamentoInput.min = dataMinima;
+
             } else {
+
                 dataLancamentoInput.removeAttribute('min');
+
             }
+
         }
 
         lancamentoCheckbox.addEventListener('change', atualizarLancamento);
+
         atualizarLancamento();
 
         const descricao = document.getElementById('descricao');
@@ -889,7 +1042,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         });
 
-        document.getElementById('capa').addEventListener('change', (event) => {
+        document.getElementById('capa').addEventListener('change', (*event*) => {
 
             const arquivo = event.target.files[0];
 

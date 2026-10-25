@@ -1,5 +1,104 @@
 /* cadastrarAutor.css — Editora Bricô, padronizado com index.css. */
 
+
+.header {
+
+    width: 100%;
+
+    height: 70px;
+
+    background: #faf6ec;
+
+    display: flex;
+
+    align-items: center;
+
+    padding: 0 28px;
+
+    border-bottom: 1px solid #171820;
+
+    position: relative;
+
+    z-index: 100;
+
+}
+
+.logo-header {
+
+    width: auto;
+
+    padding-right: 28px;
+
+}
+
+.logo-header a {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+}
+
+.logo-header img {
+
+    width: 32px;
+
+    height: 32px;
+
+    object-fit: contain;
+
+}
+
+.menu-principal {
+
+    display: flex;
+
+    gap: 28px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 13px;
+
+    text-transform: lowercase;
+
+}
+
+.menu-principal a {
+
+    transition: opacity 200ms ease;
+
+}
+
+.menu-principal a:hover {
+
+    opacity: .5;
+
+}
+
+.header-direita {
+
+    margin-left: auto;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 18px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 13px;
+
+}
+
+.login-header {
+
+    white-space: nowrap;
+
+}
+
 .pagina-cadastro-autor {
     --papel: #faf6ec;
     --tinta: #171820;
