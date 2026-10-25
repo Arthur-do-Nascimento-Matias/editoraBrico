@@ -101,6 +101,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $erro = 'Sua sessão expirou. Atualize a página e tente novamente.';
     } elseif (tamanhoTextoAutor($campos['nome']) < 2 || tamanhoTextoAutor($campos['nome']) > 255) {
         $erro = 'Informe um nome de autor entre 2 e 255 caracteres.';
+    } elseif (strtolower($campos['nome']) === 'indefinido') {
+        $erro = 'O nome Indefinido é reservado para livros sem autoria cadastrada.';
     } elseif (preg_match('/[\x00-\x1F\x7F]/', $campos['nome'])) {
         $erro = 'O nome contém caracteres de controle inválidos.';
     } elseif (strlen($campos['biografia']) > 60000) {
@@ -296,7 +298,8 @@ try {
     <header class="header">
         <div class="logo-header">
             <a href="../../index.php" aria-label="Editora Bricô — início">
-                <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
+                <img src="../../isotipoPreto.png" alt="Editora Bricô" draggable="false">
+                <div class="logo-header-text"><strong>bricô.</strong><span>editora</span></div>
             </a>
         </div>
         <nav class="menu-principal" aria-label="Navegação principal">

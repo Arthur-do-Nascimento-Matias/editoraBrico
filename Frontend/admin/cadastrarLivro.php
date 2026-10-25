@@ -78,6 +78,7 @@ if (empty($_SESSION['id'])) {
 
 require_once __DIR__ . '/../../Backend/conexao.php';
 require_once __DIR__ . '/../../Backend/newsletterLivros.php';
+require_once __DIR__ . '/../../Backend/autoriaIndefinida.php';
 
 $idUsuario = (int) $_SESSION['id'];
 
@@ -123,7 +124,7 @@ $erroAutores = '';
 
 try {
 
-    $stmtAutores = $mysqli->prepare('SELECT id, nome FROM autores ORDER BY nome ASC, id ASC');
+    $stmtAutores = $mysqli->prepare("SELECT id, nome FROM autores WHERE slug <> 'indefinido' ORDER BY nome ASC, id ASC");
 
     if (!$stmtAutores) {
 
@@ -233,6 +234,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     ]);
 
+    $autoriaIndefinida = $campos['autor'] === 'indefinido';
+
     $autor = $idAutorSelecionado !== false
 
         && isset($autoresPorId[(int) $idAutorSelecionado])
@@ -271,7 +274,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $mensagemErro = 'Informe um título com até 100 caracteres.';
 
-    } elseif ($autor < 1) {
+    } elseif (!$autoriaIndefinida && $autor < 1) {
 
         $mensagemErro = 'Selecione um autor já cadastrado.';
 
@@ -391,6 +394,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $mysqli->begin_transaction();
                     $transacaoCadastroLivro = true;
+                    if ($autoriaIndefinida) {
+                        $autor = bricoObterAutorIndefinido($mysqli);
+                    }
 
                     $colunas = 'titulo, autor, data_lancamento, estoque, preco, descricao, chamadaEditorial,
 
@@ -750,9 +756,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <label for="autor">Autor <span aria-hidden="true">*</span></label>
 
-                        <select id="autor" name="autor" required <?= !$autoresCadastrados ? 'disabled' : '' ?>>
+                        <select id="autor" name="autor" required>
 
-                            <option value="">Selecione um autor cadastrado</option>
+                            <option value="">Selecione a autoria</option>
+                            <option value="indefinido" <?= $campos['autor'] === 'indefinido' ? 'selected' : '' ?>>Indefinido (sem autor informado)</option>
 
                             <?php foreach ($autoresCadastrados as $autorCadastrado): ?>
 
@@ -774,7 +781,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <?php elseif (!$autoresCadastrados): ?>
 
-                            <small class="campo-ajuda" role="status">Cadastre um autor antes de cadastrar livros.</small>
+                            <small class="campo-ajuda" role="status">Você pode cadastrar o livro como "Indefinido" e associar um autor posteriormente.</small>
 
                         <?php else: ?>
 

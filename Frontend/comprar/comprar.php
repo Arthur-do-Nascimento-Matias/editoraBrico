@@ -164,7 +164,9 @@ $slugAutor = trim((string) ($livro['autor_slug'] ?? ''));
 
 $idAutor = (int) ($livro['autor_id'] ?? 0);
 
-if ($slugAutor !== '') {
+if ($nomeAutor === 'Indefinido') {
+    $linkAutor = '';
+} elseif ($slugAutor !== '') {
 
     $linkAutor = '../autores/autor.php?slug=' . rawurlencode($slugAutor);
 
@@ -494,15 +496,14 @@ if ($ehPreLancamento) {
 
                 <strong>
 
-                    <a
-
-                        class="link-autor"
-
-                        href="<?= htmlspecialchars($linkAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
-
-                        aria-label="Conhecer <?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
-
-                    ><?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+                    <?php if ($linkAutor !== ''): ?>
+                        <a class="link-autor"
+                           href="<?= htmlspecialchars($linkAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                           aria-label="Conhecer <?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                        ><?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+                    <?php else: ?>
+                        <?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    <?php endif; ?>
 
                 </strong>
 

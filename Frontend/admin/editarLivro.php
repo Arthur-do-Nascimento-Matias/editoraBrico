@@ -25,6 +25,7 @@ if (empty($_SESSION['id'])) {
 }
 
 require_once __DIR__ . '/../../Backend/conexao.php';
+require_once __DIR__ . '/../../Backend/autoriaIndefinida.php';
 
 
 
@@ -336,7 +337,7 @@ $autoresDisponiveis = false;
 
 try {
 
-    $resultadoAutores = $mysqli->query('SELECT id, nome FROM autores ORDER BY nome ASC');
+    $resultadoAutores = $mysqli->query("SELECT id, nome FROM autores WHERE slug <> 'indefinido' ORDER BY nome ASC");
 
     while ($registro = $resultadoAutores->fetch_assoc()) {
 
@@ -392,7 +393,18 @@ if ($idAutorInicial === '' && ctype_digit(trim((string) $livro['autor']))) {
 
 }
 
-$form['autor_id'] = $idAutorInicial;
+// Identifica o registro técnico sem criá-lo durante GET.
+$idIndefinidoExistente = 0;
+try {
+    $consultaIndefinido = $mysqli->query("SELECT id FROM autores WHERE slug = 'indefinido' LIMIT 1");
+    $registroIndefinido = $consultaIndefinido->fetch_assoc();
+    $idIndefinidoExistente = (int) ($registroIndefinido['id'] ?? 0);
+    $consultaIndefinido->free();
+} catch (Throwable $erroAutorIndefinido) {
+    error_log('Edição de livro: falha ao consultar autoria indefinida: ' . $erroAutorIndefinido->getMessage());
+}
+$form['autor_id'] = $idIndefinidoExistente > 0 && $idAutorInicial === (string) $idIndefinidoExistente
+    ? 'indefinido' : $idAutorInicial;
 
 $form['autor_manual'] = (!$autoresDisponiveis || !ctype_digit(trim((string) $livro['autor'])))
 
@@ -520,7 +532,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         $valorAutor = $form['autor_manual'];
 
-        if ($autoresDisponiveis && $form['autor_id'] !== '') {
+        if ($form['autor_id'] === 'indefinido') {
+            $autorId = bricoObterAutorIndefinido($mysqli);
+            $valorAutor = (string) $autorId;
+        } elseif ($autoresDisponiveis && $form['autor_id'] !== '') {
 
             $autorId = filter_var($form['autor_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
@@ -886,7 +901,7 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
                 <div class="campo campo-largo"><label for="titulo">Título *</label><input id="titulo" name="titulo" type="text" required maxlength="<?= (int) (preg_match('/varchar\\((\d+)\\)/i', (string) $estrutura['titulo']['Type'], $matchTitulo) ? $matchTitulo[1] : 255) ?>" value="<?= eEditar($form['titulo']) ?>"></div>
 
-                <?php if ($autoresDisponiveis && $autores): ?>
+                <?php if ($autoresDisponiveis): ?>
 
                     <div class="campo">
 
@@ -895,6 +910,7 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
                         <select id="autor_id" name="autor_id">
 
                             <option value="">Outro / nome manual</option>
+                            <option value="indefinido" <?= $form['autor_id'] === 'indefinido' ? 'selected' : '' ?>>Indefinido (sem autor informado)</option>
 
                             <?php foreach ($autores as $autor): ?>
 
