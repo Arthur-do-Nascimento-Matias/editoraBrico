@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/notificacoesPedido.php";
 // A conexão com o banco só é aberta depois da consulta externa à API,
 // evitando "MySQL server has gone away" durante esperas pelo Mercado Pago.
 
@@ -433,12 +434,26 @@ try {
     $stmtAtualizar->execute();
     $linhasAlteradas = $stmtAtualizar->affected_rows;
     $stmtAtualizar->close();
+    // Somente na aprovação: fila idempotente na mesma transação.
+    if ($primeiraAprovacao) {
+        bricoEmailCriarFila($mysqli, $idCompra);
+    }
     $mysqli->commit();
 } catch (Throwable $erro) {
     try { $mysqli->rollback(); } catch (Throwable $ignored) {}
     error_log('Webhook: falha ao atualizar compra ' . $idCompra . ': ' . $erro->getMessage());
     http_response_code(500);
     exit('Erro ao processar a notificação.');
+}
+
+// SMTP acontece APÓS o COMMIT. Falha de e-mail não desfaz compra nem baixa de estoque.
+if ($novoStatusPagamento === 'APROVADO') {
+    try {
+        bricoEmailProcessarCompra($idCompra);
+    } catch (Throwable $erroEmail) {
+        error_log('[BRICO EMAIL] Avisos da compra ' . $idCompra
+            . ': ' . $erroEmail->getMessage());
+    }
 }
 
 if ($estoqueInsuficiente) {

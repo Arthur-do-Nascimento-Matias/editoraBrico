@@ -1,6 +1,11 @@
 <?php
-session_start();
+declare(strict_types=1);
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
@@ -23,6 +28,7 @@ function voltarCompras(string $tipo, string $mensagem, int $id = 0): void
     exit;
 }
 
+// Não confie somente no papel armazenado na sessão.
 $idAdmin = (int) $_SESSION['id'];
 $stmt = $mysqli->prepare('SELECT adm FROM usuarios WHERE id = ? LIMIT 1');
 $stmt->bind_param('i', $idAdmin);
@@ -35,12 +41,15 @@ if (!$adm || (int) $adm['adm'] !== 1) {
 }
 
 $token = (string) ($_POST['csrf_token'] ?? '');
-if (empty($_SESSION['csrf_compras_admin']) || !hash_equals($_SESSION['csrf_compras_admin'], $token)) {
+if (empty($_SESSION['csrf_compras_admin']) ||
+    !hash_equals((string) $_SESSION['csrf_compras_admin'], $token)) {
     http_response_code(403);
     exit('Sessão de formulário inválida. Atualize a página e tente novamente.');
 }
-$idCompra = filter_var($_POST['id_compra'] ?? null, FILTER_VALIDATE_INT);
-if (!$idCompra || $idCompra < 1) {
+$idCompra = filter_var($_POST['id_compra'] ?? null, FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1]
+]);
+if ($idCompra === false || $idCompra === null) {
     voltarCompras('erro', 'Selecione um pedido válido.');
 }
 $acao = (string) ($_POST['acao'] ?? '');
@@ -50,6 +59,7 @@ if ($acao === 'reenviar_email') {
     if (!in_array($tipo, ['ENVIO', 'ENTREGA'], true)) {
         voltarCompras('erro', 'Tipo de notificação inválido.', $idCompra);
     }
+
     $stmt = $mysqli->prepare(
         'SELECT id, status FROM notificacoes_pedidos WHERE id_compra = ? AND tipo = ? LIMIT 1'
     );
@@ -57,11 +67,19 @@ if ($acao === 'reenviar_email') {
     $stmt->execute();
     $notificacao = $stmt->get_result()->fetch_assoc();
     $stmt->close();
+
+    // NÃO reenviar status NULL ou ENVIANDO sem conferência: o SMTP pode ter aceitado a mensagem.
     if (!$notificacao || !in_array($notificacao['status'], ['PENDENTE', 'ERRO'], true)) {
-        voltarCompras('erro', 'Essa notificação não está disponível para reenvio.', $idCompra);
+        voltarCompras('erro', 'Notificação indisponível para reenvio. Verifique o status no banco.', $idCompra);
     }
-    $envio = bricoEnviarNotificacao($mysqli, (int) $notificacao['id']);
-    voltarCompras($envio['ok'] ? 'sucesso' : 'aviso', $envio['mensagem'], $idCompra);
+    try {
+        $envio = bricoEnviarNotificacao($mysqli, (int) $notificacao['id']);
+        voltarCompras(!empty($envio['ok']) ? 'sucesso' : 'aviso',
+            (string) ($envio['mensagem'] ?? 'Não foi possível confirmar o envio.'), $idCompra);
+    } catch (Throwable $e) {
+        error_log('[BRICO EMAIL] Reenvio do pedido #' . $idCompra . ': ' . $e->getMessage());
+        voltarCompras('aviso', 'Não foi possível reenviar o e-mail. Consulte o log do PHP.', $idCompra);
+    }
 }
 
 if ($acao !== 'alterar_status') {
@@ -74,56 +92,65 @@ if (!in_array($novoStatus, ['EM_PREPARACAO', 'ENVIADO', 'ENTREGUE'], true)) {
 }
 
 $codigoRastreio = trim((string) ($_POST['codigo_rastreio'] ?? ''));
-if ($novoStatus === 'ENVIADO' && !preg_match('/^[A-Za-z0-9._\/\- ]{4,100}$/D', $codigoRastreio)) {
+if ($novoStatus === 'ENVIADO' &&
+    !preg_match('/^[A-Za-z0-9._\/\- ]{4,100}$/D', $codigoRastreio)) {
     voltarCompras('erro', 'Informe um código de rastreio válido (4 a 100 caracteres).', $idCompra);
 }
 
+$idNotificacao = 0;
+$temFilaPreparacao = false;
+
 try {
     $mysqli->begin_transaction();
-    // Trava a compra enquanto validamos a transição; evita operações simultâneas.
+
+    // Bloqueio de linha evita duas mudanças simultâneas.
     $stmt = $mysqli->prepare(
-        "SELECT c.status, c.status_pagamento, c.codigo_rastreio, u.email
-         FROM compras c INNER JOIN usuarios u ON u.id = c.id_user
-         WHERE c.id = ? LIMIT 1 FOR UPDATE"
+        'SELECT c.status, c.status_pagamento, c.codigo_rastreio, u.email
+         FROM compras AS c
+         INNER JOIN usuarios AS u ON u.id = c.id_user
+         WHERE c.id = ? LIMIT 1 FOR UPDATE'
     );
     $stmt->bind_param('i', $idCompra);
     $stmt->execute();
     $compra = $stmt->get_result()->fetch_assoc();
     $stmt->close();
-
     if (!$compra) {
         throw new DomainException('Compra não encontrada.');
     }
+
     $stmtCancelamento = $mysqli->prepare(
-        "SELECT status FROM solicitacoes_cancelamento
-         WHERE id_compra = ? LIMIT 1 FOR UPDATE"
+        'SELECT status FROM solicitacoes_cancelamento
+         WHERE id_compra = ? LIMIT 1 FOR UPDATE'
     );
     $stmtCancelamento->bind_param('i', $idCompra);
     $stmtCancelamento->execute();
     $pedidoCancelamento = $stmtCancelamento->get_result()->fetch_assoc();
     $stmtCancelamento->close();
-    if ($pedidoCancelamento && in_array($pedidoCancelamento['status'], ['SOLICITADO', 'PROCESSANDO', 'REEMBOLSADO'], true)) {
-        throw new DomainException('Pedido bloqueado por solicitação de cancelamento ou reembolso.');
+    if ($pedidoCancelamento && in_array(
+        strtoupper((string) $pedidoCancelamento['status']),
+        ['SOLICITADO', 'PROCESSANDO', 'REEMBOLSADO'], true
+    )) {
+        throw new DomainException('Pedido bloqueado por cancelamento ou reembolso.');
     }
+
     if (strtoupper(trim((string) $compra['status_pagamento'])) !== 'APROVADO') {
         throw new DomainException('A entrega só pode ser gerenciada após a aprovação do pagamento.');
     }
 
     $atual = strtoupper(trim((string) $compra['status']));
-    // As etapas de envio são irreversíveis pelo painel; evita avisos duplicados.
     $transicoes = [
         'CATALOGADO' => ['EM_PREPARACAO', 'ENVIADO'],
         'EM_PREPARACAO' => ['ENVIADO'],
-        'ENVIADO' => ['ENTREGUE']
+        'ENVIADO' => ['ENTREGUE'],
     ];
     if (!in_array($novoStatus, $transicoes[$atual] ?? [], true)) {
         throw new DomainException('Mudança de status não permitida. Atualize a página.');
     }
-
     if ($novoStatus === 'ENTREGUE' && trim((string) $compra['codigo_rastreio']) === '') {
         throw new DomainException('Não é possível confirmar a entrega sem código de rastreio.');
     }
 
+    // Atualização e criação da notificação ocorrem na MESMA transação.
     if ($novoStatus === 'EM_PREPARACAO') {
         $upd = $mysqli->prepare('UPDATE compras SET status = ? WHERE id = ?');
         $upd->bind_param('si', $novoStatus, $idCompra);
@@ -139,56 +166,101 @@ try {
     $upd->execute();
     $upd->close();
 
-    $idNotificacao = 0;
-    if (in_array($novoStatus, ['ENVIADO', 'ENTREGUE'], true)) {
+    if ($novoStatus === 'EM_PREPARACAO') {
+        // Também agenda diretamente; INSERT IGNORE não duplica o trigger já instalado.
+        $check = $mysqli->query("SHOW TABLES LIKE 'emails_preparacao_pedido'");
+        $temFilaPreparacao = $check && $check->num_rows > 0;
+        if ($check) $check->free();
+        if ($temFilaPreparacao) {
+            $fila = $mysqli->prepare(
+                'INSERT IGNORE INTO emails_preparacao_pedido (id_compra) VALUES (?)'
+            );
+            $fila->bind_param('i', $idCompra);
+            $fila->execute();
+            $fila->close();
+        }
+    } else {
         $tipoNotificacao = $novoStatus === 'ENVIADO' ? 'ENVIO' : 'ENTREGA';
         $emailDestino = trim((string) $compra['email']);
         if (!filter_var($emailDestino, FILTER_VALIDATE_EMAIL)) {
             throw new DomainException('O e-mail cadastrado para este comprador é inválido.');
         }
+
+        // CRUCIAL: escrever PENDENTE explicitamente; sem isso o banco pode gravar NULL.
         $fila = $mysqli->prepare(
-            "INSERT INTO notificacoes_pedidos (id_compra, tipo, email_destino)
-             VALUES (?, ?, ?)
+            "INSERT INTO notificacoes_pedidos (id_compra, tipo, email_destino, status)
+             VALUES (?, ?, ?, 'PENDENTE')
              ON DUPLICATE KEY UPDATE id = id"
         );
         $fila->bind_param('iss', $idCompra, $tipoNotificacao, $emailDestino);
         $fila->execute();
         $fila->close();
+
         $stmt = $mysqli->prepare(
-            'SELECT id FROM notificacoes_pedidos WHERE id_compra = ? AND tipo = ? LIMIT 1'
+            'SELECT id, status FROM notificacoes_pedidos
+             WHERE id_compra = ? AND tipo = ? LIMIT 1'
         );
         $stmt->bind_param('is', $idCompra, $tipoNotificacao);
         $stmt->execute();
         $notificacao = $stmt->get_result()->fetch_assoc();
         $stmt->close();
         $idNotificacao = (int) ($notificacao['id'] ?? 0);
-        if ($idNotificacao < 1) {
-            throw new RuntimeException('Falha ao agendar e-mail da compra.');
+        if ($idNotificacao < 1 || ($notificacao['status'] ?? null) === null) {
+            throw new RuntimeException('A notificação não foi agendada corretamente. Confira a tabela notificacoes_pedidos.');
         }
     }
 
     $mysqli->commit();
 } catch (DomainException $e) {
-    try { $mysqli->rollback(); } catch (Throwable $ignored) {}
+    try { $mysqli->rollback(); } catch (Throwable $ignorado) {}
     voltarCompras('erro', $e->getMessage(), $idCompra);
 } catch (Throwable $e) {
-    try { $mysqli->rollback(); } catch (Throwable $ignored) {}
-    error_log('Erro admin compras #' . $idCompra . ': ' . $e->getMessage());
-    voltarCompras('erro', 'Não foi possível atualizar esta compra. Confira o banco e tente novamente.', $idCompra);
+    try { $mysqli->rollback(); } catch (Throwable $ignorado) {}
+    error_log('[BRICO ADMIN] Erro no pedido #' . $idCompra . ': ' . $e->getMessage());
+    voltarCompras('erro', 'Não foi possível atualizar a compra. Verifique o log do PHP e a estrutura do banco.', $idCompra);
 }
 
-// O status e a notificação já foram salvos no banco.
-// Uma falha no SMTP não desfaz a saída para entrega ou a entrega.
+// Fora da transação: uma falha no SMTP não desfaz a atualização.
+if ($novoStatus === 'EM_PREPARACAO') {
+    if (!$temFilaPreparacao) {
+        voltarCompras('aviso', 'Pedido em preparação, mas a fila de e-mails não está instalada.', $idCompra);
+    }
+    $arquivoPreparacao = __DIR__ . '/../../Backend/avisosPreparacao.php';
+    if (!is_file($arquivoPreparacao)) {
+        voltarCompras('aviso', 'Pedido em preparação; notificação agendada, mas avisosPreparacao.php não foi encontrado.', $idCompra);
+    }
+    try {
+        require_once $arquivoPreparacao;
+        bricoEnviarAvisosPreparacao($mysqli, 10);
+        $stmt = $mysqli->prepare(
+            'SELECT status, ultimo_erro FROM emails_preparacao_pedido WHERE id_compra = ? LIMIT 1'
+        );
+        $stmt->bind_param('i', $idCompra);
+        $stmt->execute();
+        $emailPreparacao = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (($emailPreparacao['status'] ?? '') === 'ENVIADO') {
+            voltarCompras('sucesso', 'Pedido em preparação e e-mail enviado ao comprador.', $idCompra);
+        }
+        voltarCompras('aviso', 'Pedido em preparação; e-mail ainda não confirmado. Verifique a fila de preparação.', $idCompra);
+    } catch (Throwable $e) {
+        error_log('[BRICO PREPARACAO] Pedido #' . $idCompra . ': ' . $e->getMessage());
+        voltarCompras('aviso', 'Pedido em preparação; e-mail agendado, mas ocorreu uma falha no envio.', $idCompra);
+    }
+}
+
 if ($idNotificacao > 0) {
     try {
         $envio = bricoEnviarNotificacao($mysqli, $idNotificacao);
+        if (empty($envio['ok'])) {
+            error_log('[BRICO EMAIL] Pedido #' . $idCompra . ': ' . (string) ($envio['mensagem'] ?? 'Falha não especificada'));
+            voltarCompras('aviso', 'Status salvo, mas o e-mail não foi confirmado. Verifique a notificação no painel.', $idCompra);
+        }
+        voltarCompras('sucesso', 'Pedido atualizado e e-mail enviado ao comprador.', $idCompra);
     } catch (Throwable $e) {
-        error_log('Erro ao disparar e-mail do pedido #' . $idCompra . ': ' . $e->getMessage());
-        voltarCompras('aviso', 'Status salvo. O e-mail ficou pendente; verifique o SMTP e tente reenviar.', $idCompra);
+        error_log('[BRICO EMAIL] Pedido #' . $idCompra . ': ' . $e->getMessage());
+        voltarCompras('aviso', 'Status salvo, mas o envio do e-mail falhou. Consulte o log do PHP.', $idCompra);
     }
-    if (!$envio['ok']) {
-        voltarCompras('aviso', 'Status salvo, mas o e-mail não foi enviado. Revise o SMTP e use "Reenviar e-mail".', $idCompra);
-    }
-    voltarCompras('sucesso', 'Pedido atualizado e e-mail enviado ao cliente.', $idCompra);
 }
-voltarCompras('sucesso', 'Pedido atualizado para Em preparação.', $idCompra);
+
+voltarCompras('sucesso', 'Pedido atualizado.', $idCompra);

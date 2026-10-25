@@ -119,6 +119,7 @@ try {
     require_once __DIR__ . '/conexao.php';
 
     require_once __DIR__ . '/expiracaoPix.php';
+    require_once __DIR__ . '/notificacoesPedido.php';
 
 
 
@@ -540,6 +541,12 @@ try {
                     }
                 }
 
+                // Registro único dos avisos, protegido pela mesma transação do pagamento.
+                // Só enfileira se a compra realmente estiver APROVADA no banco.
+                if ($statusNoBanco === 'PENDENTE') {
+                    bricoEmailCriarFila($mysqli, $idCompra);
+                }
+
                 // Se o webhook aprovou primeiro, este endpoint não faz outra baixa.
                 // Compras históricas já aprovadas precisam de auditoria separada;
                 // não descontar seu estoque retroativamente a cada consulta.
@@ -638,6 +645,17 @@ try {
     }
 
 
+
+    // Envia fora da transação e sem alterar o resultado do pagamento.
+    // Se o webhook já enviou, os registros ENVIADO impedem novas mensagens.
+    if ($statusAtual === 'APROVADO') {
+        try {
+            bricoEmailProcessarCompra($idCompra);
+        } catch (Throwable $erroEmail) {
+            error_log('[BRICO EMAIL] Falha ao processar avisos da compra '
+                . $idCompra . ': ' . $erroEmail->getMessage());
+        }
+    }
 
     responder(200, [
 

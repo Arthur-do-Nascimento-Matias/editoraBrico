@@ -349,7 +349,7 @@ $etapas = ['pedido recebido', 'em preparação', 'enviado', 'entregue'];
 
       </div>
 
-      <p class="aviso-comprovante">Seu comprovante de compra continuará disponível para consulta e impressão em <a href="<?= $url($links['meus_pedidos']) ?>">Meus pedidos</a>, no menu superior, mesmo depois de sair desta página.</p>
+      <p class="aviso-comprovante">Seu comprovante de compra continuará disponível para consulta e impressão em <a href="<?= $url($links['meus_pedidos']) ?>">Meus pedidos</a>, no menu superior, mesmo depois de sair desta página. Você também poderá alterar algumas das informações do endereço de entrega.</p>
 
     </section>
 
