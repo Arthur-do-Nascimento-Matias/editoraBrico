@@ -102,10 +102,16 @@ $stmt = $mysqli->prepare("
 
         l.preco,
 
+        l.estoque,
+
+        l.oculto_compra,
+
         l.desconto_percentual,
 
         l.descricao,
+
         l.data_lancamento,
+
         CASE WHEN l.data_lancamento > CURDATE() THEN 1 ELSE 0 END AS pre_lancamento,
 
         COALESCE(
@@ -165,7 +171,9 @@ $slugAutor = trim((string) ($livro['autor_slug'] ?? ''));
 $idAutor = (int) ($livro['autor_id'] ?? 0);
 
 if ($nomeAutor === 'Indefinido') {
+
     $linkAutor = '';
+
 } elseif ($slugAutor !== '') {
 
     $linkAutor = '../autores/autor.php?slug=' . rawurlencode($slugAutor);
@@ -185,17 +193,28 @@ $temDesconto = bricoTemDesconto($livro['preco'], $livro['desconto_percentual']);
 $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual']);
 
 // A disponibilidade é decidida no servidor, não por JavaScript ou pela URL.
+
 $ehPreLancamento = (int) ($livro['pre_lancamento'] ?? 0) === 1;
+
+// Não permitir compras de livros esgotados ou ocultos nem por esta página.
+$esgotado = $livro['estoque'] !== null && (int) $livro['estoque'] <= 0;
+$ocultoCompra = (int) ($livro['oculto_compra'] ?? 0) === 1;
+
 $dataLancamentoFormatada = '';
+
 $dataLancamentoIso = (string) ($livro['data_lancamento'] ?? '');
 
 if ($ehPreLancamento) {
-    $data = DateTimeImmutable::createFromFormat('!Y-m-d', $dataLancamentoIso);
-    if ($data !== false && $data->format('Y-m-d') === $dataLancamentoIso) {
-        $dataLancamentoFormatada = $data->format('d/m/Y');
-    }
-}
 
+    $data = DateTimeImmutable::createFromFormat('!Y-m-d', $dataLancamentoIso);
+
+    if ($data !== false && $data->format('Y-m-d') === $dataLancamentoIso) {
+
+        $dataLancamentoFormatada = $data->format('d/m/Y');
+
+    }
+
+}
 
 ?>
 
@@ -290,29 +309,411 @@ if ($ehPreLancamento) {
 .autor .link-autor:hover, .autor .link-autor:focus-visible {text-decoration:underline;}
 
 /* Informações e ação indisponível para obras ainda não lançadas. */
+
 .aviso-pre-lancamento-comprar {
+
     margin: 26px 0 18px;
+
     padding: 18px 20px;
+
     border-left: 4px solid #68002f;
+
     background: #f3eee5;
+
     color: #171820;
-}
-.aviso-pre-lancamento-comprar strong {
-    display: block;
-    margin-bottom: 7px;
-    color: #68002f;
-    font: 800 16px/1.4 "Archivo", sans-serif;
-}
-.aviso-pre-lancamento-comprar p {
-    margin: 0;
-    font: 400 14px/1.6 "Archivo", sans-serif;
-}
-#botaoComprar.botao-comprar-indisponivel {
-    opacity: .55;
-    cursor: not-allowed;
-    pointer-events: none;
+
 }
 
+.aviso-pre-lancamento-comprar strong {
+
+    display: block;
+
+    margin-bottom: 7px;
+
+    color: #68002f;
+
+    font: 800 16px/1.4 "Archivo", sans-serif;
+
+}
+
+.aviso-pre-lancamento-comprar p {
+
+    margin: 0;
+
+    font: 400 14px/1.6 "Archivo", sans-serif;
+
+}
+
+#botaoComprar.botao-comprar-indisponivel {
+
+    opacity: .55;
+
+    cursor: not-allowed;
+
+    pointer-events: none;
+
+}
+
+/* Header compartilhado visualmente com o index.php. */
+/* Cabeçalho espelhado do index.php (inclusive em telas pequenas). */
+
+.header {
+
+    width: 100%;
+
+    height: 70px;
+
+    background: #faf6ec;
+
+    display: flex;
+
+    align-items: center;
+
+    padding: 0 28px;
+
+    border-bottom: 1px solid #171820;
+
+    position: relative;
+
+    z-index: 100;
+
+}
+
+.logo-header {
+
+    width: auto;
+
+    padding-right: 28px;
+
+}
+
+.logo-header a {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+}
+
+.logo-header img {
+
+    width: 32px;
+
+    height: 32px;
+
+    object-fit: contain;
+
+}
+
+.menu-principal {
+
+    display: flex;
+
+    gap: 28px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 13px;
+
+    text-transform: lowercase;
+
+}
+
+.menu-principal a {
+
+    transition: opacity 200ms ease;
+
+}
+
+.menu-principal a:hover {
+
+    opacity: .5;
+
+}
+
+.header-direita {
+
+    margin-left: auto;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 18px;
+
+    font-family: "Space Mono", monospace;
+
+    font-size: 13px;
+
+}
+
+.login-header {
+
+    white-space: nowrap;
+
+}
+
+@media (max-width: 900px) {
+.header {
+
+        height: auto;
+
+        min-height: 70px;
+
+        padding: 12px 18px 0;
+
+        display: grid;
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        grid-template-areas:
+
+            "logo direita"
+
+            "menu menu";
+
+        column-gap: 12px;
+
+        row-gap: 12px;
+
+    }
+
+.logo-header {
+
+        grid-area: logo;
+
+        min-width: 0;
+
+    }
+
+.logo-header a {
+
+        width: fit-content;
+
+    }
+
+.header-direita {
+
+        grid-area: direita;
+
+        margin-left: 0;
+
+        min-width: 0;
+
+        justify-content: flex-end;
+
+        flex-wrap: wrap;
+
+        gap: 8px 14px;
+
+        font-size: 10px;
+
+    }
+
+.login-header {
+
+        white-space: normal;
+
+        overflow-wrap: anywhere;
+
+        text-align: right;
+
+    }
+
+.menu-principal {
+
+        grid-area: menu;
+
+        display: grid;
+
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+
+        width: calc(100% + 36px);
+
+        margin: 0 -18px;
+
+        gap: 0;
+
+        border-top: 1px solid #171820;
+
+    }
+
+.menu-principal a {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        min-width: 0;
+
+        min-height: 46px;
+
+        padding: 12px 8px;
+
+        font-size: 11px;
+
+        font-weight: 700;
+
+        text-align: center;
+
+        white-space: normal;
+
+        transition: background 200ms ease, color 200ms ease;
+
+    }
+
+.menu-principal a:hover {
+
+        opacity: 1;
+
+        background: #171820;
+
+        color: #faf6ec;
+
+    }
+}
+
+@media (max-width: 650px) {
+.header {
+
+        min-height: 0;
+
+        padding: 12px 15px 0;
+
+        column-gap: 8px;
+
+    }
+
+.logo-header img {
+
+        width: 28px;
+
+        height: 28px;
+
+    }
+
+.logo-header-text strong {
+
+        font-size: 21px;
+
+        letter-spacing: -1.5px;
+
+    }
+
+.logo-header-text span {
+
+        font-size: 10px;
+
+        margin-top: 4px;
+
+    }
+
+.header-direita {
+
+        gap: 5px 10px;
+
+    }
+
+.menu-principal {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        width: calc(100% + 30px);
+
+        margin: 0 -15px;
+
+    }
+
+.menu-principal a {
+
+        min-height: 45px;
+
+        font-size: 10px;
+
+        line-height: 1.4;
+
+    }
+
+.menu-principal a:nth-child(odd) {
+
+        border-right: 1px solid #171820;
+
+    }
+
+.menu-principal a:nth-child(n + 3) {
+
+        border-top: 1px solid #171820;
+
+    }
+}
+
+@media (max-width: 420px) {
+.header-direita .botao-pesquisa {
+
+        display: none;
+
+    }
+
+.login-header {
+
+        font-size: 9px;
+
+    }
+}
+
+@media (max-width: 380px) {
+.header {
+
+        padding-top: 10px;
+
+    }
+
+.logo-header a {
+
+        gap: 5px;
+
+    }
+
+.logo-header img {
+
+        width: 25px;
+
+        height: 25px;
+
+    }
+
+.logo-header-text strong {
+
+        font-size: 19px;
+
+    }
+
+.logo-header-text span {
+
+        font-size: 9px;
+
+    }
+
+.header-direita {
+
+        gap: 4px 8px;
+
+        font-size: 9px;
+
+    }
+
+.menu-principal a {
+
+        min-height: 44px;
+
+        padding: 10px 6px;
+
+    }
+}
 
 </style>
 
@@ -342,11 +743,7 @@ if ($ehPreLancamento) {
 
     <nav class="menu-principal">
 
-        <a href="../../index.php">
-
-            livros
-
-        </a>
+        <a href="../../index.php#livros">livros</a>
 
         <a href="../sobrenos/sobreNos.php">
 
@@ -354,7 +751,7 @@ if ($ehPreLancamento) {
 
         </a>
 
-        <a href="#contato">
+        <a href="../../index.php#contato">
 
             contato
 
@@ -362,7 +759,7 @@ if ($ehPreLancamento) {
 
         <a href="../pedidos/meusPedidos.php">
 
-            meus pedidos
+            Meus pedidos
 
         </a>
 
@@ -374,29 +771,45 @@ if ($ehPreLancamento) {
 
     </nav>
 
-   <div class="header-direita">
+    <div class="header-direita">
 
-    <?php if (!isset($_SESSION["id"])): ?>
+        <?php if (!isset($_SESSION["id"])): ?>
 
-        <a
+            <a
 
-            href="../login/login.php"
+                href="../login/login.php"
 
-            class="login-header"
+                class="login-header"
 
-        >
+            >
 
-            entrar
+                entrar
 
-        </a>
+            </a>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <span class="login-header">
+            <span class="login-header">
 
-            olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
 
-        </span>
+            </span>
+
+            <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+
+                <a
+
+                    href="../admin/admin.php"
+
+                    class="login-header"
+
+                >
+
+                    painel
+
+                </a>
+
+            <?php endif; ?>
 
         <?php endif; ?>
 
@@ -497,12 +910,19 @@ if ($ehPreLancamento) {
                 <strong>
 
                     <?php if ($linkAutor !== ''): ?>
+
                         <a class="link-autor"
+
                            href="<?= htmlspecialchars($linkAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+
                            aria-label="Conhecer <?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+
                         ><?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+
                     <?php else: ?>
+
                         <?= htmlspecialchars($nomeAutor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+
                     <?php endif; ?>
 
                 </strong>
@@ -525,22 +945,58 @@ if ($ehPreLancamento) {
 
             </div>
 
-            <?php if ($ehPreLancamento): ?>
+            <?php if ($ocultoCompra): ?>
+
                 <div class="aviso-pre-lancamento-comprar" role="status">
-                    <strong>Em pré-lançamento</strong>
-                    <p>
-                        <?php if ($dataLancamentoFormatada !== ''): ?>
-                            Disponível para compra a partir de
-                            <time datetime="<?= htmlspecialchars($dataLancamentoIso, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($dataLancamentoFormatada, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></time>.
-                        <?php else: ?>
-                            Este livro ainda não está disponível para compra.
-                        <?php endif; ?>
-                    </p>
+                    <strong>Livro indisponível</strong>
+                    <p>Este livro não está disponível para compra no momento.</p>
                 </div>
                 <button type="button" id="botaoComprar" class="botao-comprar-indisponivel" disabled aria-disabled="true">
-                    compra em breve <span>→</span>
+                    indisponível <span>→</span>
                 </button>
+
+            <?php elseif ($esgotado): ?>
+
+                <div class="aviso-pre-lancamento-comprar" role="status">
+                    <strong>Livro esgotado</strong>
+                    <p>Não há unidades disponíveis no estoque no momento.</p>
+                </div>
+                <button type="button" id="botaoComprar" class="botao-comprar-indisponivel" disabled aria-disabled="true">
+                    esgotado <span>→</span>
+                </button>
+
+            <?php elseif ($ehPreLancamento): ?>
+
+                <div class="aviso-pre-lancamento-comprar" role="status">
+
+                    <strong>Em pré-lançamento</strong>
+
+                    <p>
+
+                        <?php if ($dataLancamentoFormatada !== ''): ?>
+
+                            Disponível para compra a partir de
+
+                            <time datetime="<?= htmlspecialchars($dataLancamentoIso, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($dataLancamentoFormatada, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></time>.
+
+                        <?php else: ?>
+
+                            Este livro ainda não está disponível para compra.
+
+                        <?php endif; ?>
+
+                    </p>
+
+                </div>
+
+                <button type="button" id="botaoComprar" class="botao-comprar-indisponivel" disabled aria-disabled="true">
+
+                    compra em breve <span>→</span>
+
+                </button>
+
             <?php else: ?>
+
                 <!-- Simulador de frete: apenas consulta; escolha definitiva no checkout. -->
 
             <section
@@ -690,6 +1146,7 @@ if ($ehPreLancamento) {
             </div>
 
             <?php endif; ?>
+
         </div>
 
     </section>
@@ -828,8 +1285,10 @@ if ($ehPreLancamento) {
 
     <script src="comprar.js"></script>
 
-    <?php if (!$ehPreLancamento): ?>
+    <?php if (!$ehPreLancamento && !$esgotado && !$ocultoCompra): ?>
+
     <script src="comprar-frete.js" defer></script>
+
     <?php endif; ?>
 
 </body>

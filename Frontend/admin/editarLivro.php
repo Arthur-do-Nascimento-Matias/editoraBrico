@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-
-
 if (session_status() !== PHP_SESSION_ACTIVE) {
 
     session_start();
@@ -14,8 +12,6 @@ header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0')
 
 header('X-Content-Type-Options: nosniff');
 
-
-
 if (empty($_SESSION['id'])) {
 
     header('Location: ../login/login.php');
@@ -25,9 +21,8 @@ if (empty($_SESSION['id'])) {
 }
 
 require_once __DIR__ . '/../../Backend/conexao.php';
+
 require_once __DIR__ . '/../../Backend/autoriaIndefinida.php';
-
-
 
 function eEditar($valor): string
 
@@ -36,8 +31,6 @@ function eEditar($valor): string
     return htmlspecialchars((string) ($valor ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 }
-
-
 
 function mascararEmailEditar(string $email): string
 
@@ -67,8 +60,6 @@ function mascararEmailEditar(string $email): string
 
 }
 
-
-
 function colunaEditavel(array $estrutura, string $nome): bool
 
 {
@@ -76,8 +67,6 @@ function colunaEditavel(array $estrutura, string $nome): bool
     return isset($estrutura[$nome]);
 
 }
-
-
 
 function valorOpcionalEditar(string $campo, string $valor, array $estrutura): ?string
 
@@ -92,8 +81,6 @@ function valorOpcionalEditar(string $campo, string $valor, array $estrutura): ?s
     return ($estrutura[$campo]['Null'] ?? 'YES') === 'YES' ? null : '';
 
 }
-
-
 
 function validarDecimalEditar(string $valor, string $tipo, bool $permiteZero): bool
 
@@ -113,13 +100,11 @@ function validarDecimalEditar(string $valor, string $tipo, bool $permiteZero): b
 
     }
 
-    $expressao = '/^\d{1,' . $inteiros . '}' . ($decimais > 0 ? '(?:\\.\d{1,' . $decimais . '})?' : '') . '$/D';
+    $expressao = '/^\d{1,' . $inteiros . '}' . ($decimais > 0 ? '(?:\.\d{1,' . $decimais . '})?' : '') . '$/D';
 
     return preg_match($expressao, $valor) === 1 && ($permiteZero || (float) $valor > 0);
 
 }
-
-
 
 /** @return array{tmp:string, mime:string}|null */
 
@@ -211,8 +196,6 @@ function verificarArquivoEditar(string $nome, int $limiteBytes): ?array
 
 }
 
-
-
 // Permissão obtida do banco, não somente da sessão.
 
 $stmtAdmin = $mysqli->prepare('SELECT adm FROM usuarios WHERE id = ? LIMIT 1');
@@ -235,8 +218,6 @@ if (!$admin || (int) $admin['adm'] !== 1) {
 
 }
 
-
-
 $idBruto = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['id'] ?? '') : ($_GET['id'] ?? '');
 
 $idLivro = filter_var($idBruto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -248,8 +229,6 @@ if (!$idLivro) {
     exit('Livro inválido.');
 
 }
-
-
 
 // Detecta as colunas atuais: bases mais antigas podem usar profundidade_cm em vez de comprimento_cm.
 
@@ -273,11 +252,9 @@ if (!isset($estrutura['id'], $estrutura['titulo'], $estrutura['autor'])) {
 
 }
 
-
-
 $camposEditaveis = [
 
-    'titulo', 'preco', 'estoque', 'data_lancamento', 'descricao', 'chamadaEditorial',
+    'titulo', 'preco', 'estoque', 'oculto_compra', 'data_lancamento', 'descricao', 'chamadaEditorial',
 
     'peso_kg', 'altura_cm', 'largura_cm', 'comprimento_cm', 'profundidade_cm'
 
@@ -329,8 +306,6 @@ if (!$livro) {
 
 }
 
-
-
 $autores = [];
 
 $autoresDisponiveis = false;
@@ -355,8 +330,6 @@ try {
 
 }
 
-
-
 if (empty($_SESSION['csrf_editar_livro'])) {
 
     $_SESSION['csrf_editar_livro'] = bin2hex(random_bytes(32));
@@ -367,11 +340,13 @@ $csrf = $_SESSION['csrf_editar_livro'];
 
 $erro = '';
 
+if (!colunaEditavel($estrutura, 'oculto_compra')) {
+    $erro = 'A opção de visibilidade ainda não está disponível. Execute no MySQL: ALTER TABLE livro ADD COLUMN oculto_compra TINYINT(1) NOT NULL DEFAULT 0;';
+}
+
 $sucesso = $_SESSION['flash_editar_livro'] ?? '';
 
 unset($_SESSION['flash_editar_livro']);
-
-
 
 $form = [];
 
@@ -394,23 +369,32 @@ if ($idAutorInicial === '' && ctype_digit(trim((string) $livro['autor']))) {
 }
 
 // Identifica o registro técnico sem criá-lo durante GET.
+
 $idIndefinidoExistente = 0;
+
 try {
+
     $consultaIndefinido = $mysqli->query("SELECT id FROM autores WHERE slug = 'indefinido' LIMIT 1");
+
     $registroIndefinido = $consultaIndefinido->fetch_assoc();
+
     $idIndefinidoExistente = (int) ($registroIndefinido['id'] ?? 0);
+
     $consultaIndefinido->free();
+
 } catch (Throwable $erroAutorIndefinido) {
+
     error_log('Edição de livro: falha ao consultar autoria indefinida: ' . $erroAutorIndefinido->getMessage());
+
 }
+
 $form['autor_id'] = $idIndefinidoExistente > 0 && $idAutorInicial === (string) $idIndefinidoExistente
+
     ? 'indefinido' : $idAutorInicial;
 
 $form['autor_manual'] = (!$autoresDisponiveis || !ctype_digit(trim((string) $livro['autor'])))
 
     ? (string) $livro['autor'] : '';
-
-
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
@@ -418,7 +402,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         if (isset($form[$campo])) {
 
-            $form[$campo] = trim((string) ($_POST[$campo] ?? ''));
+            $valorRecebido = trim((string) ($_POST[$campo] ?? ''));
+
+            // Converte a vírgula decimal para ponto antes de validar/gravar no MySQL.
+            if ($campo === 'preco' || in_array($campo, [
+                'peso_kg', 'altura_cm', 'largura_cm', 'comprimento_cm', 'profundidade_cm'
+            ], true)) {
+                $valorRecebido = str_replace(',', '.', $valorRecebido);
+            }
+
+            $form[$campo] = $valorRecebido;
 
         }
 
@@ -428,14 +421,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     $form['autor_manual'] = trim((string) ($_POST['autor_manual'] ?? ''));
 
-
-
     try {
 
         if (!hash_equals($csrf, (string) ($_POST['csrf_token'] ?? ''))) {
 
             throw new RuntimeException('Sessão de segurança inválida. Atualize a página e tente novamente.');
 
+        }
+
+        if (colunaEditavel($estrutura, 'oculto_compra') &&
+            !in_array($form['oculto_compra'] ?? '', ['0', '1'], true)) {
+            throw new RuntimeException('Selecione uma opção válida para a visibilidade do livro.');
         }
 
         if (trim($form['titulo'] ?? '') === '' || strlen($form['titulo']) > 300) {
@@ -526,15 +522,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         }
 
-
-
         $autorId = null;
 
         $valorAutor = $form['autor_manual'];
 
         if ($form['autor_id'] === 'indefinido') {
+
             $autorId = bricoObterAutorIndefinido($mysqli);
+
             $valorAutor = (string) $autorId;
+
         } elseif ($autoresDisponiveis && $form['autor_id'] !== '') {
 
             $autorId = filter_var($form['autor_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -592,8 +589,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $novaCapa = colunaEditavel($estrutura, 'capa') ? verificarArquivoEditar('capa', 5 * 1048576) : null;
 
         $novoPdf = colunaEditavel($estrutura, 'pdf') ? verificarArquivoEditar('pdf', 20 * 1048576) : null;
-
-
 
         $sets = [];
 
@@ -676,8 +671,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $tipos .= 'i';
 
         $valores[] = $idLivro;
-
-
 
         $mysqli->begin_transaction();
 
@@ -777,8 +770,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 }
 
-
-
 // Usado somente na visualização da imagem original; não baixa BLOBs neste script.
 
 $capaAtual = (int) ($livro['bytes_capa'] ?? 0) > 0;
@@ -816,19 +807,33 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
     <link rel="stylesheet" href="editarLivro.css?v=1">
 
     <link rel="stylesheet" href="header-index-admin.css?v=3">
+
     <style>
+
         .status-lancamento {
+
             margin: 9px 0 0;
+
             padding: 10px 12px;
+
             border-left: 3px solid #818181;
+
             background: #f0ede7;
+
             color: #363636;
+
             font-size: 13px;
+
             line-height: 1.5;
+
         }
+
         .status-lancamento-futuro { border-left-color: #c17b1d; background: #fff2d9; color: #66410a; }
+
         .status-lancamento-hoje { border-left-color: #1e7770; background: #e7f3f0; color: #17564f; }
+
         .status-lancamento-passado { border-left-color: #50644a; background: #edf1ea; color: #374b32; }
+
     </style>
 
 </head>
@@ -877,21 +882,15 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
     </section>
 
-
-
     <?php if ($sucesso !== ''): ?><div class="mensagem sucesso" role="status"><?= eEditar($sucesso) ?></div><?php endif; ?>
 
     <?php if ($erro !== ''): ?><div class="mensagem erro" role="alert"><?= eEditar($erro) ?></div><?php endif; ?>
-
-
 
     <form method="POST" action="editarLivro.php?id=<?= $idLivro ?>" enctype="multipart/form-data" class="formulario editar-livro-form">
 
         <input type="hidden" name="id" value="<?= $idLivro ?>">
 
         <input type="hidden" name="csrf_token" value="<?= eEditar($csrf) ?>">
-
-
 
         <section class="form-secao" aria-labelledby="editar-dados">
 
@@ -910,6 +909,7 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
                         <select id="autor_id" name="autor_id">
 
                             <option value="">Outro / nome manual</option>
+
                             <option value="indefinido" <?= $form['autor_id'] === 'indefinido' ? 'selected' : '' ?>>Indefinido (sem autor informado)</option>
 
                             <?php foreach ($autores as $autor): ?>
@@ -937,37 +937,60 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
                 </div>
 
                 <?php if (isset($form['data_lancamento'])): ?>
+
                     <?php
+
                         // O status é derivado da data; não precisa de outra coluna no banco.
+
                         $dataPrevista = trim($form['data_lancamento']);
+
                         $hojeBrasil = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+
                         $dataLegivel = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataPrevista)
+
                             ? date('d/m/Y', strtotime($dataPrevista))
+
                             : '';
+
                         $estadoLancamento = $dataPrevista === '' ? 'indefinido'
+
                             : ($dataPrevista > $hojeBrasil ? 'futuro'
+
                             : ($dataPrevista === $hojeBrasil ? 'hoje' : 'passado'));
+
                         $textoLancamento = match ($estadoLancamento) {
+
                             'futuro' => 'Pré-lançamento — previsto para ' . $dataLegivel . '.',
+
                             'hoje' => 'Lançamento hoje — ' . $dataLegivel . '.',
+
                             'passado' => 'Livro já lançado — ' . $dataLegivel . '.',
+
                             default => 'Sem data de lançamento informada.'
+
                         };
+
                     ?>
+
                     <div class="campo">
+
                         <label for="data_lancamento">Data de lançamento</label>
+
                         <input id="data_lancamento" name="data_lancamento" type="date" value="<?= eEditar($form['data_lancamento']) ?>" aria-describedby="status-lancamento">
+
                         <p id="status-lancamento"
+
                            class="status-lancamento status-lancamento-<?= eEditar($estadoLancamento) ?>"
+
                            aria-live="polite"><?= eEditar($textoLancamento) ?></p>
+
                     </div>
+
                 <?php endif; ?>
 
             </div>
 
         </section>
-
-
 
         <section class="form-secao" aria-labelledby="editar-comercial">
 
@@ -975,15 +998,24 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
             <div class="campos-grade duas-colunas">
 
-                <?php if (isset($form['preco'])): ?><div class="campo"><label for="preco">Preço (R$) *</label><input id="preco" type="number" name="preco" min="0" step="0.01" required value="<?= eEditar($form['preco']) ?>"></div><?php endif; ?>
+                <?php if (isset($form['preco'])): ?><div class="campo"><label for="preco">Preço (R$) *</label><input id="preco" type="text" name="preco" inputmode="decimal" autocomplete="off" required placeholder="Ex.: 29,90" value="<?= eEditar(str_replace('.', ',', $form['preco'])) ?>"></div><?php endif; ?>
 
                 <?php if (isset($form['estoque'])): ?><div class="campo"><label for="estoque">Estoque</label><input id="estoque" name="estoque" type="number" min="0" step="1" value="<?= eEditar($form['estoque']) ?>"><small class="campo-ajuda">Zero significa sem unidades; em branco, não informado.</small></div><?php endif; ?>
+
+                <?php if (isset($form['oculto_compra'])): ?>
+                    <div class="campo campo-largo">
+                        <label for="oculto_compra">Disponibilidade para compra</label>
+                        <select id="oculto_compra" name="oculto_compra" required>
+                            <option value="0" <?= $form['oculto_compra'] === '0' ? 'selected' : '' ?>>Visível — disponível para compra</option>
+                            <option value="1" <?= $form['oculto_compra'] === '1' ? 'selected' : '' ?>>Oculto — suspender novas compras</option>
+                        </select>
+                        <small class="campo-ajuda">O livro continua cadastrado e pode ser reativado depois. A vitrine e o checkout devem respeitar essa opção.</small>
+                    </div>
+                <?php endif; ?>
 
             </div>
 
         </section>
-
-
 
         <?php $medidas = ['peso_kg' => ['Peso', 'kg', '0.001'], 'altura_cm' => ['Altura', 'cm', '0.01'], 'largura_cm' => ['Largura', 'cm', '0.01'], 'comprimento_cm' => ['Comprimento', 'cm', '0.01'], 'profundidade_cm' => ['Profundidade', 'cm', '0.01']]; ?>
 
@@ -999,7 +1031,7 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
                         <?php if (!isset($form[$campo])) continue; ?>
 
-                        <div class="campo"><label for="<?= eEditar($campo) ?>"><?= eEditar($tituloMedida) ?> (<?= $unidade ?>)</label><input id="<?= eEditar($campo) ?>" name="<?= eEditar($campo) ?>" type="number" min="<?= $passo ?>" step="<?= $passo ?>" value="<?= eEditar($form[$campo]) ?>"></div>
+                        <div class="campo"><label for="<?= eEditar($campo) ?>"><?= eEditar($tituloMedida) ?> (<?= $unidade ?>)</label><input id="<?= eEditar($campo) ?>" name="<?= eEditar($campo) ?>" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 0,350" value="<?= eEditar(str_replace('.', ',', $form[$campo])) ?>"></div>
 
                     <?php endforeach; ?>
 
@@ -1008,8 +1040,6 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
             </section>
 
         <?php endif; ?>
-
-
 
         <section class="form-secao" aria-labelledby="editar-catalogo">
 
@@ -1080,51 +1110,89 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 </main>
 
 <script>
+
     // Atualiza o aviso quando a data mudar, antes mesmo de salvar o formulário.
+
     (() => {
+
         const campo = document.getElementById('data_lancamento');
+
         const aviso = document.getElementById('status-lancamento');
+
         if (!campo || !aviso) return;
 
         function atualizarLancamento() {
+
             const data = campo.value;
+
             const agora = new Date();
+
             const partesHoje = Object.fromEntries(
+
                 new Intl.DateTimeFormat('pt-BR', {
+
                     timeZone: 'America/Sao_Paulo',
+
                     year: 'numeric', month: '2-digit', day: '2-digit'
+
                 }).formatToParts(agora)
+
                   .filter((parte) => ['year', 'month', 'day'].includes(parte.type))
+
                   .map((parte) => [parte.type, parte.value])
+
             );
+
             const hoje = `${partesHoje.year}-${partesHoje.month}-${partesHoje.day}`;
 
             let estado = 'indefinido';
+
             let texto = 'Sem data de lançamento informada.';
 
             if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+
                 const [ano, mes, dia] = data.split('-');
+
                 const legivel = `${dia}/${mes}/${ano}`;
+
                 if (data > hoje) {
+
                     estado = 'futuro';
+
                     texto = `Pré-lançamento — previsto para ${legivel}.`;
+
                 } else if (data === hoje) {
+
                     estado = 'hoje';
+
                     texto = `Lançamento hoje — ${legivel}.`;
+
                 } else {
+
                     estado = 'passado';
+
                     texto = `Livro já lançado — ${legivel}.`;
+
                 }
+
             }
+
             aviso.className = `status-lancamento status-lancamento-${estado}`;
+
             aviso.textContent = texto;
+
         }
 
         campo.addEventListener('input', atualizarLancamento);
+
         campo.addEventListener('change', atualizarLancamento);
+
         atualizarLancamento();
+
     })();
+
 </script>
+
 </body>
 
 </html>
