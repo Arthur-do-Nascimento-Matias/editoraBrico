@@ -73,10 +73,27 @@ function bricoOrderReembolsada(array $order): bool
 
 function bricoOrderValidaParaCompra(array $order, int $idCompra, string $ordem, string $total): bool
 {
-    if ((string)($order['id'] ?? '') !== $ordem ||
-        (string)($order['external_reference'] ?? '') !== (string)$idCompra) return false;
-    if (!isset($order['total_amount'])) return false;
-    // Compara centavos em decimal, evitando erros de float na verificação de valor.
-    return number_format((float)$order['total_amount'], 2, '.', '') ===
-        number_format((float)$total, 2, '.', '');
+    // Exige a MESMA Order: não relaxar a conferência de identificador.
+    if (!hash_equals($ordem, (string) ($order['id'] ?? ''))) {
+        return false;
+    }
+
+    // O checkout da Bricô tem usado dois formatos legítimos:
+    //   "26" e "brico-26-<token hexadecimal>".
+    // O token é obrigatório na variante com prefixo para impedir coincidências parciais.
+    $referencia = trim((string) ($order['external_reference'] ?? ''));
+    $referenciaValida = hash_equals((string) $idCompra, $referencia)
+        || preg_match('/^brico-' . $idCompra . '-[a-f0-9]{32,64}$/iD', $referencia) === 1;
+    if (!$referenciaValida) {
+        return false;
+    }
+
+    // Não autoriza reembolso se o total original estiver ausente ou inválido.
+    // Não substitua este campo por total_paid_amount: um reembolso pode alterá-lo.
+    if (!isset($order['total_amount']) || !is_numeric($order['total_amount'])) {
+        return false;
+    }
+    $totalMpCentavos = (int) round((float) $order['total_amount'] * 100);
+    $totalBancoCentavos = (int) round((float) $total * 100);
+    return $totalBancoCentavos > 0 && $totalMpCentavos === $totalBancoCentavos;
 }

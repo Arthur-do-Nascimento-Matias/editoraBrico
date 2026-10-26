@@ -17,6 +17,23 @@ function voltarCancelamento(string $tipo, string $mensagem): void
     exit;
 }
 
+/**
+ * Abre uma conexão NOVA após as chamadas HTTP ao Mercado Pago.
+ * É intencional usar require, não require_once: require_once impediria
+ * a segunda execução do arquivo de conexão, deixando a conexão antiga.
+ * A variável $mysqli é LOCAL à função para não interferir no restante.
+ */
+function bricoNovaConexaoConciliacao(): mysqli
+{
+    $mysqli = null;
+    require __DIR__ . '/../../Backend/conexao.php';
+
+    if (!($mysqli instanceof mysqli)) {
+        throw new RuntimeException('Conexão MySQL de conciliação não foi inicializada.');
+    }
+    return $mysqli;
+}
+
 $idAdmin = (int)$_SESSION['id'];
 $stmt = $mysqli->prepare('SELECT adm FROM usuarios WHERE id = ? LIMIT 1');
 $stmt->bind_param('i', $idAdmin);
@@ -108,6 +125,47 @@ try {
     // Em retomadas, primeiramente consulta a Order. Se ela já foi reembolsada,
     // somente concilia o banco, jamais emite um segundo reembolso.
     $consulta = bricoRequisicaoMp('GET', $ordem);
+
+    // Diagnóstico de dados de Order. Nunca registra Access Token, CPF ou e-mail.
+    // Executado ANTES de tentar POST /refund para ajudar a explicar recusas.
+    if (!empty($consulta['ok']) && is_array($consulta['dados'] ?? null)) {
+        $order = $consulta['dados'];
+        $referenciaMp = trim((string) ($order['external_reference'] ?? ''));
+        $valorMp = $order['total_amount'] ?? null;
+        $valorPagoMp = $order['total_paid_amount'] ?? null;
+        $centavosBanco = (int) round((float) $compra['total'] * 100);
+        $centavosOrder = is_numeric($valorMp) ? (int) round((float) $valorMp * 100) : null;
+        $centavosPagos = is_numeric($valorPagoMp) ? (int) round((float) $valorPagoMp * 100) : null;
+        $idRetornado = (string) ($order['id'] ?? '');
+        $idBanco = trim((string) ($compra['id_order_mp'] ?? ''));
+        $referenciaValida = hash_equals((string) $idCompra, $referenciaMp)
+            || preg_match('/^brico-' . $idCompra . '-[a-f0-9]{32,64}$/iD', $referenciaMp) === 1;
+
+        error_log('[BRICO REEMBOLSO] Diagnóstico da Order: ' . json_encode([
+            'id_compra' => $idCompra,
+            'id_order_banco' => $idBanco,
+            'ordem_solicitacao' => $ordem,
+            'id_order_mp' => $idRetornado,
+            'id_confere' => hash_equals($ordem, $idRetornado)
+                && ($idBanco === '' || hash_equals($idBanco, $ordem)),
+            'external_reference' => $referenciaMp,
+            'referencia_valida' => $referenciaValida,
+            'total_banco' => (string) $compra['total'],
+            'total_mp' => $valorMp,
+            'total_pago_mp' => $valorPagoMp,
+            'total_banco_centavos' => $centavosBanco,
+            'total_mp_centavos' => $centavosOrder,
+            'total_pago_mp_centavos' => $centavosPagos,
+            'valor_confere' => $centavosOrder !== null && $centavosOrder === $centavosBanco,
+            'moeda_mp' => $order['currency_id'] ?? null,
+            'status_mp' => $order['status'] ?? null,
+            'status_detail_mp' => $order['status_detail'] ?? null,
+            'validacao_order' => bricoOrderValidaParaCompra(
+                $order, $idCompra, $ordem, (string) $compra['total']
+            ),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
+    }
+
     if (!$consulta['ok']) {
         $problema = 'Não foi possível consultar a Order no Mercado Pago (HTTP ' . $consulta['http'] . ').';
     } elseif (!bricoOrderValidaParaCompra($consulta['dados'], $idCompra, $ordem, (string)$compra['total'])) {
@@ -141,7 +199,21 @@ try {
     $problema = 'Falha de comunicação; confira o reembolso no Mercado Pago antes de tentar novamente.';
 }
 
+// A consulta/reembolso no Mercado Pago pode durar vários segundos e fazer
+// o MySQL derrubar a conexão mantida desde o início do POST.
+// Descartamos a conexão antiga e abrimos OUTRA antes de conciliar o resultado.
+// Este trecho NÃO realiza outro POST ao Mercado Pago.
 try {
+    if ($mysqli instanceof mysqli) {
+        $mysqli->close();
+    }
+} catch (Throwable $ignored) {
+    // A conexão antiga pode já ter sido perdida. Isso é esperado aqui.
+}
+$mysqli = null;
+
+try {
+    $mysqli = bricoNovaConexaoConciliacao();
     $mysqli->begin_transaction();
     $stmt = $mysqli->prepare('SELECT id, status, status_pagamento FROM compras WHERE id=? LIMIT 1 FOR UPDATE');
     $stmt->bind_param('i', $idCompra);
@@ -168,9 +240,12 @@ try {
     }
     $mysqli->commit();
 } catch (Throwable $e) {
-    try { $mysqli->rollback(); } catch (Throwable $ignored) {}
+    if ($mysqli instanceof mysqli) {
+        try { $mysqli->rollback(); } catch (Throwable $ignored) {}
+    }
     error_log('Conciliacao reembolso #' . $idCompra . ': ' . $e->getMessage());
-    voltarCancelamento('aviso', 'Mercado Pago consultado. Não foi possível salvar o resultado; verificar novamente.');
+    // Nunca marcar como reembolsado sem confirmação do banco.
+    voltarCancelamento('aviso', 'Mercado Pago consultado, mas a conexão MySQL falhou ao salvar. O pedido continua bloqueado; consulte novamente.');
 }
 voltarCancelamento($confirmado ? 'sucesso' : 'aviso', $confirmado
     ? 'Reembolso confirmado pelo Mercado Pago; compra estornada.'

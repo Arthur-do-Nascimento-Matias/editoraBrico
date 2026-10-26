@@ -669,60 +669,62 @@ $nomesFiltros = [
 
                         <?php
 
-                            $statusCancelamento = (string)($pedido['status_cancelamento'] ?? '');
+                            $statusCancelamento = normalizarStatus($pedido['status_cancelamento'] ?? '');
+                            $pagamentoAprovado = normalizarStatus($pedido['status_pagamento']) === 'APROVADO';
+                            $etapaCancelavel = in_array(
+                                normalizarStatus($pedido['status_entrega']),
+                                ['CATALOGADO', 'EM_PREPARACAO'],
+                                true
+                            );
+                            $aindaNaoEnviado = empty($pedido['enviado_em'])
+                                && empty($pedido['entregue_em'])
+                                && trim((string) ($pedido['codigo_rastreio'] ?? '')) === '';
 
-                            $podeSolicitar = normalizarStatus($pedido['status_pagamento']) === 'APROVADO'
-
-                                && in_array(normalizarStatus($pedido['status_entrega']), ['CATALOGADO','EM_PREPARACAO'], true)
-
-                                && $statusCancelamento === '';
-
+                            // RECUSADO permite reabrir o pedido com novo motivo, desde que
+                            // ainda esteja pago, antes do envio, e sem reembolso em andamento.
+                            $podeSolicitar = $pagamentoAprovado
+                                && $etapaCancelavel
+                                && $aindaNaoEnviado
+                                && in_array($statusCancelamento, ['', 'RECUSADO'], true);
                         ?>
 
-                        <?php if ($podeSolicitar): ?>
-
-                            <details class="pedido-cancelamento">
-
-                                <summary>Solicitar cancelamento e reembolso</summary>
-
-                                <p>Você pode solicitar antes do envio. A equipe analisará o pedido e, se aprovado, reembolsará pelo Mercado Pago.</p>
-
-                                <form method="post" action="solicitarCancelamento.php" onsubmit="return confirm('Enviar pedido de cancelamento para análise?');">
-
-                                    <input type="hidden" name="csrf_cancelamento" value="<?= escapar($csrfCancelamento) ?>">
-
-                                    <input type="hidden" name="id_compra" value="<?= (int)$pedido['id'] ?>">
-
-                                    <label for="motivo-cancelamento-<?= (int)$pedido['id'] ?>">Motivo do cancelamento</label>
-
-                                    <textarea id="motivo-cancelamento-<?= (int)$pedido['id'] ?>" name="motivo" minlength="10" maxlength="600" rows="3" required placeholder="Conte por que deseja cancelar..."></textarea>
-
-                                    <button type="submit">Enviar solicitação</button>
-
-                                </form>
-
-                            </details>
-
-                        <?php elseif ($statusCancelamento !== ''): ?>
-
+                        <?php if ($statusCancelamento !== ''): ?>
                             <div class="pedido-cancelamento-estado" role="status">
-
                                 <strong>Cancelamento: <?= escapar([
-
-                                    'SOLICITADO' => 'Aguardando aprovação', 'PROCESSANDO' => 'Reembolso em processamento',
-
-                                    'REEMBOLSADO' => 'Reembolso confirmado', 'RECUSADO' => 'Solicitação recusada'
-
+                                    'SOLICITADO' => 'Aguardando aprovação',
+                                    'PROCESSANDO' => 'Reembolso em processamento',
+                                    'REEMBOLSADO' => 'Reembolso confirmado',
+                                    'RECUSADO' => 'Solicitação recusada'
                                 ][$statusCancelamento] ?? $statusCancelamento) ?></strong>
 
-                                <?php if ($statusCancelamento === 'RECUSADO' && $pedido['justificativa_recusa']): ?>
-
+                                <?php if ($statusCancelamento === 'RECUSADO' && !empty($pedido['justificativa_recusa'])): ?>
                                     <p>Justificativa: <?= escapar($pedido['justificativa_recusa']) ?></p>
-
                                 <?php endif; ?>
-
                             </div>
+                        <?php endif; ?>
 
+                        <?php if ($podeSolicitar): ?>
+                            <details class="pedido-cancelamento">
+                                <summary><?= $statusCancelamento === 'RECUSADO'
+                                    ? 'Solicitar nova análise do cancelamento'
+                                    : 'Solicitar cancelamento e reembolso' ?></summary>
+
+                                <p><?= $statusCancelamento === 'RECUSADO'
+                                    ? 'Sua solicitação anterior foi recusada. Você pode apresentar um novo motivo antes do envio; a equipe analisará novamente.'
+                                    : 'Você pode solicitar antes do envio. A equipe analisará o pedido e, se aprovado, solicitará o reembolso pelo Mercado Pago.' ?></p>
+
+                                <form method="post" action="solicitarCancelamento.php"
+                                      onsubmit="return confirm('Enviar solicitação de cancelamento para análise?');">
+                                    <input type="hidden" name="csrf_cancelamento" value="<?= escapar($csrfCancelamento) ?>">
+                                    <input type="hidden" name="id_compra" value="<?= (int) $pedido['id'] ?>">
+                                    <label for="motivo-cancelamento-<?= (int) $pedido['id'] ?>">Motivo do cancelamento</label>
+                                    <textarea id="motivo-cancelamento-<?= (int) $pedido['id'] ?>"
+                                              name="motivo" minlength="10" maxlength="600" rows="3"
+                                              required placeholder="Conte por que deseja cancelar..."></textarea>
+                                    <button type="submit"><?= $statusCancelamento === 'RECUSADO'
+                                        ? 'Enviar nova solicitação' : 'Enviar solicitação' ?></button>
+                                </form>
+                            </details>
                         <?php endif; ?>
 
                         <?php if (podeAlterarEnderecoPedido($pedido)): ?>
