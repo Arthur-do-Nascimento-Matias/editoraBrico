@@ -207,11 +207,17 @@ function urlFiltro(string $filtro, int $pagina = 1): string
 if (empty($_SESSION['csrf_cancelamento'])) $_SESSION['csrf_cancelamento'] = bin2hex(random_bytes(32));
 
 // Token exclusivo para envio das avaliações dos livros.
+
 if (empty($_SESSION['csrf_avaliacao'])) {
+
     $_SESSION['csrf_avaliacao'] = bin2hex(random_bytes(32));
+
 }
+
 $csrfAvaliacao = $_SESSION['csrf_avaliacao'];
+
 $flashAvaliacao = $_SESSION['flash_avaliacao'] ?? null;
+
 unset($_SESSION['flash_avaliacao']);
 
 $csrfCancelamento = $_SESSION['csrf_cancelamento'];
@@ -317,17 +323,26 @@ try {
     $sql = "SELECT c.id, c.id_livro, c.data_compra, c.total, c.status_pagamento,
 
                    c.status AS status_entrega, c.id_pagamento_mp, c.codigo_rastreio, c.enviado_em, c.entregue_em,
+                   EXISTS (SELECT 1 FROM notas_fiscais_compras nf WHERE nf.id_compra = c.id) AS tem_nota_fiscal,
 
                    l.titulo, l.autor,
 
                    av.id AS id_avaliacao,
+
                    av.nota AS nota_avaliacao,
+
                    av.descricao AS descricao_avaliacao,
+
                    av.nome_publico AS nome_publico_avaliacao,
+
                    av.atualizada_em AS atualizada_em_avaliacao,
+
                    (SELECT GROUP_CONCAT(af.id ORDER BY af.ordem, af.id SEPARATOR ',')
+
                     FROM avaliacoes_fotos af
+
                     WHERE af.id_avaliacao = av.id) AS ids_fotos_avaliacao,
+
                    av.criada_em AS criada_em_avaliacao,
 
                    sc.status AS status_cancelamento, sc.motivo AS motivo_cancelamento,
@@ -429,6 +444,7 @@ $nomesFiltros = [
     <link rel="stylesheet" href="../../index.css?v=header-5-20261017">
 
     <link rel="stylesheet" href="meusPedidos.css?v=2">
+
     <link rel="stylesheet" href="avaliacoes.css?v=1">
 
     <link
@@ -456,6 +472,7 @@ $nomesFiltros = [
     >
 
     <script src="meusPedidos.js" defer></script>
+
     <script src="avaliacoes.js?v=1" defer></script>
 
 </head>
@@ -555,9 +572,13 @@ $nomesFiltros = [
         <?php endif; ?>
 
             <?php if (is_array($flashAvaliacao) && isset($flashAvaliacao['mensagem'])): ?>
+
                 <div class="avl-flash <?= !empty($flashAvaliacao['sucesso']) ? 'avl-flash-sucesso' : 'avl-flash-erro' ?>" role="<?= !empty($flashAvaliacao['sucesso']) ? 'status' : 'alert' ?>">
+
                     <?= escapar($flashAvaliacao['mensagem']) ?>
+
                 </div>
+
             <?php endif; ?>
 
         <?php if ($flashEnderecoPedido !== ''): ?>
@@ -599,13 +620,21 @@ $nomesFiltros = [
                         [$rotuloEntrega, $classeEntrega, $detalheEntrega] = dadosEntrega($pedido['status_entrega']);
 
                         // A avaliação só é liberada após a entrega de uma compra aprovada.
+
                         // Uma avaliação existente permanece visível, mas não pode ser enviada de novo.
+
                         $cancelamentoAvaliacao = normalizarStatus($pedido['status_cancelamento'] ?? '');
+
                         $podeAvaliar = normalizarStatus($pedido['status_entrega']) === 'ENTREGUE'
+
                             && normalizarStatus($pedido['status_pagamento']) === 'APROVADO'
+
                             && !in_array($cancelamentoAvaliacao, ['SOLICITADO', 'PROCESSANDO', 'REEMBOLSADO'], true)
+
                             && (int) ($pedido['id_livro'] ?? 0) > 0
+
                             && !empty($pedido['titulo'])
+
                             && empty($pedido['id_avaliacao']);
 
                     ?>
@@ -708,164 +737,352 @@ $nomesFiltros = [
 
                         <?php endif; ?>
 
+                        <?php if (!empty($pedido['tem_nota_fiscal'])): ?>
+                            <a class="botao-comprovante"
+                               href="notaFiscal.php?id=<?= (int) $pedido['id'] ?>"
+                               target="_blank" rel="noopener noreferrer">
+                               Ver nota fiscal (PDF) ↗
+                            </a>
+                        <?php endif; ?>
+
                         <!-- Avaliação vinculada à compra, liberada apenas após a entrega. -->
+
                         <?php if (!empty($pedido['id_avaliacao'])): ?>
+
                             <section class="avl-publicada" aria-label="Sua avaliação deste livro">
+
                                 <div class="avl-publicada-cabecalho">
+
                                     <div>
+
                                         <span class="avl-sobretitulo">SUA OPINIÃO</span>
+
                                         <h4>Sua avaliação</h4>
+
                                     </div>
+
                                     <span class="avl-confirmacao">✓ Avaliado</span>
+
                                 </div>
+
                                 <?php
+
                                     $notaPublicada = max(1, min(5, (int) $pedido['nota_avaliacao']));
+
                                 ?>
+
                                 <div class="avl-estrelas-publicadas" role="img" aria-label="Nota: <?= $notaPublicada ?> de 5 estrelas">
+
                                     <span aria-hidden="true"><?= str_repeat('★', $notaPublicada) ?><span class="avl-estrelas-vazias"><?= str_repeat('☆', 5 - $notaPublicada) ?></span></span>
+
                                     <span class="avl-nota-numero"><?= $notaPublicada ?>/5</span>
+
                                 </div>
+
                                 <p class="avl-nome-publicado"><strong>Nome público:</strong> <?= escapar(trim((string) ($pedido['nome_publico_avaliacao'] ?? '')) ?: 'Leitor(a) verificado(a)') ?></p>
+
                                 <p class="avl-texto-publicado"><?= nl2br(escapar($pedido['descricao_avaliacao'] ?? '')) ?></p>
+
                                 <?php
+
                                     $idsFotos = array_filter(array_map('intval', explode(',', (string)($pedido['ids_fotos_avaliacao'] ?? ''))));
+
                                 ?>
+
                                 <?php if ($idsFotos): ?>
+
                                     <div class="avl-galeria-publicada" aria-label="Fotos da avaliação">
+
                                         <?php foreach ($idsFotos as $indiceFoto => $idFoto): ?>
+
                                             <a href="fotoAvaliacao.php?id=<?= $idFoto ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir foto <?= $indiceFoto + 1 ?> da avaliação">
+
                                                 <img class="avl-foto-publicada"
+
                                                      src="fotoAvaliacao.php?id=<?= $idFoto ?>"
+
                                                      alt="Foto <?= $indiceFoto + 1 ?> enviada na sua avaliação do livro"
+
                                                      loading="lazy" decoding="async">
+
                                             </a>
+
                                         <?php endforeach; ?>
+
                                     </div>
+
                                 <?php endif; ?>
+
                                 <span class="avl-data-publicada">Enviada em <?= escapar(formatarData($pedido['criada_em_avaliacao'])) ?><?php if (!empty($pedido['atualizada_em_avaliacao'])): ?> · Editada em <?= escapar(formatarData($pedido['atualizada_em_avaliacao'])) ?><?php endif; ?></span>
+
                                 <div class="avl-acoes-publicadas">
+
                                     <?php
+
                                         $podeEditarAvaliacao = normalizarStatus($pedido['status_entrega']) === 'ENTREGUE'
+
                                             && normalizarStatus($pedido['status_pagamento']) === 'APROVADO'
+
                                             && !in_array($cancelamentoAvaliacao, ['SOLICITADO', 'PROCESSANDO', 'REEMBOLSADO'], true);
+
                                     ?>
+
                                     <?php if ($podeEditarAvaliacao): ?>
+
                                         <details class="avl-painel avl-painel-editar">
+
                                             <summary><span class="avl-summary-esquerda"><span class="avl-icone">✎</span><span><strong>Editar avaliação</strong><small>Altere nome, nota, comentário ou fotos.</small></span></span><span class="avl-summary-seta" aria-hidden="true">＋</span></summary>
+
                                             <form class="avl-form" method="post" action="salvarAvaliacao.php" enctype="multipart/form-data" data-existing="<?= count($idsFotos) ?>">
+
                                                 <input type="hidden" name="acao" value="editar">
+
                                                 <input type="hidden" name="csrf_avaliacao" value="<?= escapar($csrfAvaliacao) ?>">
+
                                                 <input type="hidden" name="id_compra" value="<?= (int) $pedido['id'] ?>">
+
                                                 <input type="hidden" name="id_avaliacao" value="<?= (int) $pedido['id_avaliacao'] ?>">
+
                                                 <input type="hidden" name="filtro_retorno" value="<?= escapar($filtro) ?>">
+
                                                 <input type="hidden" name="pagina_retorno" value="<?= (int) $pagina ?>">
+
                                                 <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
+
                                                 <label class="avl-label" for="avl-nome-edit-<?= (int) $pedido['id'] ?>">Nome para exibição <span class="avl-opcional">(opcional)</span></label>
+
                                                 <input class="avl-input-texto" id="avl-nome-edit-<?= (int) $pedido['id'] ?>" type="text" name="nome_publico" maxlength="80" value="<?= escapar($pedido['nome_publico_avaliacao'] ?? '') ?>" placeholder="Como deseja ser identificado?">
+
                                                 <span class="avl-ajuda">Deixe vazio para aparecer como Leitor(a) verificado(a). Não use dados pessoais.</span>
+
                                                 <label class="avl-label" for="avl-nome-<?= (int) $pedido['id'] ?>">Nome para exibição <span class="avl-opcional">(opcional)</span></label>
+
                                     <input class="avl-input-texto" type="text" id="avl-nome-<?= (int) $pedido['id'] ?>" name="nome_publico" maxlength="80" placeholder="Como deseja ser identificado?">
+
                                     <span class="avl-ajuda">Se ficar vazio, sua avaliação aparecerá como Leitor(a) verificado(a).</span>
 
                                     <fieldset class="avl-nota-fieldset">
+
                                                     <legend>Sua nota <span class="avl-obrigatorio">*</span></legend>
+
                                                     <div class="avl-estrelas-selecao">
+
                                                         <?php for ($estrela = 5; $estrela >= 1; $estrela--): ?>
+
                                                             <input type="radio" name="nota" id="avl-edit-nota-<?= (int) $pedido['id'] ?>-<?= $estrela ?>" value="<?= $estrela ?>" <?= $notaPublicada === $estrela ? 'checked' : '' ?> required>
+
                                                             <label for="avl-edit-nota-<?= (int) $pedido['id'] ?>-<?= $estrela ?>" title="<?= $estrela ?> estrelas"><span aria-hidden="true">★</span><span class="avl-sr-only"><?= $estrela ?> estrelas</span></label>
+
                                                         <?php endfor; ?>
+
                                                     </div>
+
                                                 </fieldset>
+
                                                 <label class="avl-label" for="avl-edit-descricao-<?= (int) $pedido['id'] ?>">Sua avaliação <span class="avl-obrigatorio">*</span></label>
+
                                                 <textarea id="avl-edit-descricao-<?= (int) $pedido['id'] ?>" name="descricao" rows="4" minlength="10" maxlength="1500" required><?= escapar($pedido['descricao_avaliacao'] ?? '') ?></textarea>
+
                                                 <span class="avl-ajuda">Entre 10 e 1.500 caracteres.</span>
+
                                                 <?php if ($idsFotos): ?>
+
                                                     <span class="avl-label">Fotos já publicadas</span>
+
                                                     <div class="avl-fotos-existentes">
+
                                                         <?php foreach ($idsFotos as $indiceFoto => $idFoto): ?>
+
                                                             <label class="avl-foto-existente">
+
                                                                 <img src="fotoAvaliacao.php?id=<?= $idFoto ?>" alt="Foto <?= $indiceFoto + 1 ?> da sua avaliação" loading="lazy">
+
                                                                 <span><input class="avl-manter-foto" type="checkbox" name="manter_fotos[]" value="<?= $idFoto ?>" checked> Manter foto</span>
+
                                                             </label>
+
                                                         <?php endforeach; ?>
+
                                                     </div>
+
                                                     <span class="avl-ajuda">Desmarque as fotos que deseja remover ao salvar.</span>
+
                                                 <?php endif; ?>
+
                                                 <label class="avl-label" for="avl-edit-foto-<?= (int) $pedido['id'] ?>">Adicionar novas fotos <span class="avl-opcional">(opcional)</span></label>
+
                                                 <input class="avl-input-foto" id="avl-edit-foto-<?= (int) $pedido['id'] ?>" type="file" name="fotos[]" multiple accept="image/jpeg,image/png,image/webp">
+
                                                 <span class="avl-ajuda">Até cinco imagens ao todo, com máximo de 2 MB por foto.</span>
+
                                                 <span class="avl-contador-fotos" aria-live="polite"></span>
+
                                                 <div class="avl-preview" aria-label="Prévia de novas fotos" hidden></div>
+
                                                 <p class="avl-aviso-upload" role="alert" hidden></p>
+
                                                 <button class="avl-botao-enviar" type="submit">Salvar alterações <span aria-hidden="true">↗</span></button>
+
                                             </form>
+
                                         </details>
+
                                     <?php endif; ?>
+
                                     <form method="post" action="excluirMinhaAvaliacao.php" class="avl-form-excluir" onsubmit="return confirm('Excluir permanentemente sua avaliação e todas as fotos?');">
+
                                         <input type="hidden" name="csrf_avaliacao" value="<?= escapar($csrfAvaliacao) ?>">
+
                                         <input type="hidden" name="id_avaliacao" value="<?= (int) $pedido['id_avaliacao'] ?>">
+
                                         <input type="hidden" name="id_compra" value="<?= (int) $pedido['id'] ?>">
+
                                         <input type="hidden" name="filtro_retorno" value="<?= escapar($filtro) ?>">
+
                                         <input type="hidden" name="pagina_retorno" value="<?= (int) $pagina ?>">
+
                                         <button class="avl-botao-excluir" type="submit">Excluir avaliação</button>
+
                                     </form>
+
                                 </div>
+
                             </section>
+
                         <?php elseif ($podeAvaliar): ?>
+
                             <details class="avl-painel">
+
                                 <summary>
+
                                     <span class="avl-summary-esquerda"><span class="avl-icone">★</span><span>
+
                                         <strong>Avalie sua leitura</strong>
+
                                         <small>O livro chegou? Conte sua experiência e adicione até 5 fotos.</small>
+
                                     </span></span>
+
                                     <span class="avl-summary-seta" aria-hidden="true">＋</span>
+
                                 </summary>
+
                                 <form class="avl-form" method="post" action="salvarAvaliacao.php" enctype="multipart/form-data">
+
                                     <input type="hidden" name="csrf_avaliacao" value="<?= escapar($csrfAvaliacao) ?>">
+
                                     <input type="hidden" name="id_compra" value="<?= (int) $pedido['id'] ?>">
+
                                     <input type="hidden" name="filtro_retorno" value="<?= escapar($filtro) ?>">
+
                                     <input type="hidden" name="pagina_retorno" value="<?= (int) $pagina ?>">
+
                                     <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
 
                                     <fieldset class="avl-nota-fieldset">
+
                                         <legend>Sua nota <span class="avl-obrigatorio">*</span></legend>
+
                                         <div class="avl-estrelas-selecao">
+
                                             <?php for ($estrela = 5; $estrela >= 1; $estrela--): ?>
+
                                                 <input type="radio" name="nota" id="avl-nota-<?= (int) $pedido['id'] ?>-<?= $estrela ?>" value="<?= $estrela ?>" required>
+
                                                 <label for="avl-nota-<?= (int) $pedido['id'] ?>-<?= $estrela ?>"
+
                                                        title="<?= $estrela ?> <?= $estrela === 1 ? 'estrela' : 'estrelas' ?>">
+
                                                     <span aria-hidden="true">★</span>
+
                                                     <span class="avl-sr-only"><?= $estrela ?> <?= $estrela === 1 ? 'estrela' : 'estrelas' ?></span>
+
                                                 </label>
+
                                             <?php endfor; ?>
+
                                         </div>
+
                                         <p class="avl-ajuda">Selecione de 1 a 5 estrelas.</p>
+
                                     </fieldset>
 
                                     <label class="avl-label" for="avl-descricao-<?= (int) $pedido['id'] ?>">
+
                                         Sua avaliação <span class="avl-obrigatorio">*</span>
+
                                     </label>
+
                                     <textarea id="avl-descricao-<?= (int) $pedido['id'] ?>" name="descricao"
+
                                               rows="4" minlength="10" maxlength="1500" required
+
                                               placeholder="Como foi a leitura? O que mais gostou no livro?"></textarea>
+
                                     <span class="avl-ajuda">Entre 10 e 1.500 caracteres.</span>
 
                                     <label class="avl-label" for="avl-foto-<?= (int) $pedido['id'] ?>">
+
                                         Fotos do livro <span class="avl-opcional">(opcional)</span>
+
                                     </label>
+
                                     <input class="avl-input-foto" type="file" id="avl-foto-<?= (int) $pedido['id'] ?>"
+
                                            name="fotos[]" multiple accept="image/jpeg,image/png,image/webp">
+
                                     <span class="avl-ajuda">Escolha até 5 imagens JPG, PNG ou WebP de até 2 MB cada (10 MB no total). É possível adicionar mais e remover fotos antes de publicar.</span>
+
                                     <span class="avl-contador-fotos" aria-live="polite">0 de 5 fotos selecionadas</span>
+
                                     <div class="avl-preview" aria-label="Prévia das fotos selecionadas" hidden></div>
+
                                     <p class="avl-aviso-upload" role="alert" hidden></p>
 
                                     <button class="avl-botao-enviar" type="submit">Enviar avaliação <span aria-hidden="true">↗</span></button>
+
                                 </form>
+
                             </details>
+
                         <?php endif; ?>
 
-                        <details class="pedido-detalhes"><summary>Detalhes do pedido <span aria-hidden="true" class="seta-detalhes">↗</span></summary><div class="detalhes-grade"><div><span class="detalhe-superior">PAGAMENTO</span><strong><?= escapar($rotuloPg) ?></strong><p><?= escapar($detalhePg) ?></p></div><div><span class="detalhe-superior">ANDAMENTO DO PEDIDO</span><strong><?= escapar($rotuloEntrega) ?></strong><p><?= escapar($detalheEntrega) ?></p></div><?php if (!empty($pedido['codigo_rastreio'])): ?><div class="rastreio-cliente"><span class="detalhe-superior">CÓDIGO DE RASTREIO</span><strong><?= escapar($pedido['codigo_rastreio']) ?></strong><p>Use este código no site da transportadora responsável pela entrega.</p><?php if ($pedido['enviado_em']): ?><p>Enviado em: <?= escapar(formatarData($pedido['enviado_em'])) ?></p><?php endif; ?><?php if ($pedido['entregue_em']): ?><p>Entregue em: <?= escapar(formatarData($pedido['entregue_em'])) ?></p><?php endif; ?></div><?php endif; ?></div></details>
+                        <details class="pedido-detalhes">
+                            <summary>Detalhes do pedido <span aria-hidden="true" class="seta-detalhes">↗</span></summary>
+                            <div class="detalhes-grade">
+                                <div>
+                                    <span class="detalhe-superior">PAGAMENTO</span>
+                                    <strong><?= escapar($rotuloPg) ?></strong>
+                                    <p><?= escapar($detalhePg) ?></p>
+                                </div>
+                                <div>
+                                    <span class="detalhe-superior">ANDAMENTO DO PEDIDO</span>
+                                    <strong><?= escapar($rotuloEntrega) ?></strong>
+                                    <p><?= escapar($detalheEntrega) ?></p>
+                                </div>
+                                <?php if (!empty($pedido['codigo_rastreio'])): ?>
+                                    <div class="rastreio-cliente">
+                                        <span class="detalhe-superior">CÓDIGO DE RASTREIO</span>
+                                        <strong><?= escapar($pedido['codigo_rastreio']) ?></strong>
+                                        <p>Use este código no site da transportadora responsável pela entrega.</p>
+                                        <?php if ($pedido['enviado_em']): ?>
+                                            <p>Enviado em: <?= escapar(formatarData($pedido['enviado_em'])) ?></p>
+                                        <?php endif; ?>
+                                        <?php if ($pedido['entregue_em']): ?>
+                                            <p>Entregue em: <?= escapar(formatarData($pedido['entregue_em'])) ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($pedido['tem_nota_fiscal'])): ?>
+                                    <div class="rastreio-cliente">
+                                        <span class="detalhe-superior">NOTA FISCAL</span>
+                                        <strong>Nota fiscal disponível</strong>
+                                        <p>O documento fiscal deste pedido está disponível em PDF.</p>
+                                        <p><a href="notaFiscal.php?id=<?= (int) $pedido['id'] ?>&amp;download=1">Baixar nota fiscal (PDF) ↓</a></p>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </details>
 
                     </article>
 
@@ -893,7 +1110,7 @@ $nomesFiltros = [
 
     </main>
 
-    *<!-- Rodapé original do index.php, com links relativos à página Meus Pedidos. -->*
+    <!-- Rodapé original do index.php, com links relativos à página Meus Pedidos. -->
 
     <footer id="contato">
 

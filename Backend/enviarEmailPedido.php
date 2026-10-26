@@ -147,6 +147,28 @@ function bricoEnviarNotificacao(mysqli $mysqli, int $idNotificacao): array
             throw new RuntimeException('Código de rastreio não informado.');
         }
 
+        // NF armazenada no banco: continua disponível para reenvio do mesmo aviso.
+        // Compras antigas (anteriores à implantação) podem não possuir PDF.
+        $notaFiscal = null;
+        if ($tipo === 'ENVIO') {
+            $nf = $mysqli->prepare(
+                'SELECT nome_arquivo, arquivo_pdf, sha256
+                 FROM notas_fiscais_compras WHERE id_compra = ? LIMIT 1'
+            );
+            $idNF = (int) $dados['id_compra'];
+            $nf->bind_param('i', $idNF);
+            $nf->execute();
+            $notaFiscal = $nf->get_result()->fetch_assoc() ?: null;
+            $nf->close();
+            if ($notaFiscal !== null) {
+                $conteudoFiscal = (string) $notaFiscal['arquivo_pdf'];
+                if (strncmp($conteudoFiscal, '%PDF-', 5) !== 0 ||
+                    !hash_equals((string) $notaFiscal['sha256'], hash('sha256', $conteudoFiscal))) {
+                    throw new RuntimeException('Nota fiscal armazenada está inválida ou corrompida.');
+                }
+            }
+        }
+
         $configPath = __DIR__ . '/configEmail.php';
         if (!is_file($configPath)) {
             throw new RuntimeException('Configure Backend/configEmail.php para habilitar o envio.');
@@ -203,6 +225,9 @@ function bricoEnviarNotificacao(mysqli $mysqli, int $idNotificacao): array
             . '<h1 style="font-size:25px;margin:0 0 18px">' . $tituloEmail . '</h1>'
             . '<p style="line-height:1.7">' . $descricao . '</p>'
             . $blocoRastreio
+            . ($ehEnvio && $notaFiscal !== null
+                ? '<p style="line-height:1.7"><strong>Nota fiscal:</strong> o PDF está anexado a este e-mail.</p>'
+                : '')
             . '<p style="line-height:1.7">Veja os detalhes na seção <strong>Meus pedidos</strong> do nosso site.</p>'
             . '<p style="font-size:12px;color:#777;margin-top:30px">Mensagem automática da Editora Bricô.</p>'
             . '</td></tr></table></body></html>';
@@ -235,11 +260,21 @@ function bricoEnviarNotificacao(mysqli $mysqli, int $idNotificacao): array
                 \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64, 'image/png');
         }
 
+        if ($ehEnvio && $notaFiscal !== null) {
+            $mail->addStringAttachment(
+                (string) $notaFiscal['arquivo_pdf'],
+                (string) $notaFiscal['nome_arquivo'],
+                \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64,
+                'application/pdf'
+            );
+        }
+
         $mail->isHTML(true);
         $mail->Subject = $assunto;
         $mail->Body = $html;
         $mail->AltBody = $ehEnvio
             ? "Editora Bricô: seu pedido #{$idCompra} saiu para entrega. Livro: {$dados['titulo']}. Rastreio: {$codigoRastreio}."
+                . ($notaFiscal !== null ? ' Sua nota fiscal está anexada em PDF.' : '')
             : "Editora Bricô: seu pedido #{$idCompra} foi entregue. Livro: {$dados['titulo']}.";
         // Pode levar vários segundos; a conexão MySQL original NÃO é reutilizada depois.
         $iniciouSMTP = true;

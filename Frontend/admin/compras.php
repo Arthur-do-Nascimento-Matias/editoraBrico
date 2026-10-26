@@ -130,6 +130,7 @@ try {
     $offset = ($pagina - 1) * $porPagina;
     $sql = "SELECT c.id, c.data_compra, c.total, c.status_pagamento,
                    c.status AS status_entrega, c.codigo_rastreio,
+                   nf.nome_arquivo AS nota_fiscal_nome,
                    sc.status AS cancelamento_status,
                    c.enviado_em, c.entregue_em,
                    u.email AS comprador_email,
@@ -148,6 +149,7 @@ try {
             INNER JOIN usuarios u ON u.id = c.id_user
             LEFT JOIN enderecos_pedidos ep ON ep.id_compra = c.id
             LEFT JOIN livro l ON l.id = c.id_livro
+            LEFT JOIN notas_fiscais_compras nf ON nf.id_compra = c.id
             LEFT JOIN solicitacoes_cancelamento sc ON sc.id_compra = c.id
             {$joinEmailPreparacao}
             LEFT JOIN notificacoes_pedidos ne ON ne.id_compra = c.id AND ne.tipo = 'ENVIO'
@@ -187,6 +189,25 @@ try {
         media="(prefers-color-scheme: dark)"
     >
     <script src="compras.js" defer></script>
+    <style>
+        .campo-nota-fiscal { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+        .campo-nota-fiscal[hidden], .campo-rastreio[hidden] { display: none !important; }
+        .campo-nota-fiscal label { font-weight: 800; }
+        .campo-nota-fiscal input[type="file"] {
+            width: 100%; max-width: 100%; box-sizing: border-box;
+            padding: 12px; border: 1px solid #d7c9ba; border-radius: 10px;
+            background: #fffdf8; color: #171820;
+            font: 500 13px Archivo, sans-serif;
+        }
+        .campo-nota-fiscal input[type="file"]::file-selector-button {
+            background: #68002f; color: white; border: 0; border-radius: 7px;
+            padding: 8px 12px; font: 700 12px Archivo, sans-serif;
+            margin-right: 10px; cursor: pointer;
+        }
+        .campo-nota-fiscal small { color: #66574e; line-height: 1.5; }
+        .nota-fiscal-salva { margin: 12px 0; font-size: 13px; overflow-wrap: anywhere; }
+        .nota-fiscal-salva strong { color: #68002f; }
+    </style>
     <link rel="stylesheet" href="header-index-admin.css?v=3">
 </head>
 <body id="topo-pagina" class="pagina-admin">
@@ -287,6 +308,9 @@ try {
                             <?php if (!empty($pedido['codigo_rastreio'])): ?>
                                 <p class="rastreio"><span>Código de rastreio</span><strong><?= e($pedido['codigo_rastreio']) ?></strong></p>
                             <?php endif; ?>
+                            <?php if (!empty($pedido['nota_fiscal_nome'])): ?>
+                                <p class="nota-fiscal-salva"><strong>Nota fiscal:</strong> <?= e($pedido['nota_fiscal_nome']) ?> (PDF salvo; será anexado à notificação de envio)</p>
+                            <?php endif; ?>
                             <?php if ($pedido['enviado_em']): ?><p class="meta">Enviado em <?= e(dataBr($pedido['enviado_em'])) ?></p><?php endif; ?>
                             <?php if ($pedido['entregue_em']): ?><p class="meta">Entregue em <?= e(dataBr($pedido['entregue_em'])) ?></p><?php endif; ?>
                         </div>
@@ -299,7 +323,7 @@ try {
                             <?php elseif ($concluido): ?>
                                 <p class="aviso fim">Entrega concluída. Não é possível voltar etapas pelo painel.</p>
                             <?php elseif ($emAberto || $enviado): ?>
-                                <form method="post" action="processarCompra.php" class="form-status" data-status-form>
+                                <form method="post" action="processarCompra.php" enctype="multipart/form-data" class="form-status" data-status-form>
                                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                     <input type="hidden" name="id_compra" value="<?= $id ?>">
                                     <input type="hidden" name="acao" value="alterar_status">
@@ -312,6 +336,12 @@ try {
                                     <div class="campo-rastreio" data-campo-rastreio>
                                         <label for="rastreio-<?= $id ?>">Código de rastreio <span>obrigatório para envio</span></label>
                                         <input type="text" id="rastreio-<?= $id ?>" name="codigo_rastreio" placeholder="Ex.: AB123456789BR" minlength="4" maxlength="100" pattern="[A-Za-z0-9._/\\\\\\\\\\\\\\\- ]{4,100}" autocomplete="off" data-input-rastreio>
+                                    </div>
+                                    <div class="campo-nota-fiscal" data-campo-nota-fiscal hidden>
+                                        <label for="nota-fiscal-<?= $id ?>">Nota fiscal (PDF) <span>obrigatória para envio</span></label>
+                                        <input type="file" id="nota-fiscal-<?= $id ?>" name="nota_fiscal"
+                                               accept=".pdf,application/pdf" data-input-nota-fiscal disabled>
+                                        <small>Selecione a nota fiscal do pedido em PDF (até 5 MB). Será anexada ao e-mail enviado ao cliente junto com o rastreio.</small>
                                     </div>
                                     <button type="submit" class="botao" data-botao-submit>Atualizar pedido <span aria-hidden="true">→</span></button>
                                 </form>
@@ -359,5 +389,40 @@ try {
         <?php endif; ?>
         <div class="rodape-apoio">Ao mudar uma compra para <strong>Em preparação</strong>, <strong>Enviado</strong> ou <strong>Entregue</strong>, o comprador recebe um aviso por e-mail (desde que o SMTP esteja configurado). Se o SMTP falhar, o pedido permanece atualizado. Avisos de envio podem ser reenviados nesta lista; pedidos entregues não aparecem mais aqui.</div>
     </main>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-status-form]').forEach((form) => {
+            const escolha = form.querySelector('[data-escolha-status]');
+            const campoNota = form.querySelector('[data-campo-nota-fiscal]');
+            const arquivo = form.querySelector('[data-input-nota-fiscal]');
+            const campoRastreio = form.querySelector('[data-campo-rastreio]');
+            const rastreio = form.querySelector('[data-input-rastreio]');
+            if (!escolha || !campoNota || !arquivo) return;
+
+            const atualizar = () => {
+                const envio = escolha.value === 'ENVIADO';
+                campoNota.hidden = !envio;
+                arquivo.required = envio;
+                arquivo.disabled = !envio;
+                // Mantém o campo de rastreio sincronizado mesmo sem o JS externo.
+                if (campoRastreio) campoRastreio.hidden = !envio;
+                if (rastreio) { rastreio.required = envio; rastreio.disabled = !envio; }
+            };
+
+            escolha.addEventListener('change', atualizar);
+            atualizar();
+
+            form.addEventListener('submit', (event) => {
+                if (escolha.value !== 'ENVIADO') return;
+                const pdf = arquivo.files?.[0];
+                if (!pdf) { event.preventDefault(); arquivo.reportValidity(); return; }
+                if (!pdf.name.toLowerCase().endsWith('.pdf') || pdf.size > 5 * 1024 * 1024 || pdf.size === 0) {
+                    event.preventDefault();
+                    alert('Escolha uma nota fiscal PDF válida de até 5 MB.');
+                }
+            });
+        });
+    });
+    </script>
 </body>
 </html>

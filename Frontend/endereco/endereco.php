@@ -534,7 +534,7 @@ if (isset($_SESSION['cotacao_frete'])
        const subtitulo = document.createElement('small');
        subtitulo.textContent = opcao.prazo_dias == null
          ? 'Prazo indisponível'
-         : 'Previsão: ' + opcao.prazo_dias + ' dias';
+         : 'Previsão: ' + (opcao.prazo_dias + 50) + ' dias';
        info.append(titulo, subtitulo);
 
        const preco = document.createElement('strong');

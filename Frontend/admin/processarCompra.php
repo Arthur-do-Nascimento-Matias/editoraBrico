@@ -97,6 +97,41 @@ if ($novoStatus === 'ENVIADO' &&
     voltarCompras('erro', 'Informe um código de rastreio válido (4 a 100 caracteres).', $idCompra);
 }
 
+// Ler e validar a nota fiscal ANTES da transação. O banco é a única cópia
+// persistida do PDF, inclusive para reenvios posteriores da notificação.
+$notaPdf = null;
+if ($novoStatus === 'ENVIADO') {
+    $arquivo = $_FILES['nota_fiscal'] ?? null;
+    if (!is_array($arquivo) || ($arquivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        voltarCompras('erro', 'Anexe a nota fiscal em PDF antes de enviar o pedido.', $idCompra);
+    }
+    if (($arquivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        voltarCompras('erro', 'O upload da nota fiscal falhou. Verifique o limite configurado no PHP.', $idCompra);
+    }
+    $tamanho = (int) ($arquivo['size'] ?? 0);
+    $temporario = (string) ($arquivo['tmp_name'] ?? '');
+    $nomeOriginal = (string) ($arquivo['name'] ?? '');
+    if ($tamanho < 1 || $tamanho > 5 * 1024 * 1024 ||
+        !is_uploaded_file($temporario) ||
+        strtolower(pathinfo($nomeOriginal, PATHINFO_EXTENSION)) !== 'pdf') {
+        voltarCompras('erro', 'A nota fiscal precisa ser um PDF válido de até 5 MB.', $idCompra);
+    }
+    $cabecalho = file_get_contents($temporario, false, null, 0, 5);
+    if ($cabecalho !== '%PDF-') {
+        voltarCompras('erro', 'O arquivo enviado não possui o formato PDF esperado.', $idCompra);
+    }
+    if (class_exists('finfo')) {
+        $tipoDetectado = (new finfo(FILEINFO_MIME_TYPE))->file($temporario);
+        if (!in_array($tipoDetectado, ['application/pdf', 'application/octet-stream'], true)) {
+            voltarCompras('erro', 'O arquivo enviado não é reconhecido como PDF.', $idCompra);
+        }
+    }
+    $notaPdf = file_get_contents($temporario);
+    if ($notaPdf === false || strlen($notaPdf) !== $tamanho) {
+        voltarCompras('erro', 'Não foi possível ler a nota fiscal enviada.', $idCompra);
+    }
+}
+
 $idNotificacao = 0;
 $temFilaPreparacao = false;
 
@@ -148,6 +183,22 @@ try {
     }
     if ($novoStatus === 'ENTREGUE' && trim((string) $compra['codigo_rastreio']) === '') {
         throw new DomainException('Não é possível confirmar a entrega sem código de rastreio.');
+    }
+
+    // A nota fiscal é inserida na MESMA transação do status e da fila de e-mail.
+    // Se qualquer etapa falhar, nada disso é confirmado isoladamente.
+    if ($novoStatus === 'ENVIADO') {
+        $nomeArquivoFiscal = 'nota-fiscal-pedido-' . $idCompra . '.pdf';
+        $hashFiscal = hash('sha256', $notaPdf);
+        $blobFiscal = null;
+        $nota = $mysqli->prepare(
+            'INSERT INTO notas_fiscais_compras (id_compra, nome_arquivo, arquivo_pdf, sha256)
+             VALUES (?, ?, ?, ?)'
+        );
+        $nota->bind_param('isbs', $idCompra, $nomeArquivoFiscal, $blobFiscal, $hashFiscal);
+        $nota->send_long_data(2, $notaPdf);
+        $nota->execute();
+        $nota->close();
     }
 
     // Atualização e criação da notificação ocorrem na MESMA transação.
