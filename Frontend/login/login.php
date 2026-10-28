@@ -2495,6 +2495,35 @@ formulario.addEventListener('submit', async (evento) => {
 
 });
 
+// Enviar formulário com Enter
+formulario.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Enter" || evento.isComposing) return;
+
+    if (!evento.target.matches("input:not([type='checkbox'])")) {
+        return;
+    }
+
+    let acao;
+
+    if (!login.classList.contains("none")) {
+        acao = "login";
+    } else if (document.getElementById("codigo")) {
+        acao = "verificar_email";
+    } else {
+        acao = "cadastro";
+    }
+
+    const botao = formulario.querySelector(
+        `button[type="submit"][name="acao"][value="${acao}"]`
+    );
+
+    if (!botao || botao.disabled) return;
+
+    evento.preventDefault();
+
+    formulario.requestSubmit(botao);
+});
+
 </script>
 
 </body>
