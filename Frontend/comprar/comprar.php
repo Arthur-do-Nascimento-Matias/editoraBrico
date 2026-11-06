@@ -1,6 +1,7 @@
 <?php
 
 session_start();
+require_once __DIR__ . '/../../Backend/modoLancamento.php';
 
 // O endpoint de frete existente espera um token CSRF associado à sessão.
 
@@ -1125,7 +1126,9 @@ function bricoDataAvaliacao($data): string
 
             </div>
 
-            <?php if ($ocultoCompra): ?>
+            <?php if (!bricoVendasHabilitadas()): ?>
+<div class="aviso-pre-lancamento-comprar" role="status"><strong>Vendas em breve</strong><p>O catálogo está disponível para consulta. As compras serão liberadas futuramente.</p></div><button type="button" id="botaoComprar" class="botao-comprar-indisponivel" disabled aria-disabled="true">compra em breve →</button>
+<?php elseif ($ocultoCompra): ?>
 
                 <div class="aviso-pre-lancamento-comprar" role="status">
 

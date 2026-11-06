@@ -36,6 +36,9 @@ jobs:
       - name: Verificar dependências instaláveis
         run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
 
+      - name: Conferir modo de pré-lançamento
+        run: php tests/lancamento.php
+
       - name: Verificar sintaxe dos arquivos PHP do projeto
         shell: bash
         run: |

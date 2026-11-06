@@ -1,5 +1,3 @@
 <?php
-
-require_once __DIR__ . "/mercadoPago.php";
-
-echo "Mercado Pago configurado!";
+http_response_code(404);
+exit('Não encontrado.');
