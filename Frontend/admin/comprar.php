@@ -410,43 +410,10 @@ if (!$livro) {
 
 *            ================================================== -->
 
-            <form
-
-                action="../endereco/endereco.php"
-
-                method="GET"
-
-            >
-
-                <input
-
-                    type="hidden"
-
-                    name="id"
-
-                    value="<?= $livro["id"] ?>"
-
-                >
-
-                <button
-
-                    type="submit"
-
-                    id="botaoComprar"
-
-                >
-
-                    Comprar agora
-
-                    <span>
-
-                        →
-
-                    </span>
-
-                </button>
-
-            </form>
+            <div role="status" style="margin:18px 0;padding:16px;border:1px solid #d8d0c0;background:#fffdf8;">
+    <strong>Vendas em breve</strong>
+    <p>Novas compras estão desativadas durante o lançamento do catálogo.</p>
+</div>
 
             <div class="informacoes-compra">
 

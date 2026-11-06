@@ -6,3 +6,10 @@ Backend/conexao.php
 
 # Dependências do Composer
 /vendor/
+
+# Arquivos locais e dumps
+.env
+.env.*
+*.sql
+*.key
+*.log

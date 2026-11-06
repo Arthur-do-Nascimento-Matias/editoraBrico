@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/../../Backend/modoLancamento.php';
+bricoBloquearCheckout();
+
 // Frontend/endereco/retomarCheckout.php
 // Continua uma compra iniciada antes do login, sem expor CPF/endereço na URL.
 if (session_status() !== PHP_SESSION_ACTIVE) {

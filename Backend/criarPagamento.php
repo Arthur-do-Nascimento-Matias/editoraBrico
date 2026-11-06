@@ -9,6 +9,8 @@
  * a geração automática de uma segunda chave.
  */
 declare(strict_types=1);
+require_once __DIR__ . '/modoLancamento.php';
+bricoBloquearCheckout();
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();

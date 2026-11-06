@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/../../Backend/modoLancamento.php';
+bricoBloquearCheckout(strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest');
+
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
 

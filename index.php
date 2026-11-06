@@ -1,6 +1,7 @@
 <?php
 
 session_start();
+require_once __DIR__ . '/Backend/modoLancamento.php';
 
 // Mascara somente a exibição; o e-mail original permanece na sessão.
 
@@ -671,7 +672,7 @@ $destaques = $stmtDestaques->get_result();
 
                             </span>
 
-                        <?php elseif (!$ehPreLancamento): ?>
+                        <?php elseif (!$ehPreLancamento && bricoVendasHabilitadas()): ?>
 
                             <a
 
