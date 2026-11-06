@@ -1,0 +1,14 @@
+# Proteções HTTP para Apache (KingHost Linux / XAMPP).
+# Confirmar compatibilidade antes do deploy. Nginx ignora .htaccess.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Pastas de desenvolvimento, testes e dependências não são endpoints HTTP.
+    RewriteRule ^(?:\.git|\.github|vendor|tests)(?:/|$) - [F,NC]
+</IfModule>
+
+# Impede acesso direto a dumps, backups, segredos e configurações auxiliares.
+<FilesMatch "(^\.env(?:\..*)?$|\.(?:sql|bak|backup|old|orig|key|pem|log|ini|lock|dist)$)">
+    Require all denied
+</FilesMatch>

@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release
-          cp -a index.php index.css main.js Backend Frontend vendor release/
+          cp -a index.php index.css main.js .htaccess Backend Frontend vendor release/
 
           # CA pública utilizada pelo projeto (não é chave privada).
           if [[ -f certificados/cacert.pem ]]; then
@@ -61,6 +61,7 @@ jobs:
           rm -f release/Backend/config.php
           rm -f release/Backend/configEmail.php
           rm -f release/Backend/configFrete.php
+          rm -f release/Backend/testeMercadoPago.php
 
           # Não distribuir dumps de banco ou arquivos ocultos de ambiente.
           if find release -type f \( -name '.env' -o -name '.env.*' -o -name '*.sql' -o -name '*.key' \) -print -quit | grep -q .; then
@@ -68,6 +69,13 @@ jobs:
             exit 1
           fi
 
+          test -f release/.htaccess
+          test -f release/Backend/.htaccess
+          test ! -f release/Backend/conexao.php
+          test ! -f release/Backend/config.php
+          test ! -f release/Backend/configEmail.php
+          test ! -f release/Backend/configFrete.php
+          test ! -f release/Backend/testeMercadoPago.php
           test -f release/index.php
           test -f release/vendor/autoload.php
           find release -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l > /dev/null
@@ -80,4 +88,5 @@ jobs:
           name: brico-site
           path: release/
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 7

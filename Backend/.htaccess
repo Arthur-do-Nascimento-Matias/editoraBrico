@@ -1,0 +1,5 @@
+# O PHP pode incluir estes arquivos localmente; o navegador NÃO pode abri-los.
+# Apache 2.4; requer AllowOverride habilitado no diretório.
+<FilesMatch "^(?:conexao|config|configEmail|configFrete|configNewsletter|mercadoPago|mercadoPagoReembolso|testeMercadoPago|freteMelhorEnvio|expiracaoPix|avisosPreparacao)\.php$">
+    Require all denied
+</FilesMatch>
