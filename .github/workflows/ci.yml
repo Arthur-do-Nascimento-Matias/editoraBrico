@@ -44,6 +44,18 @@ jobs:
       - name: Testar roteador HTTP de desenvolvimento
         run: bash tests/router-http.sh
 
+      - name: Validar modelo de banco e arquivos privados
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l tests/modelos/conexao.php
+          git check-ignore -q Backend/conexao.php
+          git check-ignore -q Backend/config.php
+          git check-ignore -q Backend/configEmail.php
+          git check-ignore -q Backend/configFrete.php
+          test ! -f Backend/conexao.php
+          echo "Modelo válido; configurações reais fora do Git."
+
       - name: Verificar sintaxe dos arquivos PHP do projeto
         shell: bash
         run: |
