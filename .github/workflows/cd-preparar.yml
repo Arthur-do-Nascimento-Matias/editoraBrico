@@ -1,0 +1,83 @@
+name: CD | Preparar pacote Brico (sem deploy)
+
+# Prepara uma versão distribuível após o CI na branch main.
+# NENHUMA conexão com a KingHost é feita neste workflow.
+on:
+  workflow_run:
+    workflows: ["CI | Editora Brico"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preparar-release:
+    name: Montar pacote para futura hospedagem
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar commit aprovado
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, mysqli, curl, openssl
+          tools: composer:v2
+          coverage: none
+
+      - name: Instalar dependências de produção
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --optimize-autoloader
+
+      - name: Preparar arquivos do site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp -a index.php index.css main.js Backend Frontend vendor release/
+
+          # CA pública utilizada pelo projeto (não é chave privada).
+          if [[ -f certificados/cacert.pem ]]; then
+            mkdir -p release/certificados
+            cp certificados/cacert.pem release/certificados/cacert.pem
+          fi
+
+          # NUNCA incluir configurações locais ou segredos.
+          rm -f release/Backend/conexao.php
+          rm -f release/Backend/config.php
+          rm -f release/Backend/configEmail.php
+          rm -f release/Backend/configFrete.php
+
+          # Não distribuir dumps de banco ou arquivos ocultos de ambiente.
+          if find release -type f \( -name '.env' -o -name '.env.*' -o -name '*.sql' -o -name '*.key' \) -print -quit | grep -q .; then
+            echo "::error::Arquivo sensível detectado no pacote."
+            exit 1
+          fi
+
+          test -f release/index.php
+          test -f release/vendor/autoload.php
+          find release -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l > /dev/null
+          echo 'Pacote validado (não publicado).'
+          du -sh release
+
+      - name: Guardar pacote temporariamente no GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: brico-site
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
