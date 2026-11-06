@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/../../Backend/modoLancamento.php';
+bricoBloquearCheckout();
+
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
 

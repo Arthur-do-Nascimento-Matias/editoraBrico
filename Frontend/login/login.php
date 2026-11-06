@@ -1,12 +1,14 @@
 <?php
 
-ini_set('display_errors', 1);
+ini_set('display_errors', '0');
 
-ini_set('display_startup_errors', 1);
+ini_set('display_startup_errors', '0');
 
 error_reporting(E_ALL);
 
 session_start();
+require_once __DIR__ . '/../../Backend/modoLancamento.php';
+if (!bricoVendasHabilitadas()) { unset($_SESSION['checkout_pendente'], $_SESSION['cotacao_frete'], $_SESSION['cpf_pagamento'], $_SESSION['brico_compra_pagamento_id']); }
 
 // Usuários autenticados não devem acessar login, cadastro nem recuperação.
 

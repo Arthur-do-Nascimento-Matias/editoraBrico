@@ -61,6 +61,7 @@ jobs:
           rm -f release/Backend/config.php
           rm -f release/Backend/configEmail.php
           rm -f release/Backend/configFrete.php
+          rm -f release/Backend/testeMercadoPago.php
 
           # Não distribuir dumps de banco ou arquivos ocultos de ambiente.
           if find release -type f \( -name '.env' -o -name '.env.*' -o -name '*.sql' -o -name '*.key' \) -print -quit | grep -q .; then
