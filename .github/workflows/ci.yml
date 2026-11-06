@@ -1,0 +1,73 @@
+name: CI | Editora Brico
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar-php:
+    name: Verificar PHP e Composer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2' # Ajustar à versão contratada na KingHost
+          extensions: mbstring, mysqli, curl, openssl
+          tools: composer:v2
+          coverage: none
+
+      - name: Validar composer.json e composer.lock
+        run: composer validate --no-check-publish
+
+      - name: Verificar dependências instaláveis
+        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
+
+      - name: Verificar sintaxe dos arquivos PHP do projeto
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' arquivos < <(find Backend Frontend -type f -name '*.php' -print0)
+          arquivos+=(index.php)
+          echo "Validando ${#arquivos[@]} arquivos PHP..."
+          for arquivo in "${arquivos[@]}"; do
+            php -l "$arquivo"
+          done
+
+  seguranca:
+    name: Impedir publicação de arquivos sensíveis
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar arquivos de configuração versionados
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t arquivos < <(git ls-files -- \
+            'Backend/conexao.php' \
+            'Backend/config.php' \
+            'Backend/configEmail.php' \
+            'Backend/configFrete.php' \
+            '.env' '.env.*' \
+            '*.pem' '*.key' \
+            ':!:certificados/cacert.pem')
+          if ((${#arquivos[@]})); then
+            printf '::error::Remova arquivos sensíveis do versionamento antes de publicar.\n'
+            printf 'Arquivos encontrados:\n%s\n' "${arquivos[@]}"
+            exit 1
+          fi
+          echo 'Nenhum arquivo sensível conhecido está versionado.'
