@@ -36,6 +36,11 @@ jobs:
       - name: Verificar dependências instaláveis
         run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
 
+      - name: Validar modo catálogo e proteção de arquivos internos
+        run: |
+          php tests/lancamento.php
+          php tests/segurancaPublicacao.php
+
       - name: Verificar sintaxe dos arquivos PHP do projeto
         shell: bash
         run: |
