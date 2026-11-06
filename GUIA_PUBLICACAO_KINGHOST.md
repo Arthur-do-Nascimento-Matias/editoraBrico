@@ -19,6 +19,9 @@ O pacote é retido por 7 dias e permite conferir quais arquivos seriam enviados.
 6. Adicionar uma etapa de deploy separada, executada **somente após CI aprovado na main**, sem excluir dados dos usuários, fotos, notas fiscais, arquivos enviados ou configuração privada.
 7. Fazer um deploy manual controlado, validar o site e só depois habilitar o automático.
 
+## Preparação do MySQL e credenciais
+Veja [PREPARAR_MYSQL_PRODUCAO.md](PREPARAR_MYSQL_PRODUCAO.md) para o modelo de conexão sem segredos e o procedimento de rotação de senhas. O arquivo real `Backend/conexao.php` não é publicado pelo CD.
+
 ## Antes de ir para produção (obrigatório)
 - Rotacionar as credenciais antigas do MySQL, que estiveram no histórico Git. Remover um arquivo via git rm --cached **não apaga o histórico**.
 - Revisar senhas, tokens, SMTP, Mercado Pago e endpoints de administração; não usar token real de pagamento nessa primeira versão sem checkout.
