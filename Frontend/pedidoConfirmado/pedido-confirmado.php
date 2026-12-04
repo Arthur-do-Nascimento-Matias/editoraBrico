@@ -118,6 +118,21 @@ if (strtoupper(trim((string) $compra['status_pagamento'])) !== 'APROVADO') {
 
 }
 
+// Compras pagas pela Nuvemshop (coluna criada pela migração da integração).
+// Consulta separada e tolerante: sem a migração, o fluxo do Pix segue igual.
+$pagoNuvemshop = false;
+try {
+    $stmtGateway = $mysqli->prepare(
+        'SELECT id_pedido_nuvemshop FROM compras WHERE id = ? AND id_user = ? LIMIT 1'
+    );
+    $stmtGateway->bind_param('ii', $idCompra, $idUsuario);
+    $stmtGateway->execute();
+    $linhaGateway = $stmtGateway->get_result()->fetch_assoc();
+    $stmtGateway->close();
+    $pagoNuvemshop = !empty($linhaGateway['id_pedido_nuvemshop']);
+} catch (Throwable $ignorado) {
+    $pagoNuvemshop = false;
+}
 $partesEndereco = array_filter([
 
     $compra['rua'], $compra['numero'], $compra['complemento'],
@@ -178,7 +193,7 @@ $pedido = [
 
         ? 'a informar' : $compra['frete_prazo_dias'] . ' dias (prazo estimado na cotação)',
 
-    'pagamento' => 'Pix',
+    'pagamento' => $pagoNuvemshop ? 'Online (Nuvemshop)' : 'Pix',
 
     'etapa' => $etapasPorStatus[$statusPedido] ?? 0
 

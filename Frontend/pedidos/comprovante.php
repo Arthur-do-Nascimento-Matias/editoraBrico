@@ -81,6 +81,22 @@ try {
 $dataEmissao = (new DateTimeImmutable('now'))->format('d/m/Y \à\s H:i');
 $referencia = trim((string) ($pedido['id_pagamento_mp'] ?? ''));
 
+// Compras pagas pela Nuvemshop (coluna criada pela migração da integração).
+// Consulta separada e tolerante: sem a migração, o comprovante do Pix segue igual.
+$pedidoNuvemshop = '';
+try {
+    $stmtGateway = $mysqli->prepare(
+        'SELECT id_pedido_nuvemshop FROM compras WHERE id = ? AND id_user = ? LIMIT 1'
+    );
+    $stmtGateway->bind_param('ii', $idCompra, $idUsuario);
+    $stmtGateway->execute();
+    $linhaGateway = $stmtGateway->get_result()->fetch_assoc();
+    $stmtGateway->close();
+    $pedidoNuvemshop = trim((string) ($linhaGateway['id_pedido_nuvemshop'] ?? ''));
+} catch (Throwable $ignorado) {
+    $pedidoNuvemshop = '';
+}
+
 // Define o destino do botão "Voltar".
 // Prioridade 1: parâmetro explícito inserido no link da página de origem.
 // Prioridade 2: Referer do próprio site, quando o navegador o disponibiliza.
@@ -173,9 +189,14 @@ if ($origem === 'confirmacao') {
             <div class="campo"><span>Data da compra</span><strong><?= h($dataCompra) ?></strong></div>
             <div class="campo"><span>E-mail do comprador</span><strong><?= h($pedido['comprador_email']) ?></strong></div>
             <div class="campo"><span>Emitido em</span><strong><?= h($dataEmissao) ?></strong></div>
-            <div class="campo"><span>Forma de pagamento</span><strong>Pix — Mercado Pago</strong></div>
-            <?php if ($referencia !== ''): ?>
-                <div class="campo"><span>Referência Mercado Pago</span><strong><?= h($referencia) ?></strong></div>
+            <?php if ($pedidoNuvemshop !== ''): ?>
+                <div class="campo"><span>Forma de pagamento</span><strong>Pagamento online — Nuvemshop</strong></div>
+                <div class="campo"><span>Pedido Nuvemshop</span><strong><?= h($pedidoNuvemshop) ?></strong></div>
+            <?php else: ?>
+                <div class="campo"><span>Forma de pagamento</span><strong>Pix — Mercado Pago</strong></div>
+                <?php if ($referencia !== ''): ?>
+                    <div class="campo"><span>Referência Mercado Pago</span><strong><?= h($referencia) ?></strong></div>
+                <?php endif; ?>
             <?php endif; ?>
         </section>
 

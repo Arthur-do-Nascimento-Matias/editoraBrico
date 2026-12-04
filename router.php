@@ -44,6 +44,7 @@ $privateDirectories = ['vendor', 'tests', 'certificados', 'node_modules'];
 $privateNames = [
     '.htaccess', '.gitignore', 'router.php', 'composer.json', 'composer.lock',
     'readme.md', 'guia_publicacao_kinghost.md', 'checklist_seguranca_kinghost.md',
+    'integracao_nuvemshop.md',
 ];
 
 $deny = in_array($first, $privateDirectories, true)
@@ -63,6 +64,8 @@ if ($first === 'backend') {
         'criarpagamento.php',
         'consultarpagamento.php',
         'webhookmercadopago.php',
+        'criarpagamentonuvemshop.php',
+        'webhooknuvemshop.php',
     ];
     $deny = $deny || count($segments) !== 2 || !in_array($last, $publicEndpoints, true);
 }

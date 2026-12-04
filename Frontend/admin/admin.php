@@ -91,7 +91,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
     </section>
     <div class="menu-cabecalho">
         <h2>Áreas de gerenciamento</h2>
-        <span>SELECIONE UMA OPÇÃO / 01—07</span>
+        <span>SELECIONE UMA OPÇÃO / 01—08</span>
     </div>
     <nav class="admin-menu" aria-label="Áreas de gerenciamento">
         <a href="cadastrarLivro.php" class="admin-card">
@@ -147,6 +147,14 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
             <div class="admin-card-content">
                 <h3>gerenciar descontos</h3>
                 <p>Ative ou remova promoções percentuais em cada livro do catálogo.</p>
+            </div>
+            <span class="admin-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a href="nuvemshop.php" class="admin-card">
+            <span class="admin-number">08</span>
+            <div class="admin-card-content">
+                <h3>pagamento nuvemshop</h3>
+                <p>Vincule cada livro ao produto da Nuvemshop e confira se o pagamento está configurado.</p>
             </div>
             <span class="admin-arrow" aria-hidden="true">↗</span>
         </a>

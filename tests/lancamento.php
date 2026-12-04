@@ -10,6 +10,8 @@ $arquivos = [
     'Frontend/endereco/retomarCheckout.php',
     'Frontend/endereco/validarEndereco.php',
     'Backend/criarPagamento.php',
+    'Backend/criarPagamentoNuvemshop.php',
+    'Frontend/pedidoConfirmado/retornoNuvemshop.php',
     'Backend/cotarFrete.php'
 ];
 foreach ($arquivos as $rel) {

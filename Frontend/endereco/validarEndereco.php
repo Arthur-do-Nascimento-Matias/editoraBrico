@@ -60,6 +60,8 @@ require_once __DIR__ . '/../../Backend/freteMelhorEnvio.php';
 
 require_once __DIR__ . '/../../Backend/descontos.php';
 
+require_once __DIR__ . '/../../Backend/nuvemshop.php';
+
 $idUsuario = (int) ($_SESSION['id'] ?? 0);
 
 $idLivro = filter_var($_POST['id_livro'] ?? null, FILTER_VALIDATE_INT);
@@ -422,6 +424,29 @@ if (!$dadosPreco) {
 
 }
 
+// Pagamento pela Nuvemshop: o livro precisa estar vinculado a um produto/variante dela.
+// Confere antes de gravar a compra, para não deixar pedidos pendentes sem como pagar.
+if (bricoGatewayPagamento() === 'nuvemshop') {
+    $mapaNuvemshop = null;
+    try {
+        $stmtMapa = $mysqli->prepare(
+            'SELECT nuvemshop_product_id, nuvemshop_variant_id FROM livro WHERE id = ? LIMIT 1'
+        );
+        $stmtMapa->bind_param('i', $idLivro);
+        $stmtMapa->execute();
+        $mapaNuvemshop = $stmtMapa->get_result()->fetch_assoc();
+        $stmtMapa->close();
+    } catch (Throwable $erroMapa) {
+        error_log('Nuvemshop: colunas de mapeamento ausentes (migração instalada?): ' . $erroMapa->getMessage());
+    }
+    if (!$mapaNuvemshop
+        || !ctype_digit(trim((string) $mapaNuvemshop['nuvemshop_product_id']))
+        || !ctype_digit(trim((string) $mapaNuvemshop['nuvemshop_variant_id']))) {
+        http_response_code(409);
+        exit('Este livro ainda não está disponível para pagamento. Tente novamente mais tarde.');
+    }
+}
+
 $subtotalCentavos = bricoPrecoComDescontoCentavos(
 
     $dadosPreco['preco'],
@@ -560,4 +585,8 @@ $_SESSION['brico_compra_pagamento_id'] = $idCompra;
 
 session_write_close();
 
-redirecionarCheckout('../../Backend/criarPagamento.php');
+redirecionarCheckout(
+    bricoGatewayPagamento() === 'nuvemshop'
+        ? '../../Backend/criarPagamentoNuvemshop.php'
+        : '../../Backend/criarPagamento.php'
+);
