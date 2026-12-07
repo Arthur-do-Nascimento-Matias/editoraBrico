@@ -8,7 +8,8 @@ declare(strict_types=1);
  * em HTTPS, um cadastro por evento. Ver INTEGRACAO_NUVEMSHOP.md.
  *
  * Segurança:
- *  - a assinatura HMAC-SHA256 do corpo bruto é conferida com o client secret;
+ *  - a assinatura HMAC-SHA256 do corpo bruto é conferida com o client secret
+ *    (ou, em app sob medida, um token secreto na URL);
  *  - o evento é só um aviso: o estado real vem de GET /orders/{id};
  *  - o valor do pedido remoto precisa ser igual a compras.total;
  *  - o processamento é idempotente (a Nuvemshop reenvia em caso de falha).
@@ -38,11 +39,23 @@ try {
     exit('Integração não configurada.');
 }
 
-$assinatura = (string) ($_SERVER['HTTP_X_LINKEDSTORE_HMAC_SHA256'] ?? '');
-if (!bricoNuvemshopAssinaturaValida($corpo, $assinatura, $cfg['segredo'])) {
-    error_log('Webhook Nuvemshop rejeitado: assinatura inválida ou ausente.');
+// Autenticação (falha fechada):
+//  - com client secret (app de parceiro): assinatura HMAC do corpo é obrigatória;
+//  - sem ele (app "sob medida"): token secreto na URL (?k=...).
+if ($cfg['segredo'] !== '') {
+    $assinatura = (string) ($_SERVER['HTTP_X_LINKEDSTORE_HMAC_SHA256'] ?? '');
+    $autenticado = bricoNuvemshopAssinaturaValida($corpo, $assinatura, $cfg['segredo']);
+} elseif ($cfg['webhookToken'] !== '') {
+    $autenticado = hash_equals($cfg['webhookToken'], (string) ($_GET['k'] ?? ''));
+} else {
+    error_log('Webhook Nuvemshop: defina BRICO_NUVEMSHOP_APP_SECRET ou BRICO_NUVEMSHOP_WEBHOOK_TOKEN.');
+    http_response_code(503);
+    exit('Autenticação do webhook não configurada.');
+}
+if (!$autenticado) {
+    error_log('Webhook Nuvemshop rejeitado: assinatura/token inválido ou ausente.');
     http_response_code(401);
-    exit('Assinatura inválida.');
+    exit('Não autorizado.');
 }
 
 $dados = json_decode($corpo, true);

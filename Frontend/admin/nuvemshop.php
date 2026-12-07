@@ -67,7 +67,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $stmt->bind_param('ssi', $produtoSql, $varianteSql, $idLivro);
             $stmt->execute();
             $stmt->close();
-            header('Location: nuvemshop.php?ok=1', true, 303);
+            header('Location: nuvemshop.php?ok=1&livro=' . $idLivro, true, 303);
             exit;
         }
     }
@@ -75,10 +75,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $gatewayAtivo = bricoGatewayPagamento();
 $configuracaoOk = true;
+$motivoConfiguracao = '';
 try {
     bricoNuvemshopConfig();
 } catch (Throwable $e) {
     $configuracaoOk = false;
+    $motivoConfiguracao = $e->getMessage();
+}
+// Só o NOME das variáveis e se estão preenchidas; nunca o valor.
+$variaveisNuvemshop = [
+    'BRICO_NUVEMSHOP_STORE_ID' => 'obrigatória',
+    'BRICO_NUVEMSHOP_TOKEN' => 'obrigatória',
+    'BRICO_NUVEMSHOP_CONTATO' => 'obrigatória',
+    'BRICO_NUVEMSHOP_APP_SECRET' => 'opcional',
+    'BRICO_NUVEMSHOP_WEBHOOK_TOKEN' => 'opcional',
+    'BRICO_NUVEMSHOP_NOVA_ABA' => 'opcional',
+];
+$estadoVariaveis = [];
+foreach ($variaveisNuvemshop as $nomeVariavel => $tipoVariavel) {
+    $estadoVariaveis[$nomeVariavel] = [
+        'tipo' => $tipoVariavel,
+        'definida' => trim((string) getenv($nomeVariavel)) !== '',
+    ];
 }
 
 $livros = [];
@@ -141,13 +159,22 @@ try {
         <p>Credenciais da Nuvemshop no servidor:
             <strong class="<?= $configuracaoOk ? 'ok' : 'alerta' ?>"><?= $configuracaoOk ? 'completas' : 'incompletas' ?></strong>
             <span class="muted">(variáveis <code>BRICO_NUVEMSHOP_*</code>)</span></p>
+        <?php if (!$configuracaoOk): ?>
+            <p class="muted">Motivo: <?= eNuvem($motivoConfiguracao) ?></p>
+        <?php endif; ?>
+        <ul class="muted">
+            <?php foreach ($estadoVariaveis as $nomeVariavel => $info): ?>
+                <li><code><?= eNuvem($nomeVariavel) ?></code> (<?= eNuvem($info['tipo']) ?>):
+                    <strong class="<?= $info['definida'] ? 'ok' : ($info['tipo'] === 'obrigatória' ? 'alerta' : 'muted') ?>"><?= $info['definida'] ? 'definida' : 'ausente' ?></strong></li>
+            <?php endforeach; ?>
+        </ul>
         <p>Vendas no site:
             <strong class="<?= bricoVendasHabilitadas() ? 'ok' : 'alerta' ?>"><?= bricoVendasHabilitadas() ? 'habilitadas' : 'desabilitadas (modo catálogo)' ?></strong>
             <span class="muted">(<code>Backend/modoLancamento.php</code>)</span></p>
     </section>
 
     <?php if (isset($_GET['ok'])): ?>
-        <div class="mensagem" role="status">Vínculo salvo.</div>
+        <div class="mensagem" role="status">Vínculo salvo para o livro #<?= (int) ($_GET['livro'] ?? 0) ?>.</div>
     <?php endif; ?>
     <?php if ($erro !== ''): ?>
         <div class="mensagem erro" role="alert"><?= eNuvem($erro) ?></div>
@@ -160,6 +187,7 @@ try {
             <table>
                 <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Livro</th>
                         <th>Preço no site</th>
                         <th>ID do produto</th>
@@ -177,6 +205,7 @@ try {
                     $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual']);
                     ?>
                     <tr>
+                        <td class="preco">#<?= $idLinha ?></td>
                         <td>
                             <form id="form-livro-<?= $idLinha ?>" method="post" action="nuvemshop.php">
                                 <input type="hidden" name="csrf_token" value="<?= eNuvem($_SESSION['csrf_nuvemshop']) ?>">
@@ -191,7 +220,7 @@ try {
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$livros): ?>
-                    <tr><td colspan="5">Nenhum livro cadastrado.</td></tr>
+                    <tr><td colspan="6">Nenhum livro cadastrado.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>

@@ -13,7 +13,11 @@ declare(strict_types=1);
  *   BRICO_GATEWAY_PAGAMENTO     mercadopago (padrão) | nuvemshop
  *   BRICO_NUVEMSHOP_STORE_ID    ID numérico da loja (user_id devolvido no OAuth)
  *   BRICO_NUVEMSHOP_TOKEN       access token do app para essa loja
- *   BRICO_NUVEMSHOP_APP_SECRET  "client secret" do app (valida os webhooks)
+ *   BRICO_NUVEMSHOP_APP_SECRET  opcional: "client secret" de app de parceiro (assina os webhooks)
+ *   BRICO_NUVEMSHOP_WEBHOOK_TOKEN opcional: segredo (24+ caracteres A-Z a-z 0-9 _ -) enviado
+ *                               na URL do webhook (?k=...). Use quando o app for "sob medida",
+ *                               que não tem client secret. Pelo menos um dos dois é exigido
+ *                               pelo webhook; a criação do pagamento não precisa de nenhum.
  *   BRICO_NUVEMSHOP_CONTATO     e-mail de contato (exigido no User-Agent da API)
  *   BRICO_NUVEMSHOP_API_VERSION opcional; padrão v1
  *   BRICO_NUVEMSHOP_NOVA_ABA    opcional; 1 = abre o pagamento em nova aba e mantém
@@ -34,7 +38,7 @@ function bricoNuvemshopAbrirEmNovaAba(): bool
 }
 
 /**
- * @return array{loja:string, token:string, segredo:string, contato:string, versao:string}
+ * @return array{loja:string, token:string, segredo:string, webhookToken:string, contato:string, versao:string}
  * @throws RuntimeException quando a configuração está incompleta
  */
 function bricoNuvemshopConfig(): array
@@ -42,17 +46,21 @@ function bricoNuvemshopConfig(): array
     $loja = trim((string) getenv('BRICO_NUVEMSHOP_STORE_ID'));
     $token = trim((string) getenv('BRICO_NUVEMSHOP_TOKEN'));
     $segredo = trim((string) getenv('BRICO_NUVEMSHOP_APP_SECRET'));
+    $webhookToken = trim((string) getenv('BRICO_NUVEMSHOP_WEBHOOK_TOKEN'));
     $contato = trim((string) getenv('BRICO_NUVEMSHOP_CONTATO'));
     $versao = trim((string) getenv('BRICO_NUVEMSHOP_API_VERSION'));
     if ($versao === '') {
         $versao = 'v1';
     }
 
-    if (!ctype_digit($loja) || $token === '' || $segredo === '' || $contato === '') {
+    if (!ctype_digit($loja) || $token === '' || $contato === '') {
         throw new RuntimeException('Configuração da Nuvemshop incompleta (BRICO_NUVEMSHOP_*).');
     }
     if (!preg_match('/^(?:v1|[0-9]{4}-[0-9]{2})$/D', $versao)) {
         throw new RuntimeException('Versão da API da Nuvemshop inválida.');
+    }
+    if ($webhookToken !== '' && !preg_match('/^[A-Za-z0-9_-]{24,128}$/D', $webhookToken)) {
+        throw new RuntimeException('BRICO_NUVEMSHOP_WEBHOOK_TOKEN deve ter 24 a 128 caracteres (A-Z a-z 0-9 _ -).');
     }
     // O contato vai para um cabeçalho HTTP: nada de quebras de linha.
     if (preg_match('/[\x00-\x1F\x7F]/', $contato . $token)) {
@@ -63,6 +71,7 @@ function bricoNuvemshopConfig(): array
         'loja' => $loja,
         'token' => $token,
         'segredo' => $segredo,
+        'webhookToken' => $webhookToken,
         'contato' => $contato,
         'versao' => $versao,
     ];

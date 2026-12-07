@@ -276,6 +276,7 @@ if (!$servicoEscolhido || !is_array($cotacao)
 
     }
 
+    error_log('validarEndereco 409: cotação de frete expirada ou CEP alterado (livro=' . (int) $idLivro . ').');
     http_response_code(409);
 
     exit('O cálculo de frete expirou ou o CEP foi alterado. Volte e consulte novamente.');
@@ -394,6 +395,7 @@ if (!$opcaoAtual || $opcaoAtual['valor_centavos'] !== $opcaoOferecida['valor_cen
 
     }
 
+    error_log('validarEndereco 409: preço do frete mudou ou serviço indisponível (livro=' . (int) $idLivro . ').');
     http_response_code(409);
 
     exit('O preço do frete mudou ou o serviço ficou indisponível. Volte e refaça a cotação.');
@@ -442,6 +444,7 @@ if (bricoGatewayPagamento() === 'nuvemshop') {
     if (!$mapaNuvemshop
         || !ctype_digit(trim((string) $mapaNuvemshop['nuvemshop_product_id']))
         || !ctype_digit(trim((string) $mapaNuvemshop['nuvemshop_variant_id']))) {
+        error_log('validarEndereco 409: livro ' . (int) $idLivro . ' sem vínculo válido com a Nuvemshop (product_id=' . json_encode($mapaNuvemshop['nuvemshop_product_id'] ?? null) . ' variant_id=' . json_encode($mapaNuvemshop['nuvemshop_variant_id'] ?? null) . ').');
         http_response_code(409);
         exit('Este livro ainda não está disponível para pagamento. Tente novamente mais tarde.');
     }

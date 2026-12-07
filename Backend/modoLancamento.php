@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 function bricoVendasHabilitadas(): bool
 {
-    return false;
+    return true;
 }
 
 /**
