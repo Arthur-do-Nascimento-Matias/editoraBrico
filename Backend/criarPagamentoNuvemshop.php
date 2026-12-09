@@ -3,8 +3,10 @@
  * Editora Bricô — pagamento pela Nuvemshop (draft order + checkout dela).
  *
  * Roda depois de validarEndereco.php, que já criou a compra local PENDENTE.
- * O preço do site é a referência: o total devolvido pela Nuvemshop precisa
- * bater com compras.total, senão o pedido remoto é apagado e nada é cobrado.
+ * O preço do livro do site é a referência: o valor dos produtos no pedido da
+ * Nuvemshop precisa bater com compras.subtotal_livro, senão o pedido remoto é
+ * apagado e nada é cobrado. O FRETE é calculado pela Nuvemshop no checkout
+ * dela: o site só repassa o endereço e não envia valor de frete.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/modoLancamento.php';
@@ -260,7 +262,6 @@ $pedido = [
         'quantity' => 1,
     ]],
     'shipping' => [
-        'cost' => bricoNuvemshopDinheiro($freteCentavos),
         'shipping_address' => [
             'address' => (string) ($compra['rua'] ?? ''),
             'number' => (string) ($compra['numero'] ?? ''),
@@ -296,14 +297,18 @@ if ($criacao['status'] < 200 || $criacao['status'] >= 300 || !is_array($draft)) 
 
 $idDraft = filter_var($draft['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $totalDraftCentavos = bricoNuvemshopCentavos($draft['total'] ?? null);
+$freteDraftCentavos = bricoNuvemshopCentavos($draft['shipping_cost_customer'] ?? '0.00') ?? 0;
+// Valor dos produtos no pedido remoto = total menos o frete que a Nuvemshop somou.
+$produtosDraftCentavos = $totalDraftCentavos === null ? null : $totalDraftCentavos - $freteDraftCentavos;
 $urlCheckout = bricoNuvemshopUrlCheckout($draft['checkout_url'] ?? ($draft['abandoned_checkout_url'] ?? null));
 
-// 7) O total remoto precisa ser exatamente o total local.
-if (!is_int($idDraft) || $totalDraftCentavos !== $totalCentavos || $urlCheckout === null) {
+// 7) O valor dos produtos no pedido remoto precisa ser exatamente o do site.
+if (!is_int($idDraft) || $produtosDraftCentavos !== $subtotalCentavos || $urlCheckout === null) {
     error_log('Nuvemshop: pedido remoto rejeitado na compra ' . $idCompra
         . ' draft=' . (is_int($idDraft) ? $idDraft : 'sem_id')
-        . ' total_local=' . $totalCentavos
-        . ' total_remoto=' . ($totalDraftCentavos === null ? 'ilegivel' : $totalDraftCentavos)
+        . ' produtos_local=' . $subtotalCentavos
+        . ' produtos_remoto=' . ($produtosDraftCentavos === null ? 'ilegivel' : $produtosDraftCentavos)
+        . ' frete_remoto=' . $freteDraftCentavos
         . ' url=' . ($urlCheckout === null ? 'ausente' : 'ok'));
     if (is_int($idDraft)) {
         $remocao = bricoNuvemshopChamar('DELETE', 'draft_orders/' . $idDraft);

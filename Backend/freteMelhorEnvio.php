@@ -228,11 +228,20 @@ function bricoCotarFrete(array $livro, string $cepDestino): array
     }
 
     if ($servicos === []) {
-        error_log('[BRICO PAC] Sem cotação válida. Resposta detalhada: '
+        // A API respondeu com sucesso, mas sem PAC com preço (ocorre, por exemplo,
+        // quando origem e destino são muito próximos). Nesses casos o envio é
+        // oferecido com frete grátis para o checkout poder avançar.
+        // Falhas de conexão, autorização e HTTP de erro continuam lançando exceção
+        // acima, para uma queda da API não virar frete grátis para todos os CEPs.
+        error_log('[BRICO PAC] Sem cotação válida; aplicando frete grátis. Resposta detalhada: '
             . substr(json_encode($diagnostico, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), 0, 2500));
-        throw new RuntimeException(
-            'Não foi possível obter uma cotação PAC agora. Confira as medidas e o peso da embalagem, o CEP de origem e as condições do serviço.'
-        );
+        $servicos[1] = [
+            'id' => 1,
+            'nome' => 'PAC',
+            'transportadora' => 'Correios',
+            'valor_centavos' => 0,
+            'prazo_dias' => null,
+        ];
     }
 
     // Somente uma modalidade foi solicitada; conserva formato usado no checkout.

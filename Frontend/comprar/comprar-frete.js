@@ -120,7 +120,7 @@
                 const valores = document.createElement("div");
                 valores.className = "simulador-frete-opcao-valores";
                 const preco = document.createElement("strong");
-                preco.textContent = moeda(valorFrete);
+                preco.textContent = valorFrete === 0 ? "Grátis" : moeda(valorFrete);
                 valores.append(preco);
 
                 if (Number.isFinite(subtotal) && subtotal >= 0) {

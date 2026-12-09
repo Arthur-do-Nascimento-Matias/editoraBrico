@@ -64,6 +64,9 @@ require_once __DIR__ . '/../../Backend/nuvemshop.php';
 
 $idUsuario = (int) ($_SESSION['id'] ?? 0);
 
+// Com a Nuvemshop, o frete é calculado por ela no pagamento: o site só repassa o endereço.
+$freteNaNuvemshop = bricoGatewayPagamento() === 'nuvemshop';
+
 $idLivro = filter_var($_POST['id_livro'] ?? null, FILTER_VALIDATE_INT);
 
 $servicoEscolhido = filter_var($_POST['servico_frete_id'] ?? null, FILTER_VALIDATE_INT);
@@ -236,6 +239,7 @@ if ($tamanhoComplemento === false || $tamanhoComplemento > 150) {
 
 // Proteção: preço, peso, medidas e CEP vêm do banco/formulário validado.
 
+if (!$freteNaNuvemshop) {
 try {
 
     $livro = bricoLivroParaFrete($mysqli, (int) $idLivro);
@@ -247,7 +251,9 @@ try {
     exit(htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 
 }
+}
 
+if (!$freteNaNuvemshop) {
 // Valida a cotação da sessão mesmo quando ela foi feita antes do login.
 
 $cotacao = $_SESSION['cotacao_frete'] ?? null;
@@ -304,6 +310,7 @@ if (!$opcaoOferecida) {
     exit('Escolha um serviço de entrega válido.');
 
 }
+}
 
 // Só exige autenticação depois de validar os dados e a cotação.
 
@@ -355,6 +362,7 @@ if ($idUsuario < 1) {
 
 }
 
+if (!$freteNaNuvemshop) {
 try {
 
     // A cotação é refeita NO SERVIDOR antes de criar a compra.
@@ -400,6 +408,7 @@ if (!$opcaoAtual || $opcaoAtual['valor_centavos'] !== $opcaoOferecida['valor_cen
 
     exit('O preço do frete mudou ou o serviço ficou indisponível. Volte e refaça a cotação.');
 
+}
 }
 
 // Consulta o preço e o desconto atuais no banco (nunca no formulário).
@@ -458,7 +467,7 @@ $subtotalCentavos = bricoPrecoComDescontoCentavos(
 
 );
 
-$freteCentavos = (int) $opcaoAtual['valor_centavos'];
+$freteCentavos = $freteNaNuvemshop ? 0 : (int) $opcaoAtual['valor_centavos'];
 
 $subtotalLivro = $subtotalCentavos / 100;
 
@@ -466,13 +475,13 @@ $freteValor = $freteCentavos / 100;
 
 $total = ($subtotalCentavos + $freteCentavos) / 100;
 
-$nomeServico = $opcaoAtual['nome'];
+$nomeServico = $freteNaNuvemshop ? 'Nuvemshop' : $opcaoAtual['nome'];
 
-$transportadora = $opcaoAtual['transportadora'];
+$transportadora = $freteNaNuvemshop ? 'Nuvemshop' : $opcaoAtual['transportadora'];
 
-$prazoDias = $opcaoAtual['prazo_dias'];
+$prazoDias = $freteNaNuvemshop ? null : $opcaoAtual['prazo_dias'];
 
-$idServico = (int) $opcaoAtual['id'];
+$idServico = $freteNaNuvemshop ? 0 : (int) $opcaoAtual['id'];
 
 $status = 'PENDENTE';
 

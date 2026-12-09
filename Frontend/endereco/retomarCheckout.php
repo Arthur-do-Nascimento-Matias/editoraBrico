@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../Backend/modoLancamento.php';
 bricoBloquearCheckout();
+require_once __DIR__ . '/../../Backend/nuvemshop.php';
 
 // Frontend/endereco/retomarCheckout.php
 // Continua uma compra iniciada antes do login, sem expor CPF/endereço na URL.
@@ -34,9 +35,11 @@ if (!$idLivro || $idLivro < 1) {
 // nova seleção de frete. Nunca cobra com cotação antiga.
 $cotacao = $_SESSION['cotacao_frete'] ?? null;
 $pendenteExpirou = time() - (int) ($pendente['criado_em'] ?? 0) > 3600;
-$freteExpirou = !is_array($cotacao)
-    || (int) ($cotacao['livro'] ?? 0) !== (int) $idLivro
-    || time() - (int) ($cotacao['criado_em'] ?? 0) > 600;
+// Com a Nuvemshop não há cotação de frete no site, então ela nunca "expira".
+$freteExpirou = bricoGatewayPagamento() !== 'nuvemshop'
+    && (!is_array($cotacao)
+        || (int) ($cotacao['livro'] ?? 0) !== (int) $idLivro
+        || time() - (int) ($cotacao['criado_em'] ?? 0) > 600);
 
 if ($pendenteExpirou || $freteExpirou) {
     if ($pendenteExpirou) {

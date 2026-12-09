@@ -7,8 +7,13 @@ declare(strict_types=1);
  * BIBLIOTECA INTERNA: só deve ser usada via require/include. Está bloqueada
  * por HTTP no Backend/.htaccess e fora da lista de endpoints do router.php.
  *
- * Nenhum segredo fica neste arquivo. A hospedagem precisa fornecer ao PHP,
- * como variáveis de ambiente (do mesmo modo que as BRICO_DB_*):
+ * Nenhum segredo fica neste arquivo. Os valores vêm de variáveis de ambiente
+ * ou, se não existirem, de um arquivo .env (na raiz do projeto ou uma pasta
+ * acima dela). A variável de ambiente real sempre tem prioridade. Só são lidas
+ * do .env as chaves BRICO_NUVEMSHOP_* e BRICO_GATEWAY_PAGAMENTO. O .env é
+ * ignorado pelo Git e bloqueado por HTTP (.htaccess da raiz e router.php).
+ *
+ * Variáveis:
  *
  *   BRICO_GATEWAY_PAGAMENTO     mercadopago (padrão) | nuvemshop
  *   BRICO_NUVEMSHOP_STORE_ID    ID numérico da loja (user_id devolvido no OAuth)
@@ -24,17 +29,85 @@ declare(strict_types=1);
  *                               o site acompanhando o pedido (não exige script na Nuvemshop)
  */
 
+/**
+ * Interpreta o conteúdo de um .env (NOME=valor), sem executar nada.
+ * Só aceita BRICO_NUVEMSHOP_* e BRICO_GATEWAY_PAGAMENTO; ignora o resto.
+ *
+ * @return array<string,string>
+ */
+function bricoNuvemshopParseEnv(string $conteudo): array
+{
+    $conteudo = preg_replace('/^\xEF\xBB\xBF/', '', $conteudo) ?? $conteudo; // BOM do Windows
+    $valores = [];
+    foreach (preg_split('/\R/', $conteudo) ?: [] as $linha) {
+        $linha = trim($linha);
+        if ($linha === '' || $linha[0] === '#') {
+            continue;
+        }
+        if (str_starts_with($linha, 'export ')) {
+            $linha = ltrim(substr($linha, 7));
+        }
+        $posicao = strpos($linha, '=');
+        if ($posicao === false) {
+            continue;
+        }
+        $nome = trim(substr($linha, 0, $posicao));
+        if (!preg_match('/^(?:BRICO_NUVEMSHOP_[A-Z0-9_]+|BRICO_GATEWAY_PAGAMENTO)$/D', $nome)) {
+            continue;
+        }
+        $valor = trim(substr($linha, $posicao + 1));
+        $tamanho = strlen($valor);
+        if ($tamanho >= 2 && ($valor[0] === '"' || $valor[0] === "'") && $valor[$tamanho - 1] === $valor[0]) {
+            $valor = substr($valor, 1, -1);
+        } else {
+            $valor = trim((string) preg_replace('/\s+#.*$/', '', $valor)); // comentário no fim da linha
+        }
+        $valores[$nome] = $valor;
+    }
+    return $valores;
+}
+
+/**
+ * Valor de uma variável da integração: ambiente do processo primeiro,
+ * depois o .env. Retorna '' quando não definida.
+ */
+function bricoNuvemshopEnv(string $nome): string
+{
+    $doAmbiente = getenv($nome);
+    if (is_string($doAmbiente) && trim($doAmbiente) !== '') {
+        return trim($doAmbiente);
+    }
+    if (defined('BRICO_NUVEMSHOP_IGNORAR_ARQUIVO_ENV')) {
+        return ''; // Usado nos testes para não depender do .env de cada máquina.
+    }
+
+    static $doArquivo = null;
+    if ($doArquivo === null) {
+        $doArquivo = [];
+        foreach ([dirname(__DIR__) . '/.env', dirname(__DIR__, 2) . '/.env'] as $caminho) {
+            if (is_file($caminho) && is_readable($caminho)) {
+                $conteudo = @file_get_contents($caminho);
+                if (is_string($conteudo)) {
+                    $doArquivo = bricoNuvemshopParseEnv($conteudo);
+                    break;
+                }
+            }
+        }
+    }
+    return trim($doArquivo[$nome] ?? '');
+}
+
 /** Gateway ativo no checkout. Qualquer valor desconhecido mantém o Mercado Pago. */
 function bricoGatewayPagamento(): string
 {
-    $valor = strtolower(trim((string) getenv('BRICO_GATEWAY_PAGAMENTO')));
+    $valor = strtolower(bricoNuvemshopEnv('BRICO_GATEWAY_PAGAMENTO'));
     return $valor === 'nuvemshop' ? 'nuvemshop' : 'mercadopago';
 }
 
 /** Abrir o checkout da Nuvemshop em nova aba, deixando o site aguardando a confirmação. */
 function bricoNuvemshopAbrirEmNovaAba(): bool
 {
-    return trim((string) getenv('BRICO_NUVEMSHOP_NOVA_ABA')) === '1';
+    return bricoNuvemshopEnv('BRICO_NUVEMSHOP_NOVA_ABA') === '1';
 }
 
 /**
@@ -43,12 +116,12 @@ function bricoNuvemshopAbrirEmNovaAba(): bool
  */
 function bricoNuvemshopConfig(): array
 {
-    $loja = trim((string) getenv('BRICO_NUVEMSHOP_STORE_ID'));
-    $token = trim((string) getenv('BRICO_NUVEMSHOP_TOKEN'));
-    $segredo = trim((string) getenv('BRICO_NUVEMSHOP_APP_SECRET'));
-    $webhookToken = trim((string) getenv('BRICO_NUVEMSHOP_WEBHOOK_TOKEN'));
-    $contato = trim((string) getenv('BRICO_NUVEMSHOP_CONTATO'));
-    $versao = trim((string) getenv('BRICO_NUVEMSHOP_API_VERSION'));
+    $loja = bricoNuvemshopEnv('BRICO_NUVEMSHOP_STORE_ID');
+    $token = bricoNuvemshopEnv('BRICO_NUVEMSHOP_TOKEN');
+    $segredo = bricoNuvemshopEnv('BRICO_NUVEMSHOP_APP_SECRET');
+    $webhookToken = bricoNuvemshopEnv('BRICO_NUVEMSHOP_WEBHOOK_TOKEN');
+    $contato = bricoNuvemshopEnv('BRICO_NUVEMSHOP_CONTATO');
+    $versao = bricoNuvemshopEnv('BRICO_NUVEMSHOP_API_VERSION');
     if ($versao === '') {
         $versao = 'v1';
     }

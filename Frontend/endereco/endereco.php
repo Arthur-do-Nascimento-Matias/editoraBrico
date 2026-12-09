@@ -22,6 +22,9 @@ if (!$idLivro) {
 require_once __DIR__ . '/../../Backend/conexao.php';
 
 require_once __DIR__ . '/../../Backend/descontos.php';
+require_once __DIR__ . '/../../Backend/nuvemshop.php';
+// Com a Nuvemshop, o frete é calculado por ela no pagamento (o site só repassa o endereço).
+$freteNaNuvemshop = bricoGatewayPagamento() === 'nuvemshop';
 
 $stmt = $mysqli->prepare('SELECT titulo, preco, desconto_percentual FROM livro WHERE id = ? LIMIT 1');
 
@@ -289,7 +292,7 @@ if (isset($_SESSION['cotacao_frete'])
 
     <p role="status" style="margin:12px 0;line-height:1.5">
 
-      Seus dados de entrega foram recuperados. Confirme a opção de frete para continuar.
+      Seus dados de entrega foram recuperados. <?= $freteNaNuvemshop ? 'Confira-os para continuar.' : 'Confirme a opção de frete para continuar.' ?>
 
     </p>
 
@@ -311,7 +314,7 @@ if (isset($_SESSION['cotacao_frete'])
 
    <input id="cep" name="cep" type="text" placeholder="00000-000" maxlength="9" required inputmode="numeric" value="<?= valorCampoCheckout($camposSalvos, 'cep') ?>">
 
-   <button id="consultarCEP" type="button">Consultar CEP e frete</button>
+   <button id="consultarCEP" type="button"><?= $freteNaNuvemshop ? 'Consultar CEP' : 'Consultar CEP e frete' ?></button>
 
    <div id="mensagemCEP" role="status"></div>
 
@@ -347,6 +350,10 @@ if (isset($_SESSION['cotacao_frete'])
 
       <div class="resumo-linha"><span>Livro</span><strong id="valorLivro">R$ <?= number_format($precoFinalCentavos / 100, 2, ',', '.') ?></strong></div>
 
+      <?php if ($freteNaNuvemshop): ?>
+      <p class="frete-msg">O frete é calculado e somado no próximo passo, no pagamento seguro da Nuvemshop, de acordo com o CEP informado.</p>
+      <div hidden>
+      <?php endif; ?>
       <div id="servicosFrete" class="servicos-frete"><p class="frete-msg">Informe o CEP e clique em “Consultar CEP e frete”.</p></div>
 
       <div class="resumo-linha"><span>Frete escolhido</span><strong id="valorFrete">—</strong></div>
@@ -354,6 +361,9 @@ if (isset($_SESSION['cotacao_frete'])
       <div class="resumo-linha resumo-total"><span>Total no Pix</span><strong id="valorTotal">—</strong></div>
 
       <p class="frete-msg" id="mensagemFrete" role="status"></p>
+      <?php if ($freteNaNuvemshop): ?>
+      </div>
+      <?php endif; ?>
 
    </section>
 
@@ -367,11 +377,11 @@ if (isset($_SESSION['cotacao_frete'])
 
   <strong>
 
-    Pagamento exclusivamente por Pix.
+    <?= $freteNaNuvemshop ? 'Pagamento processado com segurança pela Nuvemshop.' : 'Pagamento exclusivamente por Pix.' ?>
 
   </strong>
 
-   <button id="avancarCheckout" type="submit" disabled>Avançar para pagamento</button>
+   <button id="avancarCheckout" type="submit"<?= $freteNaNuvemshop ? '' : ' disabled' ?>>Avançar para pagamento</button>
     <p id="erroEndereco" role="alert" aria-live="polite"
        style="display:none;color:#a61b29;margin:12px 0 0;font-size:14px;line-height:1.5;"></p>
 
@@ -404,6 +414,7 @@ if (isset($_SESSION['cotacao_frete'])
  const csrf = <?= json_encode($_SESSION['csrf_checkout']) ?>;
 
  const dadosRecuperados = <?= $camposSalvos ? 'true' : 'false' ?>;
+ const freteNoSite = <?= $freteNaNuvemshop ? 'false' : 'true' ?>; // false: o frete é calculado pela Nuvemshop
 
  const moeda = valor => new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(valor);
 
@@ -414,6 +425,7 @@ if (isset($_SESSION['cotacao_frete'])
  function invalidarFrete(texto = 'Calcule o frete para continuar.') {
 
    sequencia++;
+   if (!freteNoSite) { return; }
 
    avancar.disabled = true;
 
@@ -486,6 +498,8 @@ if (isset($_SESSION['cotacao_frete'])
      mensagemCEP.textContent = 'Não foi possível preencher o endereço automaticamente.';
 
    }
+
+   if (!freteNoSite) { return; } // Sem cotação no site: só o endereço foi preenchido.
 
    try {
 
@@ -620,7 +634,7 @@ if (isset($_SESSION['cotacao_frete'])
    erroEndereco.textContent = '';
    erroEndereco.style.display = 'none';
 
-   if (!formEndereco.querySelector('input[name="servico_frete_id"]:checked')) {
+   if (freteNoSite && !formEndereco.querySelector('input[name="servico_frete_id"]:checked')) {
      mostrarErroEndereco('Selecione o frete antes de avançar.');
      return;
    }
@@ -687,7 +701,7 @@ if (isset($_SESSION['cotacao_frete'])
    } finally {
      enviandoCheckout = false;
      avancar.textContent = textoBotao;
-     avancar.disabled = !formEndereco.querySelector('input[name="servico_frete_id"]:checked');
+     avancar.disabled = freteNoSite && !formEndereco.querySelector('input[name="servico_frete_id"]:checked');
    }
  });
 

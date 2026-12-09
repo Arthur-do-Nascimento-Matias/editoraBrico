@@ -66,7 +66,7 @@ function dadosPagamento($status): array
 
         case 'APROVADO':
 
-            return ['Pagamento aprovado', 'aprovado', 'O pagamento foi confirmado pelo Mercado Pago.'];
+            return ['Pagamento aprovado', 'aprovado', 'O pagamento foi confirmado.'];
 
         case 'PENDENTE':
 
@@ -663,7 +663,7 @@ $nomesFiltros = [
 
                             </div>
 
-                            <div class="pedido-total"><span class="detalhe-superior">TOTAL PAGO / A PAGAR</span><strong><?= escapar(formatarMoeda($pedido['total'])) ?></strong><span class="pagamento-forma">Pagamento via Mercado Pago</span></div>
+                            <div class="pedido-total"><span class="detalhe-superior">TOTAL PAGO / A PAGAR</span><strong><?= escapar(formatarMoeda($pedido['total'])) ?></strong><span class="pagamento-forma">Pagamento via Nuvemshop</span></div>
 
                         </div>
 
@@ -711,7 +711,7 @@ $nomesFiltros = [
 
                                 <p><?= $statusCancelamento === 'RECUSADO'
                                     ? 'Sua solicitação anterior foi recusada. Você pode apresentar um novo motivo antes do envio; a equipe analisará novamente.'
-                                    : 'Você pode solicitar antes do envio. A equipe analisará o pedido e, se aprovado, solicitará o reembolso pelo Mercado Pago.' ?></p>
+                                    : 'Você pode solicitar antes do envio. A equipe analisará o pedido e, se aprovado, solicitará o reembolso pela Nuvemshop.' ?></p>
 
                                 <form method="post" action="solicitarCancelamento.php"
                                       onsubmit="return confirm('Enviar solicitação de cancelamento para análise?');">

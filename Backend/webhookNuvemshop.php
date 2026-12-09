@@ -11,7 +11,8 @@ declare(strict_types=1);
  *  - a assinatura HMAC-SHA256 do corpo bruto é conferida com o client secret
  *    (ou, em app sob medida, um token secreto na URL);
  *  - o evento é só um aviso: o estado real vem de GET /orders/{id};
- *  - o valor do pedido remoto precisa ser igual a compras.total;
+ *  - o valor dos PRODUTOS do pedido remoto (total menos frete) precisa ser igual a
+ *    compras.subtotal_livro; o frete é o calculado pela Nuvemshop e é gravado na compra;
  *  - o processamento é idempotente (a Nuvemshop reenvia em caso de falha).
  */
 
@@ -127,6 +128,17 @@ if ($moeda !== 'BRL' || $totalRemotoCentavos === null) {
     http_response_code(200);
     exit('Valor ou moeda incompatível.');
 }
+// O frete é calculado pela Nuvemshop: separa o valor dos produtos do frete cobrado.
+$freteRemotoCentavos = bricoNuvemshopCentavos($pedido['shipping_cost_customer'] ?? '0.00');
+if ($freteRemotoCentavos === null || $freteRemotoCentavos > $totalRemotoCentavos) {
+    error_log('Webhook Nuvemshop: frete inválido no pedido ' . $idPedidoRemoto);
+    http_response_code(200);
+    exit('Frete incompatível.');
+}
+$produtosRemotoCentavos = $totalRemotoCentavos - $freteRemotoCentavos;
+$prazoRemotoDias = filter_var($pedido['shipping_max_days'] ?? null, FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 0, 'max_range' => 365]]);
+$prazoRemotoDias = is_int($prazoRemotoDias) ? $prazoRemotoDias : null;
 $notaPedido = bricoNuvemshopLerNota((string) ($pedido['owner_note'] ?? ''))
     ?? bricoNuvemshopLerNota((string) ($pedido['note'] ?? ''));
 
@@ -178,7 +190,7 @@ try {
 
     // 3b) Transação com a linha da compra bloqueada: avisos simultâneos esperam.
     $mysqli->begin_transaction();
-    $stmt = $mysqli->prepare('SELECT id, id_livro, total, status, status_pagamento,
+    $stmt = $mysqli->prepare('SELECT id, id_livro, total, subtotal_livro, status, status_pagamento,
             id_draft_nuvemshop, id_pedido_nuvemshop, estoque_baixado_em
         FROM compras WHERE id = ? LIMIT 1 FOR UPDATE');
     $stmt->bind_param('i', $idCompra);
@@ -191,14 +203,16 @@ try {
         exit('Compra inexistente.');
     }
 
-    $valorLocalCentavos = (int) round((float) $compra['total'] * 100);
+    $subtotalLocalCentavos = (int) round((float) $compra['subtotal_livro'] * 100);
     $pedidoVinculado = (int) ($compra['id_pedido_nuvemshop'] ?? 0);
     $draftVinculado = (int) ($compra['id_draft_nuvemshop'] ?? 0);
 
-    if ($valorLocalCentavos !== $totalRemotoCentavos) {
+    if ($subtotalLocalCentavos !== $produtosRemotoCentavos) {
         $mysqli->rollback();
-        error_log('Webhook Nuvemshop: valor divergente; pedido=' . $idPedidoRemoto
-            . ' compra=' . $idCompra . ' local=' . $valorLocalCentavos . ' remoto=' . $totalRemotoCentavos);
+        error_log('Webhook Nuvemshop: valor dos produtos divergente; pedido=' . $idPedidoRemoto
+            . ' compra=' . $idCompra . ' produtos_local=' . $subtotalLocalCentavos
+            . ' produtos_remoto=' . $produtosRemotoCentavos . ' frete_remoto=' . $freteRemotoCentavos
+            . ' (cupom/desconto da loja aplicado?)');
         http_response_code(200);
         exit('Valor divergente ignorado.');
     }
@@ -266,6 +280,18 @@ try {
             $stmt->close();
             $novoStatusEntrega = 'AGUARDANDO_ESTOQUE';
         }
+    }
+
+    if ($novoStatusPagamento === 'APROVADO') {
+        // Grava o frete e o total realmente cobrados pela Nuvemshop.
+        $freteReais = $freteRemotoCentavos / 100;
+        $totalReais = $totalRemotoCentavos / 100;
+        $stmt = $mysqli->prepare('UPDATE compras
+            SET frete_valor = ?, total = ?, frete_prazo_dias = ?
+            WHERE id = ? LIMIT 1');
+        $stmt->bind_param('ddii', $freteReais, $totalReais, $prazoRemotoDias, $idCompra);
+        $stmt->execute();
+        $stmt->close();
     }
 
     $stmt = $mysqli->prepare('UPDATE compras

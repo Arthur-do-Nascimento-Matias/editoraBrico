@@ -15,6 +15,11 @@ require_once __DIR__ . "/../../Backend/conexao.php";
 
 require_once __DIR__ . "/../../Backend/descontos.php";
 
+require_once __DIR__ . "/../../Backend/nuvemshop.php";
+
+// Com a Nuvemshop, o frete é calculado por ela no pagamento: sem simulador no site.
+$freteNaNuvemshop = bricoGatewayPagamento() === 'nuvemshop';
+
 function mascararEmail(string $email): string
 
 {
@@ -1196,7 +1201,10 @@ function bricoDataAvaliacao($data): string
 
             <?php else: ?>
 
-                <!-- Simulador de frete: apenas consulta; escolha definitiva no checkout. -->
+                <?php if ($freteNaNuvemshop): ?>
+                <p class="simulador-frete-aviso">O frete é calculado no pagamento, de acordo com o seu CEP.</p>
+            <?php else: ?>
+            <!-- Simulador de frete: apenas consulta; escolha definitiva no checkout. -->
 
             <section
 
@@ -1259,6 +1267,7 @@ function bricoDataAvaliacao($data): string
                 <p class="simulador-frete-aviso">Cotação estimada. O valor e o prazo serão conferidos novamente no checkout.</p>
 
             </section>
+            <?php endif; ?>
 
             <form
 
@@ -1602,7 +1611,7 @@ function bricoDataAvaliacao($data): string
 
     <?php if (!$ehPreLancamento && !$esgotado && !$ocultoCompra): ?>
 
-    <script src="comprar-frete.js" defer></script>
+    <?php if (!$freteNaNuvemshop): ?><script src="comprar-frete.js" defer></script><?php endif; ?>
 
     <?php endif; ?>
 

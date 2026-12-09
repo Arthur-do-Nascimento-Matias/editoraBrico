@@ -91,7 +91,7 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
     </section>
     <div class="menu-cabecalho">
         <h2>Áreas de gerenciamento</h2>
-        <span>SELECIONE UMA OPÇÃO / 01—08</span>
+        <span>SELECIONE UMA OPÇÃO / 01—<?= is_file(__DIR__ . '/produtosNuvemshop.php') ? '09' : '08' ?></span>
     </div>
     <nav class="admin-menu" aria-label="Áreas de gerenciamento">
         <a href="cadastrarLivro.php" class="admin-card">
@@ -154,10 +154,20 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
             <span class="admin-number">08</span>
             <div class="admin-card-content">
                 <h3>pagamento nuvemshop</h3>
-                <p>Vincule cada livro ao produto da Nuvemshop e confira se o pagamento está configurado.</p>
+                <p>Vincule cada livro ao produto e à variante da Nuvemshop para liberar o pagamento.</p>
             </div>
             <span class="admin-arrow" aria-hidden="true">↗</span>
         </a>
+        <?php if (is_file(__DIR__ . '/produtosNuvemshop.php')): ?>
+        <a href="produtosNuvemshop.php" class="admin-card">
+            <span class="admin-number">09</span>
+            <div class="admin-card-content">
+                <h3>produtos da nuvemshop</h3>
+                <p>Consulta direta à API da Nuvemshop, somente leitura: produtos, variantes e IDs.</p>
+            </div>
+            <span class="admin-arrow" aria-hidden="true">↗</span>
+        </a>
+        <?php endif; ?>
     </nav>
     <div class="admin-rodape-conteudo">
         <span>EDITORA BRICÔ. / ACESSO ADMINISTRATIVO</span>
