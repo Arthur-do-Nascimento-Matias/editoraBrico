@@ -381,6 +381,14 @@ if (isset($_SESSION['cotacao_frete'])
 
   </strong>
 
+   <?php if ($freteNaNuvemshop): ?>
+   <aside class="aviso-acompanhamento" role="note" aria-label="Como acompanhar a entrega">
+    <strong>Como acompanhar sua entrega</strong>
+    <p>O pagamento deste pedido é feito no ambiente da <b>Nuvemshop</b>. Ao concluir a compra, você receberá a confirmação por e-mail.</p>
+    <p>O envio do produto deve ser <b>acompanhado pela Nuvemshop</b>: as atualizações do pedido chegam ao e-mail informado lá. Guarde esse e-mail e, se precisar, consulte o pedido pelo link dele.</p>
+   </aside>
+   <?php endif; ?>
+
    <button id="avancarCheckout" type="submit"<?= $freteNaNuvemshop ? '' : ' disabled' ?>>Avançar para pagamento</button>
     <p id="erroEndereco" role="alert" aria-live="polite"
        style="display:none;color:#a61b29;margin:12px 0 0;font-size:14px;line-height:1.5;"></p>

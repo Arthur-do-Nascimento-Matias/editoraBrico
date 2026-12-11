@@ -561,39 +561,16 @@ button {
     text-underline-offset: 4px;
 
 }
-/* Pré-lançamento: informa a data, sem exibir uma ação de compra. */
-.livro-pre-lancamento .capa-livro {
-
-    position: relative;
-
-}
 
 .selo-pre-lancamento {
-
-    position: absolute;
-
-    z-index: 3;
-
-    top: 16px;
-
-    left: 16px;
-
+    flex: 0 0 auto;
     display: inline-block;
-
-    max-width: calc(100% - 32px);
-
     padding: 10px 14px;
-
     background: #68002f;
-
     color: #faf6ec;
-
     font: 700 12px/1.3 "Space Mono", monospace;
-
     text-transform: uppercase;
-
     letter-spacing: .04em;
-
 }
 
 .aviso-lancamento {
@@ -1569,21 +1546,20 @@ footer {
 .capa-livro { position: relative; }
 
 .selo-desconto {
-
-    position: absolute; z-index: 2; top: 12px; left: 0;
-
-    display: inline-flex; flex-direction: column; align-items: flex-start;
-
-    gap: 3px; max-width: min(195px, 92%); padding: 9px 12px;
-
-    background: #f39a00; color: #171820;
-
+    position: static;
+    flex: 0 0 auto;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    max-width: min(195px, 100%);
+    padding: 9px 12px;
+    margin-top: 4px;
+    background: #f39a00;
+    color: #171820;
     font: 700 13px/1.2 "Space Mono", monospace;
-
     box-shadow: 3px 3px 0 #171820;
-
-    pointer-events: none;
-
+    pointer-events: auto;
 }
 
 .selo-desconto-motivo {
@@ -1602,6 +1578,34 @@ footer {
 
 }
 
+.titulo-livro {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 18px;
+}
+
+.dados-livro h2 {
+    min-width: 0;
+    font-family: "Space Mono", monospace;
+    font-size: clamp(24px, 3vw, 42px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    max-width: 600px;
+}
+.selo-desconto {
+    flex: 0 0 auto;
+    display: inline-flex; flex-direction: column; align-items: flex-start;
+    gap: 3px; max-width: min(195px, 100%); padding: 9px 12px;
+    margin-top: 4px;
+    background: #f39a00; color: #171820;
+    font: 700 13px/1.2 "Space Mono", monospace;
+    box-shadow: 3px 3px 0 #171820;
+}
+
 .preco-oferta-index {display:flex;flex-wrap:wrap;align-items:baseline;gap:9px 16px;margin-bottom:3px;}
 
 .preco-antigo-index {color:#6d6d6d;text-decoration:line-through;font:11px/1.5 "Space Mono",monospace;}
@@ -1610,4 +1614,7 @@ footer {
 
 .acoes-livro:has(.preco-oferta-index) {gap:16px;}
 
-@media (max-width:700px){.selo-desconto{top:10px;padding:9px 12px;font-size:12px;}}
+@media (max-width: 700px) {
+    .selo-desconto { padding: 9px 12px; font-size: 12px; }
+}
+

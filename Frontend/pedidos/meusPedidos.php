@@ -1138,8 +1138,6 @@ $nomesFiltros = [
 
                 <a href="mailto:contato@bricoeditora.com.br">contato@bricoeditora.com.br</a>
 
-                <a href="#">[telefone]</a>
-
             </div>
 
             <div class="footer-coluna footer-redes">

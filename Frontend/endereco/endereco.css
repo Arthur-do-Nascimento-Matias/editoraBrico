@@ -521,3 +521,19 @@ footer {
     }
 
 }
+
+/* Aviso de acompanhamento da entrega pela Nuvemshop */
+.aviso-acompanhamento {
+    margin: 18px 0 12px;
+    padding: 14px 16px;
+    border: 1px solid #d7c9ba;
+    border-left: 4px solid #171820;
+    border-radius: 10px;
+    background: #faf6ec;
+    color: #171820;
+    font-size: 14px;
+    line-height: 1.55;
+}
+.aviso-acompanhamento strong { display: block; margin-bottom: 6px; }
+.aviso-acompanhamento p { margin: 0 0 6px; }
+.aviso-acompanhamento p:last-child { margin-bottom: 0; }

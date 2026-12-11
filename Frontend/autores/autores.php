@@ -388,7 +388,6 @@ $quantidadeAutores = count($autores);
             <div class="footer-coluna footer-atendimento">
                 <span class="footer-titulo">atendimento</span>
                 <a href="mailto:contato@bricoeditora.com.br">contato@bricoeditora.com.br</a>
-                <a href="#contato">[telefone]</a>
             </div>
             <div class="footer-coluna footer-redes">
                 <span class="footer-titulo">redes</span>

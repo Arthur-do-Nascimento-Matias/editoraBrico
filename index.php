@@ -229,42 +229,6 @@ $destaques = $stmtDestaques->get_result();
 
         }
 
-        /* Pré-lançamento: informa a data, sem exibir uma ação de compra. */
-
-        .livro-pre-lancamento .capa-livro {
-
-            position: relative;
-
-        }
-
-        .selo-pre-lancamento {
-
-            position: absolute;
-
-            z-index: 3;
-
-            top: 16px;
-
-            left: 16px;
-
-            display: inline-block;
-
-            max-width: calc(100% - 32px);
-
-            padding: 10px 14px;
-
-            background: #68002f;
-
-            color: #faf6ec;
-
-            font: 700 12px/1.3 "Space Mono", monospace;
-
-            text-transform: uppercase;
-
-            letter-spacing: .04em;
-
-        }
-
         .aviso-lancamento {
 
             margin: 0;
@@ -548,27 +512,7 @@ $destaques = $stmtDestaques->get_result();
 
             >
 
-                <div class="capa-livro">                    <?php if ($ehPreLancamento): ?>
-
-                        <span class="selo-pre-lancamento">pré-lançamento</span>
-
-                    <?php elseif (bricoTemDesconto($livro['preco'], $livro['desconto_percentual'])): ?>
-
-                        <?php $motivoDesconto = trim((string) ($livro['motivo_desconto'] ?? '')); ?>
-
-                        <span class="selo-desconto" aria-label="<?= htmlspecialchars(($motivoDesconto !== '' ? $motivoDesconto . ': ' : '') . bricoTextoDesconto($livro['desconto_percentual']) . ' por cento de desconto', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-
-                            <?php if ($motivoDesconto !== ''): ?>
-
-                                <span class="selo-desconto-motivo" title="<?= htmlspecialchars($motivoDesconto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($motivoDesconto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
-
-                            <?php endif; ?>
-
-                            <strong class="selo-desconto-percentual">−<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>%</strong>
-
-                        </span>
-
-                    <?php endif; ?>
+                <div class="capa-livro">   
 
                     <img
 
@@ -622,11 +566,35 @@ $destaques = $stmtDestaques->get_result();
 
                     <?php endif; ?>
 
-                    <h2>
+                    <div class="titulo-livro">
 
-                        <?= htmlspecialchars($livro["titulo"]) ?>
+                        <h2>
+                            <?= htmlspecialchars($livro["titulo"]) ?>
+                        </h2>
 
-                    </h2>
+                        <?php if ($ehPreLancamento): ?>
+
+                            <span class="selo-pre-lancamento">pré-lançamento</span>
+
+                        <?php elseif (bricoTemDesconto($livro['preco'], $livro['desconto_percentual'])): ?>
+
+                            <?php $motivoDesconto = trim((string) ($livro['motivo_desconto'] ?? '')); ?>
+
+                            <span class="selo-desconto" aria-label="<?= htmlspecialchars(($motivoDesconto !== '' ? $motivoDesconto . ': ' : '') . bricoTextoDesconto($livro['desconto_percentual']) . ' por cento de desconto', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+
+                                <?php if ($motivoDesconto !== ''): ?>
+
+                                    <span class="selo-desconto-motivo" title="<?= htmlspecialchars($motivoDesconto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($motivoDesconto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+
+                                <?php endif; ?>
+
+                                <strong class="selo-desconto-percentual">−<?= htmlspecialchars(bricoTextoDesconto($livro['desconto_percentual']), ENT_QUOTES, 'UTF-8') ?>%</strong>
+
+                            </span>
+
+                        <?php endif; ?>
+
+                    </div>
 
                     <p class="texto-livro">
 
@@ -754,7 +722,7 @@ $destaques = $stmtDestaques->get_result();
 
             </a>
 
-            <a href="#">autores</a>
+            <a href="Frontend/autores/autores.php">autores</a>
 
             <a href="Frontend/pedidos/meusPedidos.php">
 
@@ -775,12 +743,6 @@ $destaques = $stmtDestaques->get_result();
             <a href="mailto:contato@bricoeditora.com.br">
 
                 contato@bricoeditora.com.br
-
-            </a>
-
-            <a href="#">
-
-                [telefone]
 
             </a>
 
