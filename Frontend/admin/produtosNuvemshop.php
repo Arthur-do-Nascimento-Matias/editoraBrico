@@ -31,6 +31,21 @@ function eProd($texto): string
     return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** E-mail parcialmente oculto, como no cabeçalho do cadastro de livro. */
+function emailMascaradoProd(string $email): string
+{
+    $partes = explode('@', trim($email), 2);
+    if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
+        return '***';
+    }
+    $letras = preg_split('//u', $partes[0], -1, PREG_SPLIT_NO_EMPTY);
+    if (!$letras) {
+        return '***';
+    }
+    $visiveis = min(4, (int) floor(count($letras) / 2));
+    return implode('', array_slice($letras, 0, $visiveis)) . '***@' . $partes[1];
+}
+
 /** Campos traduzíveis da Nuvemshop vêm como {"pt": "...", "es": "..."}. */
 function textoNuvemshop(mixed $valor): string
 {
@@ -167,6 +182,12 @@ foreach ($consulta['produtos'] as $produto) {
     }
 }
 $totalProdutos = count($consulta['produtos']);
+
+// Apenas para exibição: agrupa as variantes de cada produto.
+$grupos = [];
+foreach ($linhas as $linha) {
+    $grupos[$linha['produto_id']][] = $linha;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -174,82 +195,102 @@ $totalProdutos = count($consulta['produtos']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>Produtos Nuvemshop | Painel | Editora Bricô</title>
-    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png">
+    <meta name="theme-color" content="#faf6ec">
+    <title>Produtos Nuvemshop — Editora Bricô</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="cadastrarLivro.css">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="stylesheet" href="header-index-admin.css?v=3">
     <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; padding: 32px 16px 60px; background: #faf6ec; color: #171820; font: 16px/1.5 Arial, Helvetica, sans-serif; }
-        main { max-width: 980px; margin: 0 auto; }
-        a { color: #68002f; font-weight: 700; }
-        h1 { margin: 12px 0 6px; font-size: 1.9rem; }
-        .muted { color: #625e5e; }
-        .resumo { margin: 18px 0; padding: 12px 16px; border: 1px solid #d8d0c0; background: #fffdf8; font-weight: 700; }
-        .mensagem { margin: 16px 0; padding: 12px 16px; border: 1px solid #bce5c4; background: #edf9ef; color: #17572b; }
-        .mensagem.erro { border-color: #f2caca; background: #fff0f0; color: #852525; }
-        .tabela { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; background: #fffdf8; }
-        th, td { padding: 10px 12px; border: 1px solid #d8d0c0; text-align: left; vertical-align: middle; }
-        th { background: #171820; color: #faf6ec; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-        td.id { white-space: nowrap; font-family: "Courier New", monospace; }
-        .id-celula { display: flex; align-items: center; gap: 8px; }
-        button.copiar { padding: 4px 10px; border: 0; border-radius: 6px; background: #68002f; color: #fff; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
-        button.copiar:hover { background: #510025; }
-        button.copiar.copiado { background: #17572b; }
+        .input-sufixo .copiar { width: auto; flex: none; }
+        .input-sufixo .copiar.copiado { background: var(--verde); border-color: var(--verde); color: var(--papel); }
     </style>
 </head>
-<body>
-<main>
-    <a href="admin.php">← voltar ao painel</a>
-    <h1>Produtos da Nuvemshop</h1>
-    <p class="muted">Consulta direta à API da Nuvemshop, atualizada a cada carregamento da página. Somente leitura: nada é salvo no site.</p>
+<body id="topo-pagina" class="pagina-admin">
+
+<header class="header">
+    <div class="logo-header">
+        <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
+        </a>
+    </div>
+
+    <nav class="menu-principal" aria-label="Navegação principal">
+        <a href="../../index.php#livros">livros</a>
+        <a href="../sobrenos/sobreNos.php">sobre</a>
+        <a href="../autores/autores.php">autores</a>
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+        <a href="../../index.php#contato">contato</a>
+    </nav>
+
+    <div class="header-direita">
+        <span class="login-header">olá, <?= eProd(emailMascaradoProd((string) ($_SESSION['email'] ?? ''))) ?></span>
+        <a href="admin.php" class="login-header">painel</a>
+        <?php require __DIR__ . '/../login/botaoSair.php'; ?>
+    </div>
+</header>
+
+<main class="cadastro-container admin-conteudo">
+    <div class="admin-retorno"><a href="admin.php" class="voltar-header">← voltar ao painel</a></div>
+
+    <section class="cadastro-intro" aria-labelledby="titulo-produtos">
+        <span class="cadastro-label">administração / pagamentos</span>
+        <h1 id="titulo-produtos">produtos da nuvemshop</h1>
+        <p>Consulta direta à API da Nuvemshop, atualizada a cada carregamento da página. Somente leitura: nada é salvo no site.</p>
+    </section>
 
     <?php if ($erro !== ''): ?>
         <div class="mensagem erro" role="alert"><?= eProd($erro) ?></div>
     <?php elseif ($totalProdutos === 0): ?>
         <div class="mensagem" role="status">Nenhum produto encontrado na loja da Nuvemshop.</div>
     <?php else: ?>
-        <p class="resumo" role="status">
+        <div class="mensagem" role="status">
             <?= $totalProdutos ?> <?= $totalProdutos === 1 ? 'produto encontrado' : 'produtos encontrados' ?>
             (<?= $totalVariantes ?> <?= $totalVariantes === 1 ? 'variante' : 'variantes' ?>)
-        </p>
-        <div class="tabela">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Produto</th>
-                        <th>Product ID</th>
-                        <th>Variante</th>
-                        <th>Variant ID</th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($linhas as $linha): ?>
-                    <tr>
-                        <td><?= eProd($linha['produto'] !== '' ? $linha['produto'] : '(sem nome)') ?></td>
-                        <td class="id">
-                            <div class="id-celula">
-                                <span><?= eProd($linha['produto_id']) ?></span>
-                                <button type="button" class="copiar" data-copiar="<?= eProd($linha['produto_id']) ?>" aria-label="Copiar Product ID <?= eProd($linha['produto_id']) ?>">Copiar</button>
+        </div>
+
+        <div class="formulario">
+            <?php foreach ($grupos as $idGrupo => $itens): ?>
+                <section class="form-secao">
+                    <div class="form-secao-cabecalho">
+                        <div>
+                            <span class="form-indice">produto</span>
+                            <h2><?= eProd($itens[0]['produto'] !== '' ? $itens[0]['produto'] : '(sem nome)') ?></h2>
+                        </div>
+                    </div>
+
+                    <div class="campos-grade duas-colunas">
+                        <div class="campo campo-largo">
+                            <label for="produto-<?= eProd($idGrupo) ?>">Product ID</label>
+                            <div class="input-sufixo">
+                                <input type="text" id="produto-<?= eProd($idGrupo) ?>" value="<?= eProd($idGrupo) ?>" readonly>
+                                <button type="button" class="botao-voltar copiar" data-copiar="<?= eProd($idGrupo) ?>" aria-label="Copiar Product ID <?= eProd($idGrupo) ?>">Copiar</button>
                             </div>
-                        </td>
-                        <td><?= eProd($linha['variante']) ?></td>
-                        <td class="id">
-                            <?php if ($linha['variante_id'] !== ''): ?>
-                                <div class="id-celula">
-                                    <span><?= eProd($linha['variante_id']) ?></span>
-                                    <button type="button" class="copiar" data-copiar="<?= eProd($linha['variante_id']) ?>" aria-label="Copiar Variant ID <?= eProd($linha['variante_id']) ?>">Copiar</button>
+                        </div>
+
+                        <?php foreach ($itens as $item): ?>
+                            <?php if ($item['variante_id'] !== ''): ?>
+                                <div class="campo">
+                                    <label for="variante-<?= eProd($item['variante_id']) ?>">Variant ID: <?= eProd($item['variante']) ?></label>
+                                    <div class="input-sufixo">
+                                        <input type="text" id="variante-<?= eProd($item['variante_id']) ?>" value="<?= eProd($item['variante_id']) ?>" readonly>
+                                        <button type="button" class="botao-voltar copiar" data-copiar="<?= eProd($item['variante_id']) ?>" aria-label="Copiar Variant ID <?= eProd($item['variante_id']) ?>">Copiar</button>
+                                    </div>
                                 </div>
                             <?php else: ?>
-                                —
+                                <p class="campo-ajuda">Produto sem variantes.</p>
                             <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
         </div>
     <?php endif; ?>
 </main>
+
 <script>
 (() => {
     "use strict";

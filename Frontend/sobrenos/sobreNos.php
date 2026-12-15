@@ -35,7 +35,7 @@ function mascararEmail(string $email): string
     <!-- CSS da página inicial: header, footer, faixa e responsividade. -->
     <link rel="stylesheet" href="../../index.css">
     <!-- Estilos exclusivos da página Sobre nós. -->
-    <link rel="stylesheet" href="sobreNos.css?v=3">
+    <link rel="stylesheet" href="./sobreNos.css?v=3">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,9 +52,9 @@ function mascararEmail(string $email): string
         <nav class="menu-principal" aria-label="Navegação principal">
             <a href="../../index.php#livros">livros</a>
             <a href="sobreNos.php" aria-current="page">sobre</a>
-            <a href="#contato">contato</a>
-            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
             <a href="../autores/autores.php">autores</a>
+            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+            <a href="#contato">contato</a>
         </nav>
 
         <div class="header-direita">
@@ -67,6 +67,7 @@ function mascararEmail(string $email): string
                 <?php if (isset($_SESSION['adm']) && $_SESSION['adm'] == 1): ?>
                     <a href="../admin/admin.php" class="login-header">painel</a>
                 <?php endif; ?>
+                <?php require __DIR__ . '/../login/botaoSair.php'; ?>
             <?php endif; ?>
         </div>
     </header>

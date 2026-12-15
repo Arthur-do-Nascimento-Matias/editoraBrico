@@ -66,13 +66,14 @@ if (!$usuario || (int) $usuario['adm'] !== 1) {
     <nav class="menu-principal" aria-label="Navegação principal">
         <a href="../../index.php#livros">livros</a>
         <a href="../sobrenos/sobreNos.php">sobre</a>
-        <a href="../../index.php#contato">contato</a>
-        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
         <a href="../autores/autores.php">autores</a>
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+        <a href="../../index.php#contato">contato</a>
     </nav>
     <div class="header-direita">
         <span class="login-header">olá, <?= escapar(mascararEmail((string) ($_SESSION['email'] ?? ''))) ?></span>
         <a href="admin.php" class="login-header" aria-current="page">painel</a>
+        <?php require __DIR__ . '/../login/botaoSair.php'; ?>
     </div>
 </header>
 <main class="admin-container admin-conteudo" id="conteudo">

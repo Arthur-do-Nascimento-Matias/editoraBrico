@@ -3,8 +3,6 @@
 session_start();
 require_once __DIR__ . '/Backend/modoLancamento.php';
 
-// Mascara somente a exibição; o e-mail original permanece na sessão.
-
 function mascararEmail(string $email): string
 
 {
@@ -275,101 +273,57 @@ $destaques = $stmtDestaques->get_result();
 
 <body>
 
-<header class="header">
+   <header class="header">
 
-    <div class="logo-header">
+        <div class="logo-header">
 
-        <a href="index.php">
+            <a href="../../index.php">
 
-            <img
-
-                src="/Frontend/imgs/isotipoPreto.png"
-
-                alt="Editora Brico"
-
-                draggable="false"
-
-            >
-
-        </a>
-
-    </div>
-
-    <nav class="menu-principal">
-
-        <a href="#livros">livros</a>
-
-        <a href="./Frontend/sobrenos/sobreNos.php">
-
-            sobre
-
-        </a>
-
-        <a href="#contato">
-
-            contato
-
-        </a>
-
-        <a href="Frontend/pedidos/meusPedidos.php">
-
-            Meus pedidos
-
-        </a>
-
-        <a href="./Frontend/autores/autores.php">
-
-            autores
-
-        </a>
-
-    </nav>
-
-    <div class="header-direita">
-
-        <?php if (!isset($_SESSION["id"])): ?>
-
-            <a
-
-                href="Frontend/login/login.php"
-
-                class="login-header"
-
-            >
-
-                entrar
+                <img src="Frontend/imgs/isotipoPreto.png" alt="Editora Brico" draggable="false">
 
             </a>
 
-        <?php else: ?>
+        </div>
 
-            <span class="login-header">
+        <nav class="menu-principal" aria-label="Navegação principal">
 
-                olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+            <a href="./index.php#livros">livros</a>
 
-            </span>
+            <a href="/Frontend/sobrenos/sobreNos.php">sobre</a>
 
-            <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+            <a href="/Frontend/autores.php">autores</a>
 
-                <a
+            <a href="/Frontend/pedidos/meusPedidos.php">Meus pedidos</a>
 
-                    href="Frontend/admin/admin.php"
+            <a href="#contato">contato</a>
 
-                    class="login-header"
+        </nav>
 
-                >
+        <div class="header-direita">
 
-                    painel
+            <?php if (!isset($_SESSION["id"])): ?>
 
-                </a>
+                <a href="/Frontend/login/login.php" class="login-header">entrar</a>
 
+            <?php else: ?>
+
+                <span class="login-header">
+
+                    olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION["email"] ?? "")), ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?>
+
+                </span>
+
+                <?php if (isset($_SESSION["adm"]) && $_SESSION["adm"] == 1): ?>
+
+                    <a href="/Frontend/admin/admin.php" class="login-header">painel</a>
+                    
+                <?php endif; ?>
+                <?php require __DIR__ . '/Frontend/login/botaoSair.php'; ?>
             <?php endif; ?>
 
-        <?php endif; ?>
+        </div>
 
-    </div>
-
-</header>
+    </header>
 
 <main>
 

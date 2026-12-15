@@ -499,11 +499,11 @@ $nomesFiltros = [
 
             <a href="../sobrenos/sobreNos.php">sobre</a>
 
-            <a href="#contato">contato</a>
+            <a href="../autores/autores.php">autores</a>
 
             <a href="meusPedidos.php">Meus pedidos</a>
 
-            <a href="../autores/autores.php">autores</a>
+            <a href="#contato">contato</a>
 
         </nav>
 
@@ -526,6 +526,8 @@ $nomesFiltros = [
                     <a href="../admin/admin.php" class="login-header">painel</a>
 
                 <?php endif; ?>
+
+                <?php require __DIR__ . '/../login/botaoSair.php'; ?>
 
             <?php endif; ?>
 

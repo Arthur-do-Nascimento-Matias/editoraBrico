@@ -19,6 +19,22 @@ function eNuvem($texto): string
     return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function emailMascaradoNuvem(string $email): string
+{
+    $partes = explode('@', trim($email), 2);
+    if (count($partes) !== 2 || $partes[0] === '' || $partes[1] === '') {
+        return '***';
+    }
+
+    [$usuario, $dominio] = $partes;
+    $letras = preg_split('//u', $usuario, -1, PREG_SPLIT_NO_EMPTY);
+    if (!$letras) {
+        return '***';
+    }
+    $visiveis = min(4, (int) floor(count($letras) / 2));
+    return implode('', array_slice($letras, 0, $visiveis)) . '***@' . $dominio;
+}
+
 $idUsuario = (int) $_SESSION['id'];
 $stmtUsuario = $mysqli->prepare('SELECT adm FROM usuarios WHERE id = ? LIMIT 1');
 $stmtUsuario->bind_param('i', $idUsuario);
@@ -65,7 +81,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $stmt->bind_param('ssi', $produtoSql, $varianteSql, $idLivro);
             $stmt->execute();
             $stmt->close();
-            // Volta para a própria linha do livro, com o resultado em destaque.
+            // Volta para a seção do próprio livro.
             header('Location: nuvemshop.php?resultado=' . ($vazios ? 'removido' : 'salvo') . '&livro=' . $idLivro . '#livro-' . $idLivro, true, 303);
             exit;
         }
@@ -102,131 +118,124 @@ if (!in_array($tipoResultado, ['salvo', 'removido'], true) || $livroDestaque ===
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>Nuvemshop | Painel | Editora Bricô</title>
-    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png">
+    <meta name="theme-color" content="#faf6ec">
+    <title>Nuvemshop — Editora Bricô</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="cadastrarLivro.css">
+    <link rel="icon" type="image/png" href="../imgs/faviconPreto.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="../imgs/faviconBranco.png" media="(prefers-color-scheme: dark)">
+    <link rel="stylesheet" href="header-index-admin.css?v=3">
     <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; padding: 32px 16px 60px; background: #faf6ec; color: #171820; font: 16px/1.5 Arial, Helvetica, sans-serif; }
-        main { max-width: 1020px; margin: 0 auto; }
-        a { color: #68002f; font-weight: 700; }
-        h1 { margin: 12px 0 6px; font-size: 1.9rem; }
-        .muted { color: #625e5e; }
-        .mensagem { display: flex; gap: 14px; align-items: flex-start; margin: 18px 0; padding: 16px 18px; border: 1px solid #bce5c4; border-left: 6px solid #1f8a3b; border-radius: 8px; background: #edf9ef; color: #17572b; }
-        .mensagem .icone { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #1f8a3b; color: #fff; font-size: 1.1rem; font-weight: 700; }
-        .mensagem strong { display: block; font-size: 1.1rem; }
-        .mensagem p { margin: 2px 0 0; }
-        .mensagem.removido { border-color: #e4d5a8; border-left-color: #b9860b; background: #fff8df; color: #5f4400; }
-        .mensagem.removido .icone { background: #b9860b; }
-        .mensagem.erro { border-color: #f2caca; border-left-color: #b42323; background: #fff0f0; color: #852525; }
-        .mensagem.erro .icone { background: #b42323; }
-        .tabela { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; background: #fffdf8; }
-        th, td { padding: 10px 12px; border: 1px solid #d8d0c0; text-align: left; vertical-align: middle; }
-        th { background: #171820; color: #faf6ec; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
-        td.preco { white-space: nowrap; }
-        tr { scroll-margin-top: 20px; }
-        tr.destaque td { background: #edf9ef; border-color: #bce5c4; }
-        .selo { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
-        .selo.ok { background: #d9f2df; color: #17572b; }
-        .selo.sem { background: #eee7d8; color: #625e5e; }
-        input[type=text] { width: 100%; min-width: 120px; padding: 8px; border: 1px solid #cfc4b9; border-radius: 6px; font: inherit; }
-        button { padding: 9px 16px; border: 0; border-radius: 6px; background: #68002f; color: #fff; font-weight: 700; cursor: pointer; }
-        button:hover { background: #510025; }
-        code { background: #efe8d6; padding: 1px 5px; border-radius: 4px; }
-        .botao-link { display: inline-block; padding: 10px 16px; border: 1px solid #68002f; border-radius: 6px; text-decoration: none; }
-        .botao-link:hover { background: #68002f; color: #fff; }
+        .form-secao { scroll-margin-top: 20px; }
+        .form-nota.ok { color: var(--verde); }
     </style>
 </head>
-<body>
-<main>
-    <a href="admin.php">← voltar ao painel</a>
-    <h1>Pagamento pela Nuvemshop</h1>
-    <p class="muted">Vincule cada livro ao produto e à variante correspondentes na sua loja Nuvemshop. O preço e o desconto continuam sendo os do site; a Nuvemshop processa o pagamento.</p>
+<body id="topo-pagina" class="pagina-admin">
+
+<header class="header">
+    <div class="logo-header">
+        <a href="../../index.php" aria-label="Página inicial da Editora Bricô">
+            <img src="../imgs/isotipoPreto.png" alt="Editora Bricô" draggable="false">
+        </a>
+    </div>
+
+    <nav class="menu-principal" aria-label="Navegação principal">
+        <a href="../../index.php#livros">livros</a>
+        <a href="../sobrenos/sobreNos.php">sobre</a>
+        <a href="../autores/autores.php">autores</a>
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+        <a href="../../index.php#contato">contato</a>
+    </nav>
+
+    <div class="header-direita">
+        <span class="login-header">olá, <?= eNuvem(emailMascaradoNuvem((string) ($_SESSION['email'] ?? ''))) ?></span>
+        <a href="admin.php" class="login-header">painel</a>
+        <?php require __DIR__ . '/../login/botaoSair.php'; ?>
+    </div>
+</header>
+
+<main class="cadastro-container admin-conteudo">
+    <div class="admin-retorno"><a href="admin.php" class="voltar-header">← voltar ao painel</a></div>
+
+    <section class="cadastro-intro" aria-labelledby="titulo-nuvemshop">
+        <span class="cadastro-label">administração / pagamentos</span>
+        <h1 id="titulo-nuvemshop">pagamento pela nuvemshop</h1>
+        <p>Vincule cada livro ao produto e à variante correspondentes na sua loja Nuvemshop. O preço e o desconto continuam sendo os do site; a Nuvemshop processa o pagamento.</p>
+    </section>
 
     <?php if (is_file(__DIR__ . '/produtosNuvemshop.php')): ?>
-        <p><a class="botao-link" href="produtosNuvemshop.php">Ver produtos e IDs na Nuvemshop →</a></p>
+        <a class="voltar-header" href="produtosNuvemshop.php">ver produtos e ids na nuvemshop →</a>
     <?php endif; ?>
 
     <?php if ($tipoResultado === 'salvo'): ?>
-        <div class="mensagem" role="status">
-            <span class="icone" aria-hidden="true">✓</span>
-            <div>
-                <strong>Vínculo salvo com sucesso!</strong>
-                <p>Livro #<?= $idDestaque ?> — <?= eNuvem($livroDestaque['titulo']) ?><br>
-                    Produto <code><?= eNuvem($livroDestaque['nuvemshop_product_id']) ?></code> ·
-                    Variante <code><?= eNuvem($livroDestaque['nuvemshop_variant_id']) ?></code></p>
-            </div>
+        <div class="mensagem sucesso" role="status">
+            Vínculo salvo: <?= eNuvem($livroDestaque['titulo']) ?>.
+            Produto <?= eNuvem($livroDestaque['nuvemshop_product_id']) ?>,
+            variante <?= eNuvem($livroDestaque['nuvemshop_variant_id']) ?>.
         </div>
     <?php elseif ($tipoResultado === 'removido'): ?>
-        <div class="mensagem removido" role="status">
-            <span class="icone" aria-hidden="true">✓</span>
-            <div>
-                <strong>Vínculo removido.</strong>
-                <p>Livro #<?= $idDestaque ?> — <?= eNuvem($livroDestaque['titulo']) ?>. Ele não poderá ser pago pela Nuvemshop até ser vinculado de novo.</p>
-            </div>
+        <div class="mensagem" role="status">
+            Vínculo removido: <?= eNuvem($livroDestaque['titulo']) ?>. Ele não poderá ser pago pela Nuvemshop até ser vinculado de novo.
         </div>
     <?php endif; ?>
 
     <?php if ($erro !== ''): ?>
-        <div class="mensagem erro" role="alert">
-            <span class="icone" aria-hidden="true">!</span>
-            <div><strong>Não foi possível salvar.</strong><p><?= eNuvem($erro) ?></p></div>
-        </div>
+        <div class="mensagem erro" role="alert">Não foi possível salvar. <?= eNuvem($erro) ?></div>
     <?php endif; ?>
 
     <?php if ($migracaoPendente): ?>
         <div class="mensagem erro" role="alert">
-            <span class="icone" aria-hidden="true">!</span>
-            <div><strong>Banco de dados desatualizado.</strong><p>As colunas da Nuvemshop ainda não existem. Execute a migração descrita em <code>INTEGRACAO_NUVEMSHOP.md</code>.</p></div>
+            Banco de dados desatualizado. Execute a migração descrita em INTEGRACAO_NUVEMSHOP.md.
         </div>
+    <?php elseif (!$livros): ?>
+        <div class="mensagem" role="status">Nenhum livro cadastrado.</div>
     <?php else: ?>
-        <div class="tabela">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Livro</th>
-                        <th>Preço no site</th>
-                        <th>ID do produto</th>
-                        <th>ID da variante</th>
-                        <th>Situação</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($livros as $idLinha => $livro): ?>
-                    <?php
-                    $comErro = $erro !== '' && $idComErro === $idLinha;
-                    $valorProduto = $comErro ? $enviado['produto'] : (string) ($livro['nuvemshop_product_id'] ?? '');
-                    $valorVariante = $comErro ? $enviado['variante'] : (string) ($livro['nuvemshop_variant_id'] ?? '');
-                    $vinculado = trim((string) ($livro['nuvemshop_product_id'] ?? '')) !== ''
-                        && trim((string) ($livro['nuvemshop_variant_id'] ?? '')) !== '';
-                    $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual']);
-                    ?>
-                    <tr id="livro-<?= $idLinha ?>"<?= $idLinha === $idDestaque && $tipoResultado === 'salvo' ? ' class="destaque"' : '' ?>>
-                        <td class="preco">#<?= $idLinha ?></td>
-                        <td>
-                            <form id="form-livro-<?= $idLinha ?>" method="post" action="nuvemshop.php">
-                                <input type="hidden" name="csrf_token" value="<?= eNuvem($_SESSION['csrf_nuvemshop']) ?>">
-                                <input type="hidden" name="id_livro" value="<?= $idLinha ?>">
-                            </form>
-                            <?= eNuvem($livro['titulo']) ?>
-                        </td>
-                        <td class="preco">R$ <?= eNuvem(number_format($precoFinal, 2, ',', '.')) ?></td>
-                        <td><input form="form-livro-<?= $idLinha ?>" type="text" name="product_id" inputmode="numeric" maxlength="15" autocomplete="off" aria-label="ID do produto de <?= eNuvem($livro['titulo']) ?>" value="<?= eNuvem($valorProduto) ?>"></td>
-                        <td><input form="form-livro-<?= $idLinha ?>" type="text" name="variant_id" inputmode="numeric" maxlength="15" autocomplete="off" aria-label="ID da variante de <?= eNuvem($livro['titulo']) ?>" value="<?= eNuvem($valorVariante) ?>"></td>
-                        <td><span class="selo <?= $vinculado ? 'ok' : 'sem' ?>"><?= $vinculado ? '✓ Vinculado' : 'Sem vínculo' ?></span></td>
-                        <td><button form="form-livro-<?= $idLinha ?>" type="submit">Salvar</button></td>
-                    </tr>
-                <?php endforeach; ?>
-                <?php if (!$livros): ?>
-                    <tr><td colspan="7">Nenhum livro cadastrado.</td></tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
+        <div class="formulario">
+            <?php foreach ($livros as $idLinha => $livro): ?>
+                <?php
+                $comErro = $erro !== '' && $idComErro === $idLinha;
+                $valorProduto = $comErro ? $enviado['produto'] : (string) ($livro['nuvemshop_product_id'] ?? '');
+                $valorVariante = $comErro ? $enviado['variante'] : (string) ($livro['nuvemshop_variant_id'] ?? '');
+                $vinculado = trim((string) ($livro['nuvemshop_product_id'] ?? '')) !== ''
+                    && trim((string) ($livro['nuvemshop_variant_id'] ?? '')) !== '';
+                $precoFinal = bricoPrecoComDesconto($livro['preco'], $livro['desconto_percentual']);
+                ?>
+                <form class="form-secao" id="livro-<?= $idLinha ?>" method="post" action="nuvemshop.php">
+                    <input type="hidden" name="csrf_token" value="<?= eNuvem($_SESSION['csrf_nuvemshop']) ?>">
+                    <input type="hidden" name="id_livro" value="<?= $idLinha ?>">
+
+                    <div class="form-secao-cabecalho">
+                        <div>
+                            <span class="form-indice">livro #<?= $idLinha ?></span>
+                            <h2><?= eNuvem($livro['titulo']) ?></h2>
+                        </div>
+                        <span class="form-nota<?= $vinculado ? ' ok' : '' ?>"><?= $vinculado ? '✓ vinculado' : 'sem vínculo' ?></span>
+                    </div>
+
+                    <p class="form-descricao">Preço no site: R$ <?= eNuvem(number_format($precoFinal, 2, ',', '.')) ?></p>
+
+                    <div class="campos-grade duas-colunas">
+                        <div class="campo">
+                            <label for="produto-<?= $idLinha ?>">ID do produto</label>
+                            <input type="text" id="produto-<?= $idLinha ?>" name="product_id" inputmode="numeric" maxlength="15" autocomplete="off" value="<?= eNuvem($valorProduto) ?>">
+                        </div>
+                        <div class="campo">
+                            <label for="variante-<?= $idLinha ?>">ID da variante</label>
+                            <input type="text" id="variante-<?= $idLinha ?>" name="variant_id" inputmode="numeric" maxlength="15" autocomplete="off" value="<?= eNuvem($valorVariante) ?>">
+                        </div>
+                    </div>
+
+                    <div class="acoes">
+                        <small class="campo-ajuda">Para remover o vínculo, deixe os dois campos em branco.</small>
+                        <button type="submit" class="botao-cadastrar">salvar vínculo →</button>
+                    </div>
+                </form>
+            <?php endforeach; ?>
         </div>
-        <p class="muted">Para remover um vínculo, deixe os dois campos em branco e salve.</p>
     <?php endif; ?>
 </main>
+
 </body>
 </html>

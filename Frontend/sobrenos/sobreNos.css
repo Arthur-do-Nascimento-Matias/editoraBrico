@@ -17,13 +17,6 @@ body.pagina-sobre {
     background: var(--sn-creme);
 }
 
-/* Link da página atual sublinhado */
-.pagina-sobre .menu-principal a[aria-current="page"] {
-    text-decoration: underline;
-    text-underline-offset: 6px;
-    text-decoration-thickness: 1px;
-}
-
 /* ---------- Título + apresentação ---------- */
 .sobre-topo {
     display: grid;

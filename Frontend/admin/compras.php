@@ -220,13 +220,14 @@ try {
     <nav class="menu-principal" aria-label="Navegação principal">
         <a href="../../index.php#livros">livros</a>
         <a href="../sobrenos/sobreNos.php">sobre</a>
-        <a href="../../index.php#contato">contato</a>
-        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
         <a href="../autores/autores.php">autores</a>
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+        <a href="../../index.php#contato">contato</a>
     </nav>
     <div class="header-direita">
         <span class="login-header">olá, <?= htmlspecialchars(mascararEmail((string) ($_SESSION['email'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
         <a href="admin.php" class="login-header">painel</a>
+        <?php require __DIR__ . '/../login/botaoSair.php'; ?>
     </div>
 </header>
     <main class="pagina admin-conteudo">

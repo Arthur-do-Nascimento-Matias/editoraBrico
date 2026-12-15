@@ -850,12 +850,11 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
         <a href="../sobrenos/sobreNos.php">sobre</a>
 
-        <a href="../../index.php#contato">contato</a>
-
-        <a href="../pedidos/meusPedidos.php">Meus pedidos</a>
-
         <a href="../autores/autores.php">autores</a>
 
+        <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+
+        <a href="../../index.php#contato">contato</a>
     </nav>
 
     <div class="header-direita">
@@ -863,7 +862,7 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
         <span class="login-header">olá, <?= eEditar(mascararEmailEditar((string) ($_SESSION['email'] ?? ''))) ?></span>
 
         <a href="admin.php" class="login-header">painel</a>
-
+        <?php require __DIR__ . '/../login/botaoSair.php'; ?>
     </div>
 
 </header>

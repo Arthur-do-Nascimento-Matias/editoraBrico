@@ -975,6 +975,7 @@ function bricoDataAvaliacao($data): string
                 </a>
 
             <?php endif; ?>
+            <?php require __DIR__ . '/../login/botaoSair.php'; ?>
 
         <?php endif; ?>
 

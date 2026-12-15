@@ -152,9 +152,9 @@ if ($bio === '') $bio = 'Biografia em breve.';
         <nav class="menu-principal" aria-label="Navegação principal">
             <a href="../../index.php#livros">livros</a>
             <a href="../sobrenos/sobreNos.php">sobre</a>
-            <a href="#contato">contato</a>
-            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
             <a href="autores.php" aria-current="page">autores</a>
+            <a href="../pedidos/meusPedidos.php">meus pedidos</a>
+            <a href="#contato">contato</a>
         </nav>
         <div class="header-direita">
             <?php if (empty($_SESSION['id'])): ?>
@@ -164,6 +164,7 @@ if ($bio === '') $bio = 'Biografia em breve.';
                 <?php if ((int) ($_SESSION['adm'] ?? 0) === 1): ?>
                     <a href="../admin/admin.php" class="login-header">painel</a>
                 <?php endif; ?>
+                <?php require __DIR__ . '/../login/botaoSair.php'; ?>
             <?php endif; ?>
         </div>
     </header>

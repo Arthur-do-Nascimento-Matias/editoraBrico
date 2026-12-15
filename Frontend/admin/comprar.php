@@ -208,9 +208,9 @@ if (!$livro) {
 
         </a>
 
-        <a href="#contato">
+        <a href="./Frontend/autores/autores.php">
 
-            contato
+            autores
 
         </a>
 
@@ -220,12 +220,11 @@ if (!$livro) {
 
         </a>
 
-        <a href="./Frontend/autores/autores.php">
+        <a href="#contato">
 
-            autores
+            contato
 
         </a>
-
     </nav>
 
     <div class="header-direita">
@@ -267,7 +266,7 @@ if (!$livro) {
                 </a>
 
             <?php endif; ?>
-
+        <?php require __DIR__ . '/../login/botaoSair.php'; ?>
         <?php endif; ?>
 
     </div>
