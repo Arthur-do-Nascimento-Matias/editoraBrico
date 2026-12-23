@@ -143,8 +143,8 @@ function verificarArquivoEditar(string $nome, int $limiteBytes): ?array
         throw new RuntimeException('O arquivo ' . $nome . ' é inválido ou excede o limite de ' . (int) ($limiteBytes / 1048576) . ' MB.');
 
     }
-
-    if ($nome === 'capa') {
+ 
+    if ($nome === 'capa' || $nome === 'contracapa') {
 
         $imagem = @getimagesize($tmp);
 
@@ -158,7 +158,7 @@ function verificarArquivoEditar(string $nome, int $limiteBytes): ?array
 
             ($imagem['mime'] ?? '') !== $mime || $imagem[0] > 10000 || $imagem[1] > 10000) {
 
-            throw new RuntimeException('A nova capa deve ser JPG, PNG ou WEBP válido, com dimensões de até 10.000 px.');
+            throw new RuntimeException('A nova ' . $nome . ' deve ser JPG, PNG ou WEBP válido, com dimensões de até 10.000 px.');
 
         }
 
@@ -278,8 +278,7 @@ if (colunaEditavel($estrutura, 'id_autor')) {
 
 }
 
-foreach (['capa', 'pdf'] as $binario) {
-
+foreach (['capa', 'contracapa', 'pdf'] as $binario) {
     if (colunaEditavel($estrutura, $binario)) {
 
         $colunasConsulta[] = 'OCTET_LENGTH(`' . $binario . '`) AS `bytes_' . $binario . '`';
@@ -588,6 +587,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         $novaCapa = colunaEditavel($estrutura, 'capa') ? verificarArquivoEditar('capa', 5 * 1048576) : null;
 
+        $novaContracapa = colunaEditavel($estrutura, 'contracapa') ? verificarArquivoEditar('contracapa', 5 * 1048576) : null;
+        
         $novoPdf = colunaEditavel($estrutura, 'pdf') ? verificarArquivoEditar('pdf', 20 * 1048576) : null;
 
         $sets = [];
@@ -636,7 +637,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         }
 
-        foreach (['capa' => $novaCapa, 'pdf' => $novoPdf] as $campo => $arquivo) {
+        foreach (['capa' => $novaCapa, 'contracapa' => $novaContracapa, 'pdf' => $novoPdf] as $campo => $arquivo) {
 
             if ($arquivo === null) {
 
@@ -652,7 +653,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
             $arquivosParaEnviar[] = ['indice' => count($valores) - 1, 'tmp' => $arquivo['tmp']];
 
-            $campoMime = $campo === 'capa' ? 'capa_tipo' : 'pdf_tipo';
+            $campoMime = $campo . '_tipo';
 
             if (colunaEditavel($estrutura, $campoMime)) {
 
@@ -773,6 +774,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 // Usado somente na visualização da imagem original; não baixa BLOBs neste script.
 
 $capaAtual = (int) ($livro['bytes_capa'] ?? 0) > 0;
+
+$contracapaAtual = (int) ($livro['bytes_contracapa'] ?? 0) > 0;
 
 $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
@@ -1080,6 +1083,25 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
                 <?php endif; ?>
 
+                <?php if (isset($estrutura['contracapa'])): ?>
+                    <div class="campo campo-largo">
+                        <label for="contracapa"><?= $contracapaAtual ? 'Trocar' : 'Adicionar' ?> contracapa (opcional)</label>
+                        <div class="editar-capa-grade">
+                            <div class="editar-capa-atual">
+                                <?php if ($contracapaAtual): ?>
+                                    <img src="../../Backend/contracapa.php?id=<?= $idLivro ?>" alt="Contracapa atual de <?= eEditar($livro['titulo']) ?>">
+                                <?php else: ?>
+                                    <span>sem contracapa</span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="arquivo-container">
+                                <input type="file" name="contracapa" id="contracapa" accept="image/jpeg,image/png,image/webp">
+                                <span>JPG, PNG ou WEBP, até 5 MB. Não selecione nada para manter como está.</span>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <?php if (isset($estrutura['pdf'])): ?>
 
                     <div class="campo campo-largo">
@@ -1188,6 +1210,38 @@ $pdfAtual = (int) ($livro['bytes_pdf'] ?? 0) > 0;
 
         atualizarLancamento();
 
+    })();
+
+
+    (() => {
+        ['capa', 'contracapa'].forEach((nome) => {
+            const input = document.getElementById(nome);
+            const quadro = input?.closest('.editar-capa-grade')?.querySelector('.editar-capa-atual');
+            if (!quadro) return;
+
+            // Guarda o que já estava no quadro (imagem atual ou "sem capa").
+            const original = Array.from(quadro.childNodes);
+            let url = null;
+
+            input.addEventListener('change', () => {
+                if (url) URL.revokeObjectURL(url);
+                url = null;
+
+                const arquivo = input.files[0];
+
+                // Seleção cancelada ou formato não aceito: volta ao original.
+                if (!arquivo || !['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type)) {
+                    quadro.replaceChildren(...original);
+                    return;
+                }
+
+                url = URL.createObjectURL(arquivo);
+                const imagem = document.createElement('img');
+                imagem.src = url;
+                imagem.alt = 'Prévia da nova ' + nome;
+                quadro.replaceChildren(imagem);
+            });
+        });
     })();
 
 </script>

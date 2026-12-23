@@ -91,7 +91,7 @@ $stmt = $mysqli->prepare("
 
            ) AS autor_slug, l.preco, l.desconto_percentual, l.motivo_desconto, l.descricao, l.chamadaEditorial,
 
-            l.estoque, l.data_lancamento,
+            l.estoque, l.data_lancamento, (l.contracapa IS NOT NULL) AS tem_contracapa,
 
             CASE WHEN l.data_lancamento > CURDATE() THEN 1 ELSE 0 END AS pre_lancamento
 
@@ -466,19 +466,21 @@ $destaques = $stmtDestaques->get_result();
 
             >
 
-                <div class="capa-livro">   
-
+            <div class="capa-livro">
+                <img
+                    src="./Backend/capa.php?id=<?= (int) $livro["id"] ?>"
+                    alt="Capa de <?= htmlspecialchars($livro["titulo"]) ?>"
+                    draggable="false"
+                >
+                <?php if (!empty($livro["tem_contracapa"])): ?>
                     <img
-
-                        src="./Backend/capa.php?id=<?= $livro["id"] ?>"
-
-                        alt="Capa de <?= htmlspecialchars($livro["titulo"]) ?>"
-
+                        class="contracapa"
+                        src="./Backend/contracapa.php?id=<?= (int) $livro["id"] ?>"
+                        alt="Contracapa de <?= htmlspecialchars($livro["titulo"]) ?>"
                         draggable="false"
-
                     >
-
-                </div>
+                <?php endif; ?>
+            </div>
 
                 <div class="dados-livro">
 

@@ -1704,3 +1704,23 @@ footer {
         grid-template-columns: minmax(130px, 180px) minmax(0, 1fr);
     }
 }
+/* Contracapa: aparece com fade sobre a capa */
+.capa-livro { align-self: start; }
+
+.capa-livro img {
+    transition: opacity 450ms ease, transform 300ms ease;
+}
+
+.capa-livro .contracapa {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+}
+
+.capa-livro:hover img { transform: scale(1.03); }
+.capa-livro:hover .contracapa { opacity: 1; }
+
+@media (max-width: 650px) {
+    .livro-item .capa-livro { align-self: center; }
+}

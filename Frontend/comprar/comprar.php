@@ -118,6 +118,8 @@ $stmt = $mysqli->prepare("
 
         l.data_lancamento,
 
+        (l.contracapa IS NOT NULL) AS tem_contracapa,
+
         CASE WHEN l.data_lancamento > CURDATE() THEN 1 ELSE 0 END AS pre_lancamento,
 
         COALESCE(
@@ -879,7 +881,18 @@ function bricoDataAvaliacao($data): string
     }
 
 }
-
+#botaoContracapa {
+    display: block;
+    width: fit-content;
+    margin: 16px auto;
+    padding: 11px 17px;
+    background: transparent;
+    border: 1px solid #171820;
+    color: #171820;
+    font: 700 11px/1.5 "Space Mono", monospace;
+    cursor: pointer;
+}
+#botaoContracapa:hover { background: #171820; color: #faf6ec; }
 </style>
 
 </head>
@@ -1022,6 +1035,14 @@ function bricoDataAvaliacao($data): string
                 >
 
             </div>
+
+            <?php if (!empty($livro['tem_contracapa'])): ?>
+                <button type="button" id="botaoContracapa"
+                    data-src="../../Backend/contracapa.php?id=<?= (int) $livro['id'] ?>"
+                    data-alt="Contracapa de <?= htmlspecialchars($livro['titulo']) ?>">
+                    ver contracapa ↻
+                </button>
+            <?php endif; ?>
 
             <?php if (trim((string) ($livro["descricao"] ?? "")) !== ""): ?>
 
@@ -1204,70 +1225,7 @@ function bricoDataAvaliacao($data): string
 
                 <?php if ($freteNaNuvemshop): ?>
                 <p class="simulador-frete-aviso">O frete é calculado no pagamento, de acordo com o seu CEP.</p>
-            <?php else: ?>
-            <!-- Simulador de frete: apenas consulta; escolha definitiva no checkout. -->
-
-            <section
-
-                id="simuladorFrete"
-
-                class="simulador-frete"
-
-                aria-labelledby="tituloFrete"
-
-                data-id-livro="<?= (int) $livro['id'] ?>"
-
-                data-csrf="<?= htmlspecialchars($_SESSION['csrf_checkout'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
-
-            >
-
-                <div class="simulador-frete-cabecalho">
-
-                    <span class="simulador-frete-rotulo">entrega</span>
-
-                    <h3 id="tituloFrete">calcule seu frete.</h3>
-
-                    <p>Informe o CEP para consultar preços e prazos dos Correios.</p>
-
-                </div>
-
-                <form id="formSimuladorFrete" class="simulador-frete-form" novalidate>
-
-                    <label class="visualmente-oculto" for="cepFrete">CEP para entrega</label>
-
-                    <input
-
-                        id="cepFrete"
-
-                        name="cepFrete"
-
-                        type="text"
-
-                        inputmode="numeric"
-
-                        autocomplete="postal-code"
-
-                        placeholder="00000-000"
-
-                        maxlength="9"
-
-                        aria-describedby="mensagemCalculoFrete"
-
-                        required
-
-                    >
-
-                    <button type="submit" id="btnCalcularFrete">calcular →</button>
-
-                </form>
-
-                <p id="mensagemCalculoFrete" class="simulador-frete-mensagem" role="status" aria-live="polite"></p>
-
-                <div id="opcoesSimuladorFrete" class="simulador-frete-opcoes" hidden></div>
-
-                <p class="simulador-frete-aviso">Cotação estimada. O valor e o prazo serão conferidos novamente no checkout.</p>
-
-            </section>
+ 
             <?php endif; ?>
 
             <form
